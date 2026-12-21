@@ -1,0 +1,566 @@
+// Epic Select Champion — scoped styles (prefix: esc-).
+// Only two surfaces exist: the GM config window and the zen-mode picker.
+
+$esc-ink: #0b0b11;
+$esc-panel: rgba(12, 12, 20, 0.88);
+$esc-panel-solid: #14141f;
+$esc-line: rgba(232, 196, 122, 0.24);
+$esc-gold: #e8c47a;
+$esc-gold-soft: #f6dfad;
+$esc-text: #f2efe8;
+$esc-muted: #a7a3b5;
+$esc-radius: 14px;
+$esc-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+
+// ---------------------------------------------------------------------------
+// Zen mode: hide the whole Foundry shell while the picker is open.
+// ---------------------------------------------------------------------------
+body.epic-select-active {
+  #ui,
+  #board,
+  #hud,
+  #tooltip,
+  #context-menu {
+    display: none !important;
+  }
+}
+
+.epic-select-selection {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: $esc-ink;
+  color: $esc-text;
+  font-family: var(--font-primary, "Signika", sans-serif);
+  z-index: 2147483000 !important;
+
+  .window-content {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    color: inherit;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Full-screen picker.
+// ---------------------------------------------------------------------------
+.esc-selection {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(16px, 2.5vh, 30px);
+  width: 100%;
+  height: 100%;
+  padding: clamp(18px, 3vw, 44px);
+  overflow: hidden;
+  background-color: $esc-ink;
+  background-position: center;
+  background-size: cover;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% -10%, rgba(232, 196, 122, 0.16), transparent 45%),
+      linear-gradient(180deg, rgba(6, 6, 12, 0.82), rgba(6, 6, 12, 0.94));
+    z-index: -1;
+  }
+
+  &__close {
+    position: absolute;
+    top: clamp(14px, 2vw, 28px);
+    right: clamp(14px, 2vw, 28px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid $esc-line;
+    border-radius: 50%;
+    background: rgba(10, 10, 16, 0.8);
+    color: $esc-gold-soft;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
+    z-index: 3;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(232, 196, 122, 0.18);
+      border-color: $esc-gold;
+      transform: rotate(90deg);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding-right: 64px;
+    min-width: 0;
+  }
+
+  &__titles h1 {
+    margin: 0;
+    color: $esc-gold-soft;
+    font-size: clamp(1.8rem, 3.2vw, 3.1rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+  }
+
+  &__titles p {
+    margin: 4px 0 0;
+    color: $esc-muted;
+    font-size: 0.95rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  &__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid $esc-line;
+    border-radius: 999px;
+    background: rgba(12, 12, 20, 0.7);
+    color: $esc-muted;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+
+    &:hover,
+    &:focus-visible {
+      color: $esc-text;
+      border-color: rgba(232, 196, 122, 0.6);
+    }
+
+    &.is-active {
+      background: linear-gradient(135deg, rgba(232, 196, 122, 0.28), rgba(232, 196, 122, 0.08));
+      border-color: $esc-gold;
+      color: $esc-gold-soft;
+    }
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(280px, 1.05fr) minmax(0, 1.5fr);
+    gap: clamp(18px, 2.5vw, 38px);
+    min-height: 0;
+  }
+
+  &__roster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+    align-content: start;
+    gap: 14px;
+    min-height: 0;
+    padding: 6px 12px 24px 6px;
+    overflow-y: auto;
+    scrollbar-color: $esc-gold rgba(255, 255, 255, 0.06);
+    scrollbar-width: thin;
+  }
+
+  &__empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: $esc-muted;
+    font-style: italic;
+  }
+
+  &__detail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  &__artwork-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    height: 100%;
+    max-height: 78vh;
+    margin: 0;
+    padding: 18px;
+    overflow: hidden;
+    border: 1px solid $esc-line;
+    border-radius: $esc-radius;
+    background: $esc-panel;
+    box-shadow: $esc-shadow;
+  }
+
+  &__artwork {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center top;
+    filter: drop-shadow(0 12px 36px rgba(0, 0, 0, 0.75));
+  }
+
+  &__artwork-frame figcaption {
+    position: relative;
+    z-index: 1;
+    padding-top: 56px;
+    background: linear-gradient(180deg, transparent, rgba(6, 6, 12, 0.95) 45%);
+    text-align: center;
+
+    h2 {
+      margin: 0;
+      color: $esc-gold-soft;
+      font-size: clamp(1.4rem, 2.4vw, 2.4rem);
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: $esc-muted;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__placeholder {
+    display: grid;
+    place-content: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    min-height: 280px;
+    border: 1px dashed $esc-line;
+    border-radius: $esc-radius;
+    background: $esc-panel;
+    color: $esc-muted;
+    text-align: center;
+
+    i {
+      color: $esc-gold;
+      font-size: 3rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+}
+
+.esc-champion {
+  position: relative;
+  display: block;
+  height: clamp(190px, 27vh, 300px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid $esc-line;
+  border-radius: $esc-radius;
+  background: $esc-panel-solid;
+  color: $esc-text;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    transition: transform 240ms ease;
+  }
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-3px);
+    border-color: rgba(232, 196, 122, 0.7);
+
+    img {
+      transform: scale(1.04);
+    }
+  }
+
+  &.is-active {
+    border-color: $esc-gold;
+    box-shadow: 0 0 0 2px rgba(232, 196, 122, 0.35), 0 14px 36px rgba(0, 0, 0, 0.6);
+  }
+
+  &__caption {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: 2px;
+    padding: 26px 10px 10px;
+    background: linear-gradient(180deg, transparent, rgba(6, 6, 12, 0.96) 42%);
+    text-align: left;
+
+    strong {
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+
+    small {
+      color: $esc-gold-soft;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+  }
+
+  &--custom {
+    border-style: dashed;
+    background: linear-gradient(150deg, rgba(232, 196, 122, 0.16), rgba(12, 12, 20, 0.94));
+
+    img {
+      object-fit: contain;
+      padding: 18px;
+      opacity: 0.85;
+    }
+
+    .esc-champion__caption strong {
+      color: $esc-gold-soft;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// GM configuration window.
+// ---------------------------------------------------------------------------
+.epic-select-config .window-content {
+  padding: 0;
+  overflow: hidden;
+  background: $esc-panel-solid;
+  color: $esc-text;
+}
+
+.esc-config {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 16px;
+  height: 100%;
+  padding: 20px 22px;
+  font-family: var(--font-primary, "Signika", sans-serif);
+
+  &__intro,
+  &__hint {
+    margin: 0;
+    color: $esc-muted;
+    font-size: 0.85rem;
+  }
+
+  &__section {
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  &__section--roster {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  &__heading-row,
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__heading-row {
+    justify-content: space-between;
+  }
+
+  &__heading {
+    margin: 0;
+    color: $esc-gold-soft;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__background {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  &__rows {
+    display: grid;
+    gap: 10px;
+    min-height: 0;
+    padding: 4px 8px 8px 2px;
+    overflow-y: auto;
+  }
+
+  &__row {
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+
+    &.is-missing {
+      border-color: rgba(214, 92, 92, 0.6);
+    }
+  }
+
+  &__row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  &__row-name {
+    color: $esc-text;
+    font-weight: 600;
+  }
+
+  &__remove {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(214, 92, 92, 0.16);
+    color: #f0a5a5;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(214, 92, 92, 0.32);
+    }
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: minmax(120px, 1.1fr) minmax(110px, 0.9fr) minmax(150px, 1.5fr) auto;
+    gap: 10px;
+    align-items: end;
+
+    label {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+      color: $esc-muted;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-width: 0;
+      color: $esc-text;
+    }
+  }
+
+  &__toggle {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px !important;
+    white-space: nowrap;
+
+    input {
+      width: auto !important;
+    }
+  }
+
+  &__empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    color: $esc-muted;
+    font-style: italic;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 6px 14px;
+    border: 1px solid $esc-line;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: $esc-text;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      border-color: $esc-gold;
+      color: $esc-gold-soft;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &--add,
+    &--primary {
+      background: linear-gradient(135deg, rgba(232, 196, 122, 0.9), rgba(198, 151, 66, 0.9));
+      border-color: $esc-gold;
+      color: #1a1509;
+      font-weight: 700;
+    }
+  }
+}
+
+@media (max-width: 960px) {
+  .esc-selection {
+    &__header {
+      align-items: flex-start;
+      flex-direction: column;
+      padding-right: 56px;
+    }
+
+    &__filters {
+      justify-content: flex-start;
+    }
+
+    &__body {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(180px, 0.9fr) minmax(240px, 1.1fr);
+    }
+
+    &__roster {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+  }
+
+  .esc-config__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

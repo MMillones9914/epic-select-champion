@@ -1,0 +1,236 @@
+# Manual de avance — Epic Select Champion
+
+> Este documento es un **manual de desarrollo paso a paso**. Cada paso explica qué se hizo, por qué se hizo así, qué API de Foundry VTT 14 se usó y cómo verificarlo dentro de Foundry. Fecha de la primera entrega: **2026-12-21**. Versión del cliente verificado: **Foundry VTT 14.371 Stable**.
+
+---
+
+## Paso 0 — Investigación de la API (antes de escribir código)
+
+Objetivo: no usar recetas de versiones anteriores. Se consultó la documentación oficial de v14:
+
+| Tema | Decisión tomada | Fuente oficial |
+|---|---|---|
+| Ventanas | `foundry.applications.api.ApplicationV2` + `HandlebarsApplicationMixin`; eventos con `data-action` y `_onClickAction` | [ApplicationV2](https://foundryvtt.com/api/v14/classes/foundry.applications.api.ApplicationV2.html), [HandlebarsApplicationMixin](https://foundryvtt.com/api/v14/functions/foundry.applications.api.HandlebarsApplicationMixin.html) |
+| Plantillas | `loadTemplates()` en `init` y `static PARTS = { main: { template } }` | [loadTemplates](https://foundryvtt.com/api/v14/functions/foundry.applications.handlebars.loadTemplates.html), [HandlebarsTemplatePart](https://foundryvtt.com/api/v14/interfaces/foundry.HandlebarsTemplatePart.html) |
+| Panel de herramientas | Hook `getSceneControlButtons`; añadir un `SceneControl` con `order = max + 1` | [getSceneControlButtons](https://foundryvtt.com/api/v14/functions/hookEvents.getSceneControlButtons.html), [SceneControl](https://foundryvtt.com/api/v14/interfaces/foundry.SceneControl.html) |
+| Persistencia | `game.settings.register` con `scope: "world"` y un `registerMenu` con `restricted: true` | [ClientSettings](https://foundryvtt.com/api/v14/classes/foundry.helpers.ClientSettings.html) |
+| Diálogo placeholder | `DialogV2.prompt` | [DialogV2](https://foundryvtt.com/api/v14/classes/foundry.applications.api.DialogV2.html) |
+|selector de imágenes| `new foundry.applications.apps.FilePicker({ type: "image", callback })` | [FilePicker](https://foundryvtt.com/api/v14/classes/foundry.applications.apps.FilePicker.html) |
+| Ciclo de vida | `_prepareContext`, `_preFirstRender`, `_preClose`, `_insertElement` son hooks **protegidos y documentados** | [ApplicationV2](https://foundryvtt.com/api/v14/classes/foundry.applications.api.ApplicationV2.html) |
+
+**Resultado:** se descartó `ApplicationV1`, el hook `renderApplicationV1` y cualquier manipulación del DOM de Foundry fuera de nuestra propia app.
+
+---
+
+## Paso 1 — Bootstrap del repositorio y del manifest
+
+Se creó el repositorio público `MMillones9914/epic-select-champion` y la estructura base:
+
+```text
+module.json
+package.json / tsconfig.json / vite.config.ts
+src/module.ts
+src/styles/epic-select-champion.scss
+lang/en.json / lang/es.json
+```
+
+Decisiones:
+
+- **TypeScript** con `strict: true` para evitar errores silenciosos en el puente con la API de Foundry. El bundle resultante es JavaScript ESM (`dist/module.mjs`), que es lo que Foundry ejecuta.
+- **Vite** en modo `lib`, sin minificar, para que el código generado sea depurable desde el navegador.
+- **Sass** genera `styles/epic-select-champion.css`; se commitea junto al bundle para que el manifest de `main` funcione sin esperar a CI.
+- `compatibility`: `minimum: "14"`, `verified: "14.371"`. No se fija `maximum` para no romper parches de la rama 14.
+
+**Verificación:** `npm install && npm run build` debe crear `dist/module.mjs` y `styles/epic-select-champion.css`.
+
+---
+
+## Paso 2 — Modelo de datos y normalización (`src/data/config.ts`)
+
+Toda la configuración del GM vive en **un solo setting de mundo**:
+
+```ts
+interface SelectionConfig {
+  background: string;
+  champions: Array<{
+    actorId: string;
+    role: "tank" | "melee" | "ranged" | "healer" | "unassigned";
+    artwork: string;
+    enabled: boolean;
+  }>;
+}
+```
+
+Por qué un solo setting y no uno por actor:
+
+- una sola escritura al guardar;
+- la lista mantiene el **orden** que el GM elige;
+- los actores borrados del mundo no rompen la configuración: se filtran al renderizar.
+
+`normalizeConfig()` es la única entrada: deduplica `actorId`, rechaza roles desconocidos, convierte `enabled !== false` en `true` y limpia rutas con `cleanPath()`. Las mutaciones (`addChampion`, `removeChampion`) son puras y devuelven un objeto nuevo, por lo que se pueden testear sin Foundry.
+
+`cleanPath()` elimina `< > " ' ( ) \ { } ;` y saltos de línea. Es lo que evita que una ruta maliciosa se convierta en `background-image: url(...)` inyectable.
+
+**Verificación:** `npm test` cubre duplicados, roles inválidos, rutas peligrosas y mutaciones.
+
+---
+
+## Paso 3 — Roles como fuente única (`src/data/roles.ts`)
+
+Los cuatro roles pedidos más un fallback:
+
+- `Tank`, `Melee DPS`, `Ranged DPS`, `Healer` → se muestran en la barra de filtros.
+- `Unassigned` → se puede asignar en configuración, pero no tiene botón propio de filtro; esos campeones aparecen en **All**.
+
+Cada rol guarda `labelKey` e `icon`. Ni la configuración ni las plantillas definen colores o textos propios: todo viene de aquí y de `lang/*.json`.
+
+**Verificación:** cambiar un `labelKey` debe reflejarse en la barra de filtros y en la configuración sin tocar las vistas.
+
+---
+
+## Paso 4 — Registro en `init` y panel de herramientas (`src/module.ts`, `src/hooks/scene-controls.ts`)
+
+En `init` se hacen tres cosas, en este orden:
+
+1. `registerSettings()` registra el setting de mundo.
+2. `game.settings.registerMenu(...)` registra el acceso desde *Game Settings* (además del botón del panel).
+3. `Hooks.on("getSceneControlButtons", registerSceneControls)` se suscribe al hook.
+
+`loadTemplates()` se lanza en `init` sin bloquear: cuando el GM pulsa un botón (ya en `ready`) las plantillas están cacheadas. Se añade `.catch()` para dejar constancia en consola si falla una carga.
+
+`registerSceneControls()` calcula `lastOrder = max(order)` y crea:
+
+```text
+controls["epic-select-champion"] = {
+  name, title, icon: fa-solid fa-crown, order: lastOrder + 1,
+  tools: {
+    start:     { icon: fa-solid fa-play,   button: true, onChange: openSelection },
+    configure: { icon: fa-solid fa-sliders, button: true, onChange: openConfig },
+  },
+};
+```
+
+El grupo se ve **solo para GM** (`if (!game.user.isGM) return`).
+
+**Verificación dentro de Foundry:** recargar el mundo con el módulo activo → el último grupo de la barra de herramientas debe ser *Champion Select* con dos botones. Con un usuario jugador, el grupo no aparece.
+
+---
+
+## Paso 5 — Ventana de configuración (`src/apps/config-app.ts`, `templates/config.hbs`)
+
+Características implementadas:
+
+- `ApplicationV2` **con marco**, 760×640, redimensionable.
+- `PARTS.main.template = TEMPLATES.config`, con `scrollable: [".esc-config__body"]`.
+- `_prepareContext()` prepara filas con el nombre real del actor; si el actor ya no existe, marca la fila como `is-missing` y muestra su ID para que el GM pueda corregirlo.
+- **Draft local:** `this.draft` conserva los cambios sin guardar. Antes de añadir o eliminar una fila se llama a `#readForm()`, así que escribir en un campo y después pulsar *Add champion* no pierde lo escrito.
+- `data-action="pickImage"` abre `FilePicker` y escribe la ruta elegida en el input `background`.
+- `data-action="save"` normaliza, escribe el setting, muestra notificación y cierra.
+- `data-action="cancel"` cierra sin guardar.
+- `_canRender()` bloquea la ventana para no-GM como segunda barrera de seguridad.
+
+**Verificación:** cambiar el fondo, añadir dos actores, asignar roles, guardar y recargar la página. Los valores deben permanecer. Probar también *Browse images* y comprobar que la ruta aparece en el campo.
+
+---
+
+## Paso 6 — Overlay zen (`src/apps/selection-app.ts`, `templates/selection.hbs`)
+
+Aquí está el núcleo visual:
+
+- `window: { frame: false, positioned: false }` y `position: { width: "100%", height: "100%" }`.
+- `_insertElement()` hace `document.body.appendChild(element)` en lugar de insertar dentro de `#ui`. Esto es clave: permite ocultar `#ui`, `#board`, `#hud`, `#tooltip` y `#context-menu` con CSS sin ocultar nuestra propia app.
+- `_preFirstRender()` añade `body.epic-select-active` y registra `Esc` para cerrar; `_preClose()` revierte ambos. No queda estado residual.
+- `z-index: 2147483000` garantiza que nada (ni diálogos) quede por encima del modo zen.
+- La barra superior muestra los filtros y el título; la **X** va en la esquina superior derecha, por encima del fondo.
+- El cuerpo es una rejilla: **izquierda** = tarjetas de campeones + tarjeta *Create your own*; **derecha** = artwork grande con nombre y rol debajo.
+- Al pulsar un filtro se re-renderiza con `this.render()`; si el campeón seleccionado desaparece del filtro, se selecciona automáticamente el primero visible.
+- El fondo se inyecta como `background-image: {{{backgroundStyle}}}` desde `cssUrl()`, ya sanitizado en el Paso 2.
+
+**Verificación:** pulsar *Start selection*. Debe verse **solo** el overlay: ni herramientas, ni chat, ni escena. Probar los cuatro filtros, seleccionar un campeón, comprobar que el arte cambia a la derecha, pulsar `Esc` y verificar que la interfaz de Foundry vuelve exactamente como estaba.
+
+---
+
+## Paso 7 — Tarjeta «Crear personaje»
+
+La tarjeta siempre se renderiza al final de la lista, incluso si no hay campeones. Su acción llama a:
+
+```ts
+await foundry.applications.api.DialogV2.prompt({
+  window: { title: t("EPIC_SELECT.selection.custom.dialogTitle") },
+  content: `<p>${t("EPIC_SELECT.selection.custom.dialogContent")}</p>`,
+  modal: true,
+  ok: { label: t("EPIC_SELECT.selection.custom.ok") },
+});
+```
+
+Es deliberadamente un placeholder: deja el cableado listo para que el hito M4 sustituya el diálogo por el formulario de creación sin tocar el overlay.
+
+Mientras el diálogo está abierto se baja temporalmente el `z-index` del overlay (`1` en estilo inline) para que `DialogV2`, que se inserta en `document.body` y usa `bringToFront()`, quede visible por encima. Al cerrarse se elimina ese estilo y el overlay recupera su prioridad. No se toca `#ui`.
+
+**Verificación:** pulsar la tarjeta debe abrir el diálogo **sobre** el fondo zen; al cerrarlo el overlay sigue intacto.
+
+---
+
+## Paso 8 — SCSS y accesibilidad
+
+- Prefijo `esc-` en todas las clases; variables al inicio del archivo.
+- `object-fit: cover` en tarjetas, `contain` en el arte grande para no recortar ilustraciones.
+- `aria-pressed` en filtros y tarjetas; `aria-label` en la X.
+- `:focus-visible` con cambio de borde dorado.
+- Media query a 960 px apila lista y detalle para pantallas pequeñas.
+- El degradado `::before` del overlay garantiza legibilidad incluso con un fondo claro personalizado.
+
+**Verificación:** tabular con `Tab` desde el overlay; el foco debe recorrer la X, los filtros, las tarjetas y la tarjeta de creación.
+
+---
+
+## Paso 9 — Build, tests y publicación
+
+Comandos, en este orden:
+
+```bash
+npm run check   # TypeScript estricto, sin salida
+npm test        # lógica pura
+npm run build   # CSS + bundle
+npm run zip     # paquete para release
+```
+
+Flujo de publicación:
+
+1. Commit de los artefactos generados (`dist/`, `styles/`).
+2. `git tag v0.1.0 && git push --follow-tags`.
+3. El workflow `.github/workflows/release.yml` ejecuta los mismos comandos, crea `epic-select-champion.zip` y publica el release.
+4. El `download` del manifest apunta a ese ZIP; el `manifest` apunta al `module.json` de `main`.
+
+**Verificación final en Foundry:** instalar desde la URL del manifest en un mundo limpio, activar el módulo, crear dos actores de prueba, configurarlos y ejecutar el flujo completo como GM.
+
+---
+
+## Paso 10 — Próximos hitos ( no incluidos en 0.1.0 )
+
+1. **M4 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
+2. **M5 — Propiedades:** debajo del artwork se mostrarán las propiedades que se especifiquen (por ahora solo se reservó el espacio visual con `figcaption`).
+3. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
+4. **M7 — Pulido:** temas claros/oscuros y tests de integración con un mundo de prueba.
+
+---
+
+## Apéndice A — Decisiones descartadas
+
+| Opción descartada | Motivo |
+|---|---|
+| `Application` (V1) | Deprecada en v14; `ApplicationV2` es la API pública recomendada. |
+| Inyectar botones con `getApplicationHeaderButtons` | El pedido pide el panel de herramientas; `getSceneControlButtons` es el hook oficial. |
+| Esconder `#ui` con `display:none` desde dentro de `#ui` | También escondería nuestra app; por eso se inserta el overlay en `document.body`. |
+| Un setting por actor | Más escrituras y orden no garantizado. |
+| Detectar roles desde datos del sistema | El módulo debe funcionar con cualquier sistema; el GM decide el rol. |
+
+## Apéndice B — Solución de problemas
+
+| Síntoma | Causa probable | Acción |
+|---|---|---|
+| No aparece el grupo en la barra | Módulo desactivado o usuario no GM | Activar módulo / entrar como GM. |
+| La pantalla queda oscura sin contenido | `loadTemplates` falló | Revisar consola; recargar el mundo. |
+| El fondo no se ve | Ruta con caracteres no permitidos | Usar `cleanPath`: solo letras, números, `/`, `.`, `-`, `_`, `:` y espacios. |
+| El overlay no tapa el chat | CSS no cargado | Comprobar que `styles/epic-select-champion.css` esté en `module.json`. |
+| Los cambios no se guardan | Setting de mundo sin permisos | El GM debe ser el que guarda. |

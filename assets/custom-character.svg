@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 420" role="img" aria-label="Custom character">
+  <defs>
+    <linearGradient id="silhouette" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dfad" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#8a7447" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="420" fill="none"/>
+  <circle cx="160" cy="132" r="58" fill="url(#silhouette)"/>
+  <path d="M44 396c8-84 52-132 116-132s108 48 116 132z" fill="url(#silhouette)"/>
+  <circle cx="254" cy="76" r="34" fill="#14141f" stroke="#e8c47a" stroke-width="3"/>
+  <path d="M254 61v30M239 76h30" stroke="#e8c47a" stroke-width="5" stroke-linecap="round"/>
+</svg>

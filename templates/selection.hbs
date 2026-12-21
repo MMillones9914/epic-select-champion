@@ -1,0 +1,73 @@
+<div class="esc-selection" style="background-image: {{{backgroundStyle}}};">
+  <button type="button" class="esc-selection__close" data-action="close" aria-label="{{closeLabel}}" title="{{closeLabel}}">
+    <i class="fa-solid fa-xmark"></i>
+  </button>
+
+  <header class="esc-selection__header">
+    <div class="esc-selection__titles">
+      <h1>{{title}}</h1>
+      <p>{{subtitle}}</p>
+    </div>
+    <nav class="esc-selection__filters" aria-label="{{localize 'EPIC_SELECT.roles.all'}}">
+      {{#each filters}}
+        <button
+          type="button"
+          class="esc-selection__filter{{#if active}} is-active{{/if}}"
+          data-action="filter"
+          data-role="{{id}}"
+          aria-pressed="{{active}}"
+        >
+          <i class="{{icon}}"></i>
+          <span>{{label}}</span>
+        </button>
+      {{/each}}
+    </nav>
+  </header>
+
+  <main class="esc-selection__body">
+    <section class="esc-selection__roster" aria-label="{{localize 'EPIC_SELECT.config.roster'}}">
+      {{#each champions}}
+        <button
+          type="button"
+          class="esc-champion{{#if active}} is-active{{/if}}"
+          data-action="select"
+          data-id="{{id}}"
+          aria-pressed="{{active}}"
+        >
+          <img src="{{img}}" alt="{{name}}" loading="lazy" />
+          <span class="esc-champion__caption">
+            <strong>{{name}}</strong>
+            <small><i class="{{roleIcon}}"></i> {{roleLabel}}</small>
+          </span>
+        </button>
+      {{/each}}
+
+      {{#unless champions.length}}<p class="esc-selection__empty">{{emptyRoster}}</p>{{/unless}}
+
+      <button type="button" class="esc-champion esc-champion--custom" data-action="create">
+        <img src="{{custom.img}}" alt="{{custom.title}}" loading="lazy" />
+        <span class="esc-champion__caption">
+          <strong>{{custom.title}}</strong>
+          <small>{{custom.subtitle}}</small>
+        </span>
+      </button>
+    </section>
+
+    <aside class="esc-selection__detail">
+      {{#if detail}}
+        <figure class="esc-selection__artwork-frame">
+          <img class="esc-selection__artwork" src="{{detail.img}}" alt="{{detail.name}}" />
+          <figcaption>
+            <h2>{{detail.name}}</h2>
+            <p><i class="{{detail.roleIcon}}"></i> {{detail.roleLabel}}</p>
+          </figcaption>
+        </figure>
+      {{else}}
+        <div class="esc-selection__placeholder">
+          <i class="fa-solid fa-crown"></i>
+          <p>{{placeholder}}</p>
+        </div>
+      {{/if}}
+    </aside>
+  </main>
+</div>

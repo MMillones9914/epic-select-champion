@@ -1,0 +1,29 @@
+{
+  "name": "epic-select-champion",
+  "version": "0.1.0",
+  "description": "Full-screen champion selection module for Foundry VTT v14.",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:css && vite build --watch",
+    "build": "npm run build:css && vite build",
+    "build:css": "sass src/styles/epic-select-champion.scss styles/epic-select-champion.css --no-source-map --style=compressed",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "zip": "zip -r epic-select-champion.zip dist styles templates lang assets module.json README.md CHANGELOG.md LICENSE"
+  },
+  "devDependencies": {
+    "sass": "^1.97.3",
+    "typescript": "^5.9.3",
+    "vite": "^6.3.5",
+    "vitest": "^5.1.2"
+  },
+  "keywords": [
+    "foundry-vtt",
+    "foundryvtt",
+    "module",
+    "champion-select"
+  ],
+  "author": "MMillones9914",
+  "license": "MIT"
+}

@@ -1,0 +1,96 @@
+<form class="esc-config" autocomplete="off">
+  <p class="esc-config__intro">{{localize "EPIC_SELECT.config.subtitle"}}</p>
+
+  <section class="esc-config__section">
+    <h2 class="esc-config__heading">
+      <i class="fa-solid fa-image"></i>
+      <span>{{localize "EPIC_SELECT.config.background"}}</span>
+    </h2>
+    <div class="esc-config__background">
+      <input
+        type="text"
+        name="background"
+        value="{{background}}"
+        placeholder="modules/epic-select-champion/assets/background.svg"
+        aria-label="{{localize 'EPIC_SELECT.config.background'}}"
+      />
+      <button type="button" class="esc-config__button" data-action="pickImage">
+        <i class="fa-solid fa-folder-open"></i>
+        {{localize "EPIC_SELECT.config.pickImage"}}
+      </button>
+    </div>
+    <p class="esc-config__hint">{{localize "EPIC_SELECT.config.backgroundHint"}}</p>
+  </section>
+
+  <section class="esc-config__section esc-config__section--roster">
+    <div class="esc-config__heading-row">
+      <h2 class="esc-config__heading">
+        <i class="fa-solid fa-users"></i>
+        <span>{{localize "EPIC_SELECT.config.roster"}}</span>
+      </h2>
+      <button type="button" class="esc-config__button esc-config__button--add" data-action="add" {{disabled (not hasActors)}}>
+        <i class="fa-solid fa-plus"></i>
+        {{localize "EPIC_SELECT.config.add"}}
+      </button>
+    </div>
+    <p class="esc-config__hint">{{localize "EPIC_SELECT.config.rosterHint"}}</p>
+
+    {{#if hasRows}}
+      <div class="esc-config__rows">
+        {{#each rows}}
+          <div class="esc-config__row{{#if missing}} is-missing{{/if}}" data-index="{{index}}">
+            <div class="esc-config__row-head">
+              <span class="esc-config__row-name">{{name}}</span>
+              <button type="button" class="esc-config__remove" data-action="remove" title="{{localize 'EPIC_SELECT.config.remove'}}">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+            <div class="esc-config__fields">
+              <label>
+                <span>{{localize "EPIC_SELECT.config.actor"}}</span>
+                <select name="champions.{{index}}.actorId" data-dtype="String">
+                  {{#each ../actors}}
+                    <option value="{{id}}" {{#if (eq id ../actorId)}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                  {{#if missing}}<option value="{{actorId}}" selected>{{name}}</option>{{/if}}
+                </select>
+              </label>
+              <label>
+                <span>{{localize "EPIC_SELECT.config.role"}}</span>
+                <select name="champions.{{index}}.role" data-dtype="String">
+                  {{#each ../roles}}
+                    <option value="{{id}}" {{#if (eq id ../role)}}selected{{/if}}>{{localize labelKey}}</option>
+                  {{/each}}
+                </select>
+              </label>
+              <label class="esc-config__artwork">
+                <span>{{localize "EPIC_SELECT.config.artwork"}}</span>
+                <input type="text" name="champions.{{index}}.artwork" value="{{artwork}}" placeholder="{{localize 'EPIC_SELECT.config.artworkHint'}}" />
+              </label>
+              <label class="esc-config__toggle">
+                <input type="checkbox" name="champions.{{index}}.enabled" value="1" {{#if enabled}}checked{{/if}} />
+                <span>{{localize "EPIC_SELECT.config.enabled"}}</span>
+              </label>
+            </div>
+          </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <p class="esc-config__empty">
+        <i class="fa-solid fa-circle-info"></i>
+        {{localize "EPIC_SELECT.config.empty"}}
+      </p>
+    {{/if}}
+  </section>
+
+  <footer class="esc-config__footer">
+    <button type="button" class="esc-config__button" data-action="cancel">
+      <i class="fa-solid fa-xmark"></i>
+      {{localize "EPIC_SELECT.config.cancel"}}
+    </button>
+    <button type="button" class="esc-config__button esc-config__button--primary" data-action="save">
+      <i class="fa-solid fa-floppy-disk"></i>
+      {{localize "EPIC_SELECT.config.save"}}
+    </button>
+  </footer>
+</form>
