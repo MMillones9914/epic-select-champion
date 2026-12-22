@@ -14,32 +14,34 @@
     </div>
   </section>
 
-  {{#if detail.sheet.saves.length}}
-    <section class="esc-block">
-      <h3><i class="fa-solid fa-shield-half"></i> {{labels.saves}}</h3>
-      <ul class="esc-proficiencies">
-        {{#each detail.sheet.saves}}
-          <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
-        {{/each}}
-      </ul>
-    </section>
-  {{/if}}
+  <div class="esc-stats__proficiencies">
+    {{#if detail.sheet.saves.length}}
+      <section class="esc-block">
+        <h3><i class="fa-solid fa-shield-half"></i> {{labels.saves}}</h3>
+        <ul class="esc-proficiencies">
+          {{#each detail.sheet.saves}}
+            <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/if}}
 
-  {{#if detail.sheet.skills.length}}
-    <section class="esc-block">
-      <h3><i class="fa-solid fa-person-running"></i> {{labels.skills}}</h3>
-      <ul class="esc-proficiencies">
-        {{#each detail.sheet.skills}}
-          <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
-        {{/each}}
-      </ul>
-    </section>
-  {{/if}}
+    {{#if detail.sheet.skills.length}}
+      <section class="esc-block">
+        <h3><i class="fa-solid fa-person-running"></i> {{labels.skills}}</h3>
+        <ul class="esc-proficiencies">
+          {{#each detail.sheet.skills}}
+            <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/if}}
+  </div>
 
   {{#if detail.sheet.tools.length}}
     <section class="esc-block">
       <h3><i class="fa-solid fa-music"></i> {{labels.tools}}</h3>
-      <ul class="esc-proficiencies">
+      <ul class="esc-proficiencies esc-proficiencies--wide">
         {{#each detail.sheet.tools}}
           <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
         {{/each}}

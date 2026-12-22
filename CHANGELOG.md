@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-22
+
+### Changed
+
+- Statistics tab refined to a three-level hierarchy: full-width ability row, Saving throws | Skills in two columns, then Instruments & tools full width, with compact two-column proficiency grids and tighter spacing.
+- Proficient saving throws now highlight their ability card and save pill (reads `system.saves[key].proficient`, the dnd5e shape), and boolean proficiency values are supported across all proficiency lists.
+
+[0.2.4]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.2.4
+
 ## [0.2.3] - 2026-12-22
 
 ### Changed

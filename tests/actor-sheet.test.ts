@@ -87,8 +87,29 @@ describe("buildActorDetail", () => {
     expect(detail.abilities[0]).toMatchObject({ key: "str", score: 16, modifier: "+3", save: "+5", proficient: true });
     expect(detail.abilities[5]).toMatchObject({ key: "cha", score: 8, modifier: "-1", save: "-1" });
     expect(detail.saves[0]).toMatchObject({ key: "str", value: "+5", proficient: true });
+    expect(detail.saves[1]).toMatchObject({ key: "dex", value: "+1", proficient: false });
+    expect(detail.abilities[1].proficient).toBe(false);
     expect(detail.skills.map((skill) => skill.label)).toEqual(["Acrobatics", "Athletics"]);
     expect(detail.tools.map((tool) => tool.label)).toEqual(["Thieves Tools"]);
+  });
+
+  it("reads dnd5e saving-throw proficiency from system.saves", () => {
+    const dnd5e = buildActorDetail(
+      {
+        system: {
+          abilities: { wis: { value: 16, mod: 3 } },
+          saves: { wis: { value: 7, proficient: 1 } },
+        },
+      },
+      options,
+    );
+    expect(dnd5e.abilities.find((ability) => ability.key === "wis")).toMatchObject({
+      score: 16,
+      modifier: "+3",
+      save: "+7",
+      proficient: true,
+    });
+    expect(dnd5e.saves).toEqual([{ key: "wis", label: "WIS", value: "+7", proficient: true }]);
   });
 
   it("splits features, cantrips, leveled spells and inventory", () => {

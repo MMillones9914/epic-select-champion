@@ -563,83 +563,99 @@ body.epic-select-active {
 
 .esc-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 
-  > .esc-block:first-child {
-    grid-column: 1 / -1;
+  &__proficiencies {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: 12px;
+    align-items: start;
   }
 }
 
 .esc-abilities {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .esc-ability {
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 12px 8px;
+  padding: 11px 6px;
   border: 1px solid rgba(232, 196, 122, 0.22);
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(232, 196, 122, 0.1), rgba(12, 12, 20, 0.5));
 
   &.is-proficient {
     border-color: $esc-gold;
+    background: linear-gradient(180deg, rgba(232, 196, 122, 0.2), rgba(12, 12, 20, 0.55));
+
+    .esc-ability__save {
+      background: rgba(232, 196, 122, 0.22);
+      color: $esc-gold-soft;
+    }
   }
 
   &__key {
     color: $esc-muted;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
 
   &__score {
     color: $esc-gold-soft;
-    font-size: clamp(1.8rem, 2.6vw, 2.6rem);
+    font-size: clamp(1.6rem, 2.2vw, 2.3rem);
     line-height: 1.1;
   }
 
   &__mod {
     color: $esc-gold;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 700;
   }
 
   &__label {
     color: $esc-muted;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
+    line-height: 1.15;
     text-align: center;
+    text-wrap: balance;
   }
 
   &__save {
-    margin-top: 4px;
-    padding: 2px 8px;
+    margin-top: 5px;
+    padding: 2px 7px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.06);
     color: $esc-text;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
+    white-space: nowrap;
   }
 }
 
 .esc-proficiencies {
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 4px 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 
+  &--wide {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  }
+
   li {
     display: flex;
     justify-content: space-between;
-    gap: 10px;
-    padding: 4px 6px;
+    gap: 8px;
+    padding: 4px 7px;
     border-radius: 6px;
     color: $esc-muted;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
 
     strong {
       color: $esc-text;
@@ -731,13 +747,19 @@ body.epic-select-active {
   }
 }
 
-@container (max-width: 780px) {
-  .esc-stats {
+@container (max-width: 820px) {
+  .esc-stats__proficiencies {
     grid-template-columns: 1fr;
   }
 
   .esc-abilities {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 460px) {
+  .esc-abilities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

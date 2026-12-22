@@ -407,21 +407,27 @@ function abilityModifier(abilities, key) {
   const raw = abilities[key];
   return typeof raw === "number" ? modifier(raw) : firstNumeric(record$1(raw).mod, modifier(abilityScore(abilities, key)));
 }
+function isProficient(value) {
+  return value === true || numeric(value) > 0;
+}
 function getAbilities(system, options) {
   const abilities = record$1(system.abilities);
+  const saves = record$1(system.saves);
   return ABILITY_KEYS.map((key) => {
     const raw = abilities[key];
     const score = abilityScore(abilities, key);
     const mod = abilityModifier(abilities, key);
     const obj = record$1(raw);
-    const save = obj.save === void 0 ? mod : numeric(obj.save, mod);
+    const saveObj = record$1(saves[key]);
+    const save = obj.save === void 0 ? firstNumeric(saveObj.save, saveObj.total, saveObj.value, mod) : numeric(obj.save, mod);
     return {
       key,
       label: options.abilityLabel(key),
       score,
       modifier: signed(mod),
       save: signed(save),
-      proficient: numeric(obj.proficient) > 0
+      // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
+      proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient)
     };
   });
 }
@@ -441,7 +447,7 @@ function getSaves(system, options) {
       key,
       label: abilityLabels[key] ?? options.abilityLabel(key),
       value: signed(value),
-      proficient: numeric(obj.proficient) > 0 || obj.save !== void 0
+      proficient: isProficient(obj.proficient) || isProficient(record$1(abilities[key]).proficient)
     };
   });
 }
@@ -455,7 +461,7 @@ function getSkills(system, options) {
       key,
       label: options.skillLabel(key),
       value: signed(total),
-      proficient: numeric(obj.proficient) > 0
+      proficient: isProficient(obj.proficient)
     };
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -468,13 +474,13 @@ function getTools(actor, options) {
       key,
       label: asText(obj.name) || options.skillLabel(key),
       value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
-      proficient: numeric(obj.proficient) > 0 || numeric(obj.value) > 0
+      proficient: isProficient(obj.proficient) || numeric(obj.value) > 0
     };
   });
   for (const item of itemList(actor)) {
     if ((item.type ?? "").toLowerCase() !== "tool") continue;
     const obj = record$1(item.system);
-    if (numeric(obj.proficient) <= 0) continue;
+    if (!isProficient(obj.proficient)) continue;
     views.push({
       key: item.id ?? item.name ?? "",
       label: item.name ?? "",

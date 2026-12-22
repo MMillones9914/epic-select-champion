@@ -224,21 +224,30 @@ function abilityModifier(abilities: AnyRecord, key: string): number {
   return typeof raw === "number" ? modifier(raw) : firstNumeric(record(raw).mod, modifier(abilityScore(abilities, key)));
 }
 
+function isProficient(value: unknown): boolean {
+  return value === true || numeric(value) > 0;
+}
+
 function getAbilities(system: AnyRecord, options: DetailLabelOptions): AbilityView[] {
   const abilities = record(system.abilities);
+  const saves = record(system.saves);
   return ABILITY_KEYS.map((key) => {
     const raw = abilities[key];
     const score = abilityScore(abilities, key);
     const mod = abilityModifier(abilities, key);
     const obj = record(raw);
-    const save = obj.save === undefined ? mod : numeric(obj.save, mod);
+    const saveObj = record(saves[key]);
+    const save = obj.save === undefined
+      ? firstNumeric(saveObj.save, saveObj.total, saveObj.value, mod)
+      : numeric(obj.save, mod);
     return {
       key,
       label: options.abilityLabel(key),
       score,
       modifier: signed(mod),
       save: signed(save),
-      proficient: numeric(obj.proficient) > 0,
+      // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
+      proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient),
     };
   });
 }
@@ -260,7 +269,7 @@ function getSaves(system: AnyRecord, options: DetailLabelOptions): ProficiencyVi
       key,
       label: abilityLabels[key] ?? options.abilityLabel(key),
       value: signed(value),
-      proficient: numeric(obj.proficient) > 0 || obj.save !== undefined,
+      proficient: isProficient(obj.proficient) || isProficient(record(abilities[key]).proficient),
     };
   });
 }
@@ -276,7 +285,7 @@ function getSkills(system: AnyRecord, options: DetailLabelOptions): ProficiencyV
         key,
         label: options.skillLabel(key),
         value: signed(total),
-        proficient: numeric(obj.proficient) > 0,
+        proficient: isProficient(obj.proficient),
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -291,14 +300,14 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
       key,
       label: asText(obj.name) || options.skillLabel(key),
       value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
-      proficient: numeric(obj.proficient) > 0 || numeric(obj.value) > 0,
+      proficient: isProficient(obj.proficient) || numeric(obj.value) > 0,
     };
   });
 
   for (const item of itemList(actor)) {
     if ((item.type ?? "").toLowerCase() !== "tool") continue;
     const obj = record(item.system);
-    if (numeric(obj.proficient) <= 0) continue;
+    if (!isProficient(obj.proficient)) continue;
     views.push({
       key: item.id ?? item.name ?? "",
       label: item.name ?? "",

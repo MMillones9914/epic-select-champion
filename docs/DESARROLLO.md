@@ -245,8 +245,8 @@ La distribución del Paso 6 se refina sin cambiar la división general:
 - **Descripción/historia:** `extractDescription()` recorre rutas habituales (`details.biography.value`, `details.biography.public`, `details.description`, `details.history`, `details.notes`, `biography.value`, `description`, …) y `toPlainText()` convierte el rich text a texto legible escapado por Handlebars (sin inyectar HTML).
 - **Línea descriptiva bajo el arte:** `getSummary()` reúne especie (`details.species` o `details.race`), clase (`details.class` o ítem `class`), subclase (`details.subclass` o ítem `subclass`) y trasfondo (`details.background`), en ese orden y sin repetir valores, como texto descriptivo debajo de la imagen.
 - **Perfil:** `TRAIT_FIELDS` fija el orden del resto: **género primero**, después edad, altura, peso, ojos, piel, cabello, tamaño, alineamiento y nivel. Solo se renderizan los campos con valor.
-- **Atributos:** `str`, `dex`, `con`, `int`, `wis`, `cha` con valor, modificador (calculado si falta) y salvación.
-- **Competencias:** salvaciones, `system.skills` y `system.tools` más ítems de tipo `tool` con `proficient > 0`.
+- **Atributos:** `str`, `dex`, `con`, `int`, `wis`, `cha` con valor, modificador (calculado si falta) y salvación; la competencia se toma de `system.saves[key].proficient` (forma de dnd5e) o de `system.abilities[key].proficient`, y `isProficient()` admite tanto booleanos como números.
+- **Competencias:** salvaciones, `system.skills` y `system.tools` más ítems de tipo `tool` con competencia.
 - **Rasgos y conjuros:** ítems `feat`/`feature` y `spell`, separando trucos (`level === 0`) y agrupando el resto por nivel.
 - **Inventario:** ítems físicos ordenados con los equipados primero, con cantidad y peso.
 
@@ -261,7 +261,7 @@ En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `species`, `race`, `cla
 Cada pestaña es un partial cargado en `init` y renderizado condicionalmente desde `selection.hbs` según `tab`:
 
 1. **Identity** (`identity.hbs`): bajo la imagen **sin borde** (`object-fit: contain`, solo `drop-shadow`) con nombre/rol superpuestos al pie, va una línea descriptiva con *especie · clase · subclase · trasfondo*. Al costado, con solo `12px` de separación, va primero **Perfil** (el resto de rasgos) y después **Descripción e historia**. El bloque del retrato (`esc-identity__portrait`) está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, y el marco ocupa **todo el ancho de su columna** (`width: 100%`, `aspect-ratio: 3 / 4`), conservando sus proporciones aunque la historia sea larga. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo del retrato cuando la ventana no permite dos columnas.
-2. **Statistics** (`stats.hbs`): los seis atributos destacados en una fila central con el valor grande; debajo, tres bloques para salvaciones, habilidades e instrumentos/herramientas, resaltando las competencias.
+2. **Statistics** (`stats.hbs`): jerarquía en tres niveles con `12px` de separación, igual que Identidad: primero los seis atributos destacados en una fila a ancho completo (valor grande, modificador y píldora de salvación que se dorada cuando hay competencia); debajo, **Salvaciones | Habilidades** en dos columnas; al final, **Instrumentos y herramientas** a ancho completo. Las competencias se listan en grillas compactas de dos columnas con resaltado dorado. Los `@container` adaptan la fila de atributos a 3 o 2 columnas y apilan las dos columnas de competencias cuando el panel se estrecha.
 3. **Features & spells** (`magic.hbs`): rasgos, trucos y conjuros agrupados por `Nivel N`, con un fragmento de descripción.
 4. **Inventory** (`inventory.hbs`): lista con miniatura, etiqueta *Equipado*, tipo, cantidad, peso y descripción breve.
 
@@ -269,7 +269,7 @@ Cada pestaña es un partial cargado en `init` y renderizado condicionalmente des
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.2.3)
+## Paso 14 — Próximos hitos (no incluidos en 0.2.4)
 
 1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
 2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
