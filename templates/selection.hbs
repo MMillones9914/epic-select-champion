@@ -58,22 +58,6 @@
     </section>
 
     <aside class="esc-selection__detail">
-      <nav class="esc-diamonds" aria-label="{{labels.profile}}">
-        {{#each tabs}}
-          <button
-            type="button"
-            class="esc-diamond{{#if active}} is-active{{/if}}"
-            data-action="tab"
-            data-tab="{{id}}"
-            aria-pressed="{{active}}"
-            title="{{label}}"
-          >
-            <span class="esc-diamond__icon"><i class="{{icon}}"></i></span>
-            <span class="esc-diamond__label">{{label}}</span>
-          </button>
-        {{/each}}
-      </nav>
-
       <div class="esc-selection__panel">
         {{#if detail}}
           {{#if (eq tab "identity")}}{{> "modules/epic-select-champion/templates/tabs/identity.hbs" }}{{/if}}
@@ -89,4 +73,20 @@
       </div>
     </aside>
   </main>
+
+  <nav class="esc-diamonds" aria-label="{{labels.profile}}">
+    {{#each tabs}}
+      <button
+        type="button"
+        class="esc-diamond{{#if active}} is-active{{/if}}"
+        data-action="tab"
+        data-tab="{{id}}"
+        aria-pressed="{{active}}"
+        title="{{label}}"
+      >
+        <span class="esc-diamond__icon"><i class="{{icon}}"></i></span>
+        <span class="esc-diamond__label">{{label}}</span>
+      </button>
+    {{/each}}
+  </nav>
 </div>

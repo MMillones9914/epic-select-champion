@@ -230,10 +230,11 @@ El enlace se hace una sola vez por elemento (`data-esc-drop-bound`), para no dup
 La distribución del Paso 6 se refina sin cambiar la división general:
 
 - `esc-selection__left` es una rejilla de `128px` + `1fr`: el carril vertical de filtros queda **junto a** las tarjetas de campeones. En pantallas ≤1100 px pasa a fila horizontal.
-- `esc-selection__detail` empieza con `esc-diamonds`: cuatro botones con `clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)`, degradado dorado y un icono centrado sin rotar. El texto queda como etiqueta accesible oculta y se muestra en `title`.
+- `esc-diamonds` es un rail vertical **`position: fixed` en el borde derecho de toda la ventana** (fuera de `.esc-selection__panel`, para que `container-type: inline-size` no lo atrape), con cuatro botones de `clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)`, degradado dorado y un icono centrado sin rotar. El texto queda como etiqueta accesible oculta y se muestra en `title`.
+- Por defecto el rail está oculto (`opacity: 0`, `pointer-events: none`, desplazado fuera de la pantalla). `SelectionApp` escucha `pointermove` en el overlay y muestra `.is-visible` cuando el cursor está a ≤36 px del borde derecho (también al enfocar un botón con `Tab`), y lo oculta de nuevo tras **3 segundos** usando un temporizador que se limpia al cerrar.
 - Estado activo: degradado más brillante, halo dorado e icono oscuro. El estado se guarda en `#tab` y se recupera al cambiar de campeón.
 
-**Verificación:** pulsar cada rombo debe cambiar solo el panel derecho; cambiar de campeón debe mantener la pestaña activa.
+**Verificación:** al abrir el overlay los rombos se ven 3 s y desaparecen; acercar el mouse al borde derecho los hace reaparecer y vuelven a ocultarse a los 3 s sin interferir con el resto de la pantalla. Pulsar cada rombo debe cambiar solo el panel derecho; cambiar de campeón debe mantener la pestaña activa.
 
 ---
 
@@ -258,16 +259,16 @@ En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `race`, `class`, `backg
 
 Cada pestaña es un partial cargado en `init` y renderizado condicionalmente desde `selection.hbs` según `tab`:
 
-1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol al pie y, al costado, *Descripción e historia* + *Perfil*. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
+1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol superpuestos al pie del mismo marco y, al costado, *Descripción e historia* + *Perfil*. El marco de arte (`380px`, `aspect-ratio: 3 / 4`) está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, así que ni una biografía larga ni el estrechamiento de la ventana lo estiran, lo bajan ni lo encogen; `img` ocupa el 100 % del marco conservando sus proporciones. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
 2. **Statistics** (`stats.hbs`): los seis atributos destacados en una fila central con el valor grande; debajo, tres bloques para salvaciones, habilidades e instrumentos/herramientas, resaltando las competencias.
 3. **Features & spells** (`magic.hbs`): rasgos, trucos y conjuros agrupados por `Nivel N`, con un fragmento de descripción.
 4. **Inventory** (`inventory.hbs`): lista con miniatura, etiqueta *Equipado*, tipo, cantidad, peso y descripción breve.
 
-**Verificación:** en un actor dnd5e con biografía y objetos, comprobar que la imagen no tiene borde, que la descripción aparece al costado en pantalla ancha y debajo al estrechar la ventana, y que las cuatro pestañas muestran los datos ordenados.
+**Verificación:** en un actor dnd5e con biografía larga, comprobar que el arte permanece arriba con el mismo tamaño y proporciones al estrechar la ventana y al hacer scroll por la historia, que nombre y rol siguen pegados a la imagen, que la imagen no tiene borde, que la descripción aparece al costado en pantalla ancha y debajo al estrechar el panel, y que las cuatro pestañas muestran los datos ordenados.
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.2.0)
+## Paso 14 — Próximos hitos (no incluidos en 0.2.1)
 
 1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
 2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.

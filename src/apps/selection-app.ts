@@ -19,6 +19,8 @@ const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string
 
 const UUID_TRAIT_KEYS = ["race", "class", "background", "alignment"] as const;
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
+const DIAMOND_EDGE_PX = 36;
+const DIAMOND_VISIBLE_MS = 3000;
 
 function record(value: unknown): Record<string, any> {
   return value && typeof value === "object" ? (value as Record<string, any>) : {};
@@ -42,9 +44,20 @@ export class SelectionApp extends BaseApp {
   #selectedId: string | null = null;
   #tab: DetailTab = "identity";
   #dialogOpen = false;
+  #diamondTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
+  };
+
+  readonly #onPointerMove = (event: PointerEvent): void => {
+    if (window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) this.#revealDiamonds();
+  };
+
+  readonly #onDiamondFocus = (event: FocusEvent): void => {
+    if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
+      this.#revealDiamonds();
+    }
   };
 
   protected _canRender(): false | void {
@@ -64,6 +77,34 @@ export class SelectionApp extends BaseApp {
   protected async _preClose(): Promise<void> {
     document.body.classList.remove("epic-select-active");
     document.removeEventListener("keydown", this.#onKeyDown);
+    this.element?.removeEventListener("pointermove", this.#onPointerMove);
+    this.element?.removeEventListener("focusin", this.#onDiamondFocus);
+    delete this.element?.dataset.escDiamondsBound;
+    if (this.#diamondTimer !== null) {
+      clearTimeout(this.#diamondTimer);
+      this.#diamondTimer = null;
+    }
+  }
+
+  /** Shows the fixed diamond rail and hides it again after 3 seconds. */
+  #revealDiamonds(): void {
+    const rail = this.element?.querySelector<HTMLElement>(".esc-diamonds");
+    if (!rail) return;
+    rail.classList.add("is-visible");
+    if (this.#diamondTimer !== null) clearTimeout(this.#diamondTimer);
+    this.#diamondTimer = setTimeout(() => {
+      rail.classList.remove("is-visible");
+      this.#diamondTimer = null;
+    }, DIAMOND_VISIBLE_MS);
+  }
+
+  protected async _onRender(context: unknown, options: unknown): Promise<void> {
+    await super._onRender(context, options);
+    if (this.element.dataset.escDiamondsBound === "true") return;
+    this.element.addEventListener("pointermove", this.#onPointerMove);
+    this.element.addEventListener("focusin", this.#onDiamondFocus);
+    this.element.dataset.escDiamondsBound = "true";
+    this.#revealDiamonds();
   }
 
   protected async _prepareContext(): Promise<Record<string, unknown>> {
@@ -160,6 +201,7 @@ export class SelectionApp extends BaseApp {
         const tab = target.dataset.tab;
         if (!DETAIL_TABS.some((entry) => entry.id === tab)) return;
         this.#tab = tab as DetailTab;
+        this.#revealDiamonds();
         await this.render({ force: true });
         return;
       }

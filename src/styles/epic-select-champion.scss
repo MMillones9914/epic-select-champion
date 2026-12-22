@@ -92,7 +92,7 @@ body.epic-select-active {
     font-size: 1.1rem;
     cursor: pointer;
     transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
-    z-index: 3;
+    z-index: 5;
 
     &:hover,
     &:focus-visible {
@@ -204,13 +204,13 @@ body.epic-select-active {
     font-style: italic;
   }
 
-  // Right column: diamond tabs + dossier panel.
+  // Right column: dossier panel, with room for the fixed diamond rail on the edge.
   &__detail {
     display: flex;
     flex-direction: column;
-    gap: 14px;
     min-width: 0;
     min-height: 0;
+    padding-right: clamp(56px, 6vw, 96px);
   }
 
   &__panel {
@@ -322,13 +322,29 @@ body.epic-select-active {
   }
 }
 
-// Golden diamond navigation buttons with centered icons.
+// Golden diamond navigation: fixed rail on the right edge of the window.
+// Hidden until the pointer approaches the right edge (or a button gets focus);
+// SelectionApp removes .is-visible after 3 seconds of inactivity.
 .esc-diamonds {
+  position: fixed;
+  top: 50%;
+  right: 12px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: clamp(12px, 2vw, 24px);
-  flex-shrink: 0;
+  gap: clamp(10px, 1.4vh, 18px);
+  padding: 12px 6px;
+  transform: translate(120%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 220ms ease, opacity 220ms ease;
+  z-index: 4;
+
+  &.is-visible {
+    transform: translate(0, -50%);
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .esc-diamond {
@@ -427,16 +443,20 @@ body.epic-select-active {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(230px, 0.9fr);
   gap: 20px;
-  align-items: stretch;
-  min-height: 100%;
+  // Never stretch the artwork column to match a long biography.
+  align-items: start;
+  min-height: 0;
 
   &__art {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-width: 0;
-    min-height: 0;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    justify-self: start;
+    // Fixed frame proportions and size: resizing the window or scrolling a long
+    // biography cannot shrink the portrait or detach the name/role from it.
+    width: 380px;
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
     margin: 0;
     padding: 0;
     border: 0;
@@ -444,15 +464,15 @@ body.epic-select-active {
     box-shadow: none;
 
     .esc-selection__artwork {
-      flex: 1 1 auto;
-      height: auto;
-      min-height: 0;
+      position: absolute;
+      inset: 0;
     }
 
     figcaption {
-      position: relative;
-      padding-top: 48px;
-      background: linear-gradient(180deg, transparent, rgba(6, 6, 12, 0.92) 50%);
+      position: absolute;
+      inset: auto 0 0;
+      padding: 38px 12px 12px;
+      background: linear-gradient(180deg, transparent, rgba(6, 6, 12, 0.94) 55%);
       text-align: center;
 
       h2 {
@@ -491,7 +511,6 @@ body.epic-select-active {
   display: block;
   width: 100%;
   height: 100%;
-  max-height: calc(100vh - 320px);
   border: 0;
   object-fit: contain;
   object-position: center bottom;
@@ -694,14 +713,6 @@ body.epic-select-active {
   .esc-identity {
     grid-template-columns: 1fr;
     align-content: start;
-  }
-
-  .esc-identity__art {
-    min-height: 320px;
-  }
-
-  .esc-selection__artwork {
-    max-height: 46vh;
   }
 }
 

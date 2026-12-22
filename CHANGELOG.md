@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-22
+
+### Fixed
+
+- Identity tab artwork no longer stretches or shrinks with long biographies or narrow windows: the art frame is top-anchored with fixed proportions (`380px`, `3 / 4`), `object-fit: contain`, and the name/role caption pinned to the bottom of that frame.
+- Artwork column no longer stretches to the height of the biography (`align-items: start` + sticky top).
+
+### Changed
+
+- Golden diamond buttons moved to a `position: fixed` vertical rail on the right edge of the window, hidden by default (`pointer-events: none`). They appear when the pointer moves within 36 px of the right edge (or on keyboard focus) and auto-hide after 3 seconds.
+
+[0.2.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.2.1
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
