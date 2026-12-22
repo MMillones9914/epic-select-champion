@@ -231,10 +231,11 @@ La distribución del Paso 6 se refina sin cambiar la división general:
 
 - `esc-selection__left` es una rejilla de `128px` + `1fr`: el carril vertical de filtros queda **junto a** las tarjetas de campeones. En pantallas ≤1100 px pasa a fila horizontal.
 - `esc-diamonds` es un rail vertical **`position: fixed` en el borde derecho de toda la ventana** (fuera de `.esc-selection__panel`, para que `container-type: inline-size` no lo atrape), con cuatro botones de `clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)`, degradado dorado y un icono centrado sin rotar. El texto queda como etiqueta accesible oculta y se muestra en `title`.
-- Por defecto el rail está oculto (`opacity: 0`, `pointer-events: none`, desplazado fuera de la pantalla). `SelectionApp` escucha `pointermove` en el overlay y muestra `.is-visible` cuando el cursor está a ≤36 px del borde derecho (también al enfocar un botón con `Tab`), y lo oculta de nuevo tras **3 segundos** usando un temporizador que se limpia al cerrar.
+- Por defecto el rail está oculto (`opacity: 0`, `pointer-events: none`, desplazado fuera de la pantalla). `SelectionApp` escucha `pointermove` en el overlay y muestra `.is-visible` cuando el cursor está a ≤80 px del borde derecho (también al enfocar un botón con `Tab`), y lo oculta de nuevo tras **3 segundos** desde que el puntero sale del rail.
+- Mientras el cursor está sobre el rail (`pointerover` / `#diamondHovered`) o el rail tiene el foco (`:focus-within`), el temporizador se cancela y los botones permanecen clickeables. Al re-renderizar (`_onRender`) se reaplica `.is-visible` al nuevo DOM y el temporizador consulta el rail actual en lugar de la referencia antigua, de modo que pulsar un rombo no oculta los demás.
 - Estado activo: degradado más brillante, halo dorado e icono oscuro. El estado se guarda en `#tab` y se recupera al cambiar de campeón.
 
-**Verificación:** al abrir el overlay los rombos se ven 3 s y desaparecen; acercar el mouse al borde derecho los hace reaparecer y vuelven a ocultarse a los 3 s sin interferir con el resto de la pantalla. Pulsar cada rombo debe cambiar solo el panel derecho; cambiar de campeón debe mantener la pestaña activa.
+**Verificación:** al abrir el overlay los rombos se ven 3 s y desaparecen; acercar el mouse al borde derecho los hace reaparecer y permanecen clickeables mientras el cursor esté encima, ocultándose 3 s después de salir. Pulsar cada rombo (incluido *Statistics*) debe cambiar solo el panel derecho y mantener el rail usable; cambiar de campeón debe conservar la pestaña activa.
 
 ---
 
@@ -269,7 +270,7 @@ Cada pestaña es un partial cargado en `init` y renderizado condicionalmente des
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.2.4)
+## Paso 14 — Próximos hitos (no incluidos en 0.2.5)
 
 1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
 2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.

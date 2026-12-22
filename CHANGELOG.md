@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2026-12-22
+
+### Fixed
+
+- Diamond rail (including Statistics) stayed hidden or unclickable after a re-render or when the pointer was over the rail: visibility is now re-applied to the freshly rendered rail, hover/focus keeps it visible and clickable, and the 3-second auto-hide only starts after the pointer leaves the rail. The right-edge reveal zone is now 80 px.
+
+[0.2.5]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.2.5
+
 ## [0.2.4] - 2026-12-22
 
 ### Changed
