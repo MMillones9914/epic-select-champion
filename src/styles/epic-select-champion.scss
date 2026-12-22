@@ -447,10 +447,27 @@ body.epic-select-active {
   align-items: start;
   min-height: 0;
 
-  &__art {
+  &__portrait {
     position: sticky;
     top: 0;
     align-self: start;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__summary {
+    margin: 0;
+    padding: 0 4px;
+    color: $esc-gold-soft;
+    font-size: 0.82rem;
+    letter-spacing: 0.03em;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  &__art {
+    position: relative;
     // Fill the whole width of the left column, keeping fixed proportions so the
     // portrait never distorts; name/role stay pinned to the bottom of the frame.
     width: 100%;

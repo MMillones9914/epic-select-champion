@@ -243,13 +243,14 @@ La distribución del Paso 6 se refina sin cambiar la división general:
 `buildActorDetail(actor, options)` es una función pura que convierte `actor.system` + `actor.items` en los view models de las cuatro pestañas. No importa globals de Foundry, así que está cubierta por Vitest.
 
 - **Descripción/historia:** `extractDescription()` recorre rutas habituales (`details.biography.value`, `details.biography.public`, `details.description`, `details.history`, `details.notes`, `biography.value`, `description`, …) y `toPlainText()` convierte el rich text a texto legible escapado por Handlebars (sin inyectar HTML).
-- **Perfil:** `TRAIT_FIELDS` fija el orden: **género primero**, después edad, altura, peso, ojos, piel, cabello, tamaño, alineamiento, trasfondo, raza, clase y nivel. Solo se renderizan los campos con valor.
+- **Línea descriptiva bajo el arte:** `getSummary()` reúne especie (`details.species` o `details.race`), clase (`details.class` o ítem `class`), subclase (`details.subclass` o ítem `subclass`) y trasfondo (`details.background`), en ese orden y sin repetir valores, como texto descriptivo debajo de la imagen.
+- **Perfil:** `TRAIT_FIELDS` fija el orden del resto: **género primero**, después edad, altura, peso, ojos, piel, cabello, tamaño, alineamiento y nivel. Solo se renderizan los campos con valor.
 - **Atributos:** `str`, `dex`, `con`, `int`, `wis`, `cha` con valor, modificador (calculado si falta) y salvación.
 - **Competencias:** salvaciones, `system.skills` y `system.tools` más ítems de tipo `tool` con `proficient > 0`.
 - **Rasgos y conjuros:** ítems `feat`/`feature` y `spell`, separando trucos (`level === 0`) y agrupando el resto por nivel.
 - **Inventario:** ítems físicos ordenados con los equipados primero, con cantidad y peso.
 
-En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `race`, `class`, `background` y `alignment` con `foundry.utils.fromUuid()` (formato de dnd5e v5) y se pasan las etiquetas de `CONFIG.DND5E.skills` cuando existen; si el sistema no las aporta se usa `prettyLabel()`.
+En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `species`, `race`, `class`, `subclass`, `background` y `alignment` con `foundry.utils.fromUuid()` (formato de dnd5e v5) y se pasan las etiquetas de `CONFIG.DND5E.skills` cuando existen; si el sistema no las aporta se usa `prettyLabel()`.
 
 **Verificación:** `npm test` incluye un actor de ejemplo con biografía HTML, seis atributos, salvaciones, skills, herramientas, rasgo, truco, conjuro de nivel 3 y dos objetos; comprueba orden de rasgos, signos `+/-`, agrupación y orden de inventario.
 
@@ -259,16 +260,16 @@ En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `race`, `class`, `backg
 
 Cada pestaña es un partial cargado en `init` y renderizado condicionalmente desde `selection.hbs` según `tab`:
 
-1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol superpuestos al pie del mismo marco y, al costado con solo `12px` de separación, *Descripción e historia* + *Perfil*. El marco de arte ocupa **todo el ancho de su columna** (`width: 100%`, `aspect-ratio: 3 / 4`) y está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, así que una biografía larga no lo estira ni lo baja; `img` ocupa el 100 % del marco conservando sus proporciones. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
+1. **Identity** (`identity.hbs`): bajo la imagen **sin borde** (`object-fit: contain`, solo `drop-shadow`) con nombre/rol superpuestos al pie, va una línea descriptiva con *especie · clase · subclase · trasfondo*. Al costado, con solo `12px` de separación, va primero **Perfil** (el resto de rasgos) y después **Descripción e historia**. El bloque del retrato (`esc-identity__portrait`) está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, y el marco ocupa **todo el ancho de su columna** (`width: 100%`, `aspect-ratio: 3 / 4`), conservando sus proporciones aunque la historia sea larga. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo del retrato cuando la ventana no permite dos columnas.
 2. **Statistics** (`stats.hbs`): los seis atributos destacados en una fila central con el valor grande; debajo, tres bloques para salvaciones, habilidades e instrumentos/herramientas, resaltando las competencias.
 3. **Features & spells** (`magic.hbs`): rasgos, trucos y conjuros agrupados por `Nivel N`, con un fragmento de descripción.
 4. **Inventory** (`inventory.hbs`): lista con miniatura, etiqueta *Equipado*, tipo, cantidad, peso y descripción breve.
 
-**Verificación:** en un actor dnd5e con biografía larga, comprobar que el arte permanece arriba, ocupa todo el ancho de su columna y mantiene sus proporciones, que nombre y rol siguen pegados a la imagen, que la imagen no tiene borde, que la descripción queda junto a ella con poca separación en pantalla ancha y pasa debajo al estrechar el panel, y que las cuatro pestañas muestran los datos ordenados.
+**Verificación:** en un actor dnd5e con biografía larga, comprobar que el arte permanece arriba, ocupa todo el ancho de su columna y mantiene sus proporciones, que nombre y rol siguen pegados a la imagen, que debajo aparece especie · clase · subclase · trasfondo, que a la derecha Perfil va antes que la Historia, y que las cuatro pestañas muestran los datos ordenados.
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.2.2)
+## Paso 14 — Próximos hitos (no incluidos en 0.2.3)
 
 1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
 2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.

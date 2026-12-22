@@ -17,7 +17,7 @@ const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string
   { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" },
 ];
 
-const UUID_TRAIT_KEYS = ["race", "class", "background", "alignment"] as const;
+const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"] as const;
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
 const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3000;

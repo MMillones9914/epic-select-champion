@@ -7,6 +7,9 @@ const actor = {
   img: "icons/aegis.webp",
   system: {
     details: {
+      species: "Elf",
+      class: "Fighter",
+      background: "Soldier",
       gender: "Female",
       age: "32",
       height: "1.75 m",
@@ -35,6 +38,7 @@ const actor = {
     },
   },
   items: [
+    { id: "sc1", name: "Champion", type: "subclass", system: {} },
     { id: "f1", name: "Second Wind", type: "feat", system: { description: { value: "<p>Regain hp.</p>" } } },
     { id: "s1", name: "Fire Bolt", type: "spell", system: { level: 0, description: "<p>Attack cantrip.</p>" } },
     { id: "s2", name: "Fireball", type: "spell", system: { level: 3 } },
@@ -62,6 +66,10 @@ describe("description helpers", () => {
 
 describe("buildActorDetail", () => {
   const detail = buildActorDetail(actor, options);
+
+  it("builds the descriptive identity line and keeps it out of the profile traits", () => {
+    expect(detail.summary).toEqual(["Elf", "Fighter", "Champion", "Soldier"]);
+  });
 
   it("orders gender first and then the physical traits", () => {
     expect(detail.traits.map((trait) => trait.labelKey)).toEqual([

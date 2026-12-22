@@ -2,7 +2,7 @@
 
 Módulo para **Foundry VTT v14** que muestra un selector de campeones a pantalla completa, con modo zen, filtros por rol, arte destacado y un dossier con la ficha del personaje.
 
-> Estado actual: **v0.2.2**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
+> Estado actual: **v0.2.3**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
 
 ---
 
@@ -36,7 +36,7 @@ Compatible con Foundry **14.x** (verificado en **14.371**). No requiere un siste
    - Pulsa **Save configuration**.
 3. Pulsa **Start selection**. La pantalla se cubre por completo:
    - **Izquierda:** barra vertical de filtros por rol junto a la lista de campeones y la tarjeta **Create your own**.
-   - **Derecha:** dossier con **Identity** (arte sin borde de tamaño fijo anclado arriba, con nombre y rol pegados a la imagen, descripción/historia de la ficha y datos de género y propiedades físicas), **Statistics** (atributos, salvaciones, habilidades e instrumentos), **Features & spells** (rasgos, trucos y conjuros) e **Inventory**.
+   - **Derecha:** dossier con **Identity** (arte sin borde a ancho completo anclado arriba, con nombre y rol pegados a la imagen y debajo una línea descriptiva con especie, clase, subclase y trasfondo; al costado, **Perfil** primero y luego la **Historia/descripción**), **Statistics** (atributos, salvaciones, habilidades e instrumentos), **Features & spells** (rasgos, trucos y conjuros) e **Inventory**.
    - Los cuatro **rombos dorados** están fijos en el borde derecho de la ventana: aparecen al acercar el mouse a ese borde (o al enfocarlos con `Tab`) y se ocultan a los 3 segundos.
    - La **X** superior derecha (o `Esc`) cierra el overlay.
 

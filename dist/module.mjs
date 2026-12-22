@@ -302,9 +302,6 @@ const TRAIT_FIELDS = [
   ["hair", "EPIC_SELECT.traits.hair"],
   ["size", "EPIC_SELECT.traits.size"],
   ["alignment", "EPIC_SELECT.traits.alignment"],
-  ["background", "EPIC_SELECT.traits.background"],
-  ["race", "EPIC_SELECT.traits.race"],
-  ["class", "EPIC_SELECT.traits.class"],
   ["level", "EPIC_SELECT.traits.level"]
 ];
 const FEATURE_TYPES = /* @__PURE__ */ new Set(["feat", "feature", "classfeature"]);
@@ -488,6 +485,20 @@ function getTools(actor, options) {
   const seen = /* @__PURE__ */ new Set();
   return views.filter((view) => view.label && !seen.has(view.label) && (seen.add(view.label), true)).sort((a, b) => a.label.localeCompare(b.label));
 }
+function getSummary(actor, resolveLabel) {
+  const system = record$1(record$1(actor).system);
+  const details = record$1(system.details);
+  const items = itemList(actor);
+  const itemName = (type) => items.find((item) => (item.type ?? "").toLowerCase() === type)?.name?.trim() ?? "";
+  const values = [
+    asText(details.species) || asText(details.race),
+    asText(details.class) || itemName("class"),
+    asText(details.subclass) || itemName("subclass"),
+    asText(details.background)
+  ];
+  const seen = /* @__PURE__ */ new Set();
+  return values.map((value) => resolveLabel(value)).filter((value) => value && !seen.has(value) && (seen.add(value), true));
+}
 function getTraits(system, resolveLabel) {
   const details = record$1(system.details);
   const traitData = record$1(system.traits);
@@ -543,6 +554,7 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
   const magic = getSpells(actor);
   return {
     description: toPlainText(extractDescription(system)),
+    summary: getSummary(actor, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),
@@ -561,7 +573,7 @@ const DETAIL_TABS = [
   { id: "magic", labelKey: "EPIC_SELECT.tabs.magic", icon: "fa-solid fa-wand-magic-sparkles" },
   { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" }
 ];
-const UUID_TRAIT_KEYS = ["race", "class", "background", "alignment"];
+const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"];
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
 const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3e3;

@@ -49,6 +49,7 @@ export interface SpellLevelView {
 
 export interface ActorDetailView {
   description: string;
+  summary: string[];
   traits: TraitView[];
   abilities: AbilityView[];
   saves: ProficiencyView[];
@@ -67,6 +68,8 @@ export interface DetailLabelOptions {
 
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"] as const;
 
+// Remaining physical/profile traits shown in the Profile block on the right.
+// Species, class, subclass and background are rendered descriptively under the portrait.
 const TRAIT_FIELDS: ReadonlyArray<readonly [string, string]> = [
   ["gender", "EPIC_SELECT.traits.gender"],
   ["age", "EPIC_SELECT.traits.age"],
@@ -77,9 +80,6 @@ const TRAIT_FIELDS: ReadonlyArray<readonly [string, string]> = [
   ["hair", "EPIC_SELECT.traits.hair"],
   ["size", "EPIC_SELECT.traits.size"],
   ["alignment", "EPIC_SELECT.traits.alignment"],
-  ["background", "EPIC_SELECT.traits.background"],
-  ["race", "EPIC_SELECT.traits.race"],
-  ["class", "EPIC_SELECT.traits.class"],
   ["level", "EPIC_SELECT.traits.level"],
 ];
 
@@ -313,6 +313,27 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Descriptive identity line under the portrait: species, class, subclass, background. */
+function getSummary(actor: unknown, resolveLabel: (value: string) => string): string[] {
+  const system = record(record(actor).system);
+  const details = record(system.details);
+  const items = itemList(actor);
+  const itemName = (type: string): string =>
+    items.find((item) => (item.type ?? "").toLowerCase() === type)?.name?.trim() ?? "";
+
+  const values = [
+    asText(details.species) || asText(details.race),
+    asText(details.class) || itemName("class"),
+    asText(details.subclass) || itemName("subclass"),
+    asText(details.background),
+  ];
+
+  const seen = new Set<string>();
+  return values
+    .map((value) => resolveLabel(value))
+    .filter((value) => value && !seen.has(value) && (seen.add(value), true));
+}
+
 function getTraits(system: AnyRecord, resolveLabel: (value: string) => string): TraitView[] {
   const details = record(system.details);
   const traitData = record(system.traits);
@@ -390,6 +411,7 @@ export function buildActorDetail(
 
   return {
     description: toPlainText(extractDescription(system)),
+    summary: getSummary(actor, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),
