@@ -1,0 +1,59 @@
+<div class="esc-stats">
+  <section class="esc-block">
+    <h3><i class="fa-solid fa-dumbbell"></i> {{labels.abilities}}</h3>
+    <div class="esc-abilities">
+      {{#each detail.sheet.abilities}}
+        <div class="esc-ability{{#if proficient}} is-proficient{{/if}}">
+          <span class="esc-ability__key">{{key}}</span>
+          <strong class="esc-ability__score">{{score}}</strong>
+          <span class="esc-ability__mod">{{modifier}}</span>
+          <span class="esc-ability__label">{{label}}</span>
+          <span class="esc-ability__save">{{../labels.save}} {{save}}</span>
+        </div>
+      {{/each}}
+    </div>
+  </section>
+
+  {{#if detail.sheet.saves.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-shield-half"></i> {{labels.saves}}</h3>
+      <ul class="esc-proficiencies">
+        {{#each detail.sheet.saves}}
+          <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#if detail.sheet.skills.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-person-running"></i> {{labels.skills}}</h3>
+      <ul class="esc-proficiencies">
+        {{#each detail.sheet.skills}}
+          <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#if detail.sheet.tools.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-music"></i> {{labels.tools}}</h3>
+      <ul class="esc-proficiencies">
+        {{#each detail.sheet.tools}}
+          <li{{#if proficient}} class="is-proficient"{{/if}}><span>{{label}}</span><strong>{{value}}</strong></li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#unless detail.sheet.abilities.length}}
+    {{#unless detail.sheet.saves.length}}
+      {{#unless detail.sheet.skills.length}}
+        {{#unless detail.sheet.tools.length}}
+          <p class="esc-muted">{{labels.emptyStats}}</p>
+        {{/unless}}
+      {{/unless}}
+    {{/unless}}
+  {{/unless}}
+</div>

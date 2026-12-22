@@ -35,6 +35,14 @@
     </div>
     <p class="esc-config__hint">{{localize "EPIC_SELECT.config.rosterHint"}}</p>
 
+    <div class="esc-config__dropzone">
+      <i class="fa-solid fa-hand-pointer"></i>
+      <div>
+        <strong>{{dropTitle}}</strong>
+        <span>{{dropHint}}</span>
+      </div>
+    </div>
+
     {{#if hasRows}}
       <div class="esc-config__rows">
         {{#each rows}}

@@ -96,7 +96,7 @@ En `init` se hacen tres cosas, en este orden:
 2. `game.settings.registerMenu(...)` registra el acceso desde *Game Settings* (además del botón del panel).
 3. `Hooks.on("getSceneControlButtons", registerSceneControls)` se suscribe al hook.
 
-`loadTemplates()` se lanza en `init` sin bloquear: cuando el GM pulsa un botón (ya en `ready`) las plantillas están cacheadas. Se añade `.catch()` para dejar constancia en consola si falla una carga.
+`loadTemplates()` se lanza en `init` sin bloquear con las seis plantillas (`config`, `selection` y los cuatro partials de `templates/tabs/`): cuando el GM pulsa un botón (ya en `ready`) están cacheadas. Se añade `.catch()` para dejar constancia en consola si falla una carga.
 
 `registerSceneControls()` calcula `lastOrder = max(order)` y crea:
 
@@ -121,7 +121,7 @@ El grupo se ve **solo para GM** (`if (!game.user.isGM) return`).
 Características implementadas:
 
 - `ApplicationV2` **con marco**, 760×640, redimensionable.
-- `PARTS.main.template = TEMPLATES.config`, con `scrollable: [".esc-config__body"]`.
+- `PARTS.main.template = TEMPLATES.config`, con `scrollable: [".esc-config__rows"]`.
 - `_prepareContext()` prepara filas con el nombre real del actor; si el actor ya no existe, marca la fila como `is-missing` y muestra su ID para que el GM pueda corregirlo.
 - **Draft local:** `this.draft` conserva los cambios sin guardar. Antes de añadir o eliminar una fila se llama a `#readForm()`, así que escribir en un campo y después pulsar *Add champion* no pierde lo escrito.
 - `data-action="pickImage"` abre `FilePicker` y escribe la ruta elegida en el input `background`.
@@ -140,13 +140,13 @@ Aquí está el núcleo visual:
 - `window: { frame: false, positioned: false }` y `position: { width: "100%", height: "100%" }`.
 - `_insertElement()` hace `document.body.appendChild(element)` en lugar de insertar dentro de `#ui`. Esto es clave: permite ocultar `#ui`, `#board`, `#hud`, `#tooltip` y `#context-menu` con CSS sin ocultar nuestra propia app.
 - `_preFirstRender()` añade `body.epic-select-active` y registra `Esc` para cerrar; `_preClose()` revierte ambos. No queda estado residual.
-- `z-index: 2147483000` garantiza que nada (ni diálogos) quede por encima del modo zen.
-- La barra superior muestra los filtros y el título; la **X** va en la esquina superior derecha, por encima del fondo.
-- El cuerpo es una rejilla: **izquierda** = tarjetas de campeones + tarjeta *Create your own*; **derecha** = artwork grande con nombre y rol debajo.
-- Al pulsar un filtro se re-renderiza con `this.render()`; si el campeón seleccionado desaparece del filtro, se selecciona automáticamente el primero visible.
+- `z-index: 2147483000` mantiene el modo zen por encima del resto; al abrir `DialogV2` se baja a `1` temporalmente (Paso 7).
+- La cabecera solo muestra el título; la **X** va en la esquina superior derecha, por encima del fondo.
+- El cuerpo es una rejilla: **izquierda** = carril vertical de filtros junto a las tarjetas de campeones + tarjeta *Create your own*; **derecha** = rombos dorados + panel de ficha (detallado en los Pasos 11–13).
+- Al pulsar un filtro o una tarjeta se re-renderiza con `this.render({ force: true })`; si el campeón seleccionado desaparece del filtro, se selecciona automáticamente el primero visible.
 - El fondo se inyecta como `background-image: {{{backgroundStyle}}}` desde `cssUrl()`, ya sanitizado en el Paso 2.
 
-**Verificación:** pulsar *Start selection*. Debe verse **solo** el overlay: ni herramientas, ni chat, ni escena. Probar los cuatro filtros, seleccionar un campeón, comprobar que el arte cambia a la derecha, pulsar `Esc` y verificar que la interfaz de Foundry vuelve exactamente como estaba.
+**Verificación:** pulsar *Start selection*. Debe verse **solo** el overlay: ni herramientas, ni chat, ni escena. Probar los cuatro filtros del carril izquierdo, seleccionar un campeón, comprobar que el dossier cambia a la derecha, pulsar `Esc` y verificar que la interfaz de Foundry vuelve exactamente como estaba.
 
 ---
 
@@ -163,9 +163,9 @@ await foundry.applications.api.DialogV2.prompt({
 });
 ```
 
-Es deliberadamente un placeholder: deja el cableado listo para que el hito M4 sustituya el diálogo por el formulario de creación sin tocar el overlay.
+Es deliberadamente un placeholder: deja el cableado listo para que el hito M5 sustituya el diálogo por el formulario de creación sin tocar el overlay.
 
-Mientras el diálogo está abierto se baja temporalmente el `z-index` del overlay (`1` en estilo inline) para que `DialogV2`, que se inserta en `document.body` y usa `bringToFront()`, quede visible por encima. Al cerrarse se elimina ese estilo y el overlay recupera su prioridad. No se toca `#ui`.
+Mientras el diálogo está abierto se baja temporalmente el `z-index` del overlay (`1` en estilo inline) y se marca `#dialogOpen` para que `Esc` cierre el diálogo y no el overlay. `DialogV2` se inserta en `document.body` y usa `bringToFront()`, por lo que queda visible por encima. Al cerrarse se eliminan ambos estados. No se toca `#ui`.
 
 **Verificación:** pulsar la tarjeta debe abrir el diálogo **sobre** el fondo zen; al cerrarlo el overlay sigue intacto.
 
@@ -177,10 +177,11 @@ Mientras el diálogo está abierto se baja temporalmente el `z-index` del overla
 - `object-fit: cover` en tarjetas, `contain` en el arte grande para no recortar ilustraciones.
 - `aria-pressed` en filtros y tarjetas; `aria-label` en la X.
 - `:focus-visible` con cambio de borde dorado.
-- Media query a 960 px apila lista y detalle para pantallas pequeñas.
+- `@container` en el panel derecho coloca la descripción al costado del arte si hay ancho suficiente y la baja debajo cuando no lo hay; también adapta la rejilla de atributos.
+- Media query a 1100 px convierte el carril de filtros en fila horizontal y apila lista y detalle.
 - El degradado `::before` del overlay garantiza legibilidad incluso con un fondo claro personalizado.
 
-**Verificación:** tabular con `Tab` desde el overlay; el foco debe recorrer la X, los filtros, las tarjetas y la tarjeta de creación.
+**Verificación:** tabular con `Tab` desde el overlay; el foco debe recorrer la X, los filtros, las tarjetas, la tarjeta de creación y los cuatro rombos.
 
 ---
 
@@ -198,7 +199,7 @@ npm run zip     # paquete para release
 Flujo de publicación:
 
 1. Commit de los artefactos generados (`dist/`, `styles/`).
-2. `git tag v0.1.0 && git push --follow-tags`.
+2. `git tag v0.2.0 && git push --follow-tags` (o `gh release create v0.2.0 epic-select-champion.zip`).
 3. El workflow `.github/workflows/release.yml` ejecuta los mismos comandos, crea `epic-select-champion.zip` y publica el release.
 4. El `download` del manifest apunta a ese ZIP; el `manifest` apunta al `module.json` de `main`.
 
@@ -206,12 +207,71 @@ Flujo de publicación:
 
 ---
 
-## Paso 10 — Próximos hitos ( no incluidos en 0.1.0 )
+## Paso 10 — Arrastrar actores en configuración (v0.2.0)
 
-1. **M4 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
-2. **M5 — Propiedades:** debajo del artwork se mostrarán las propiedades que se especifiquen (por ahora solo se reservó el espacio visual con `figcaption`).
-3. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
-4. **M7 — Pulido:** temas claros/oscuros y tests de integración con un mundo de prueba.
+Para que el GM no tenga que elegir actores de un desplegable uno a uno, `SelectionConfigApp` enlaza un controlador oficial de Foundry v14 en `_onRender()`:
+
+```ts
+new foundry.applications.ux.DragDrop({
+  dropSelector: ".esc-config__section--roster",
+  permissions: { drop: () => game.user.isGM },
+  callbacks: { dragenter, dragleave, dragover, drop },
+}).bind(this.element);
+```
+
+El enlace se hace una sola vez por elemento (`data-esc-drop-bound`), para no duplicar listeners al re-renderizar. En `drop` se extraen los datos con `foundry.applications.ux.TextEditor.getDragEventData(event)`, se resuelve el UUID con `foundry.utils.fromUuid()` y se comprueba que el actor pertenece a `game.actors`. Así se evita añadir actores de compendios que luego aparecerían como *missing*. Antes de mutar se llama a `#readForm()`, por lo que los cambios sin guardar se conservan; `addChampion()` rechaza duplicados y se notifica al GM.
+
+**Verificación:** abrir *Configure selection* y arrastrar un actor desde el panel lateral de Actores. Debe aparecer una nueva fila con su nombre, sin perder los roles ya escritos. Repetir el mismo actor debe avisar de que ya está en la lista.
+
+---
+
+## Paso 11 — Filtros a la izquierda y rombos dorados (v0.2.0)
+
+La distribución del Paso 6 se refina sin cambiar la división general:
+
+- `esc-selection__left` es una rejilla de `128px` + `1fr`: el carril vertical de filtros queda **junto a** las tarjetas de campeones. En pantallas ≤1100 px pasa a fila horizontal.
+- `esc-selection__detail` empieza con `esc-diamonds`: cuatro botones con `clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)`, degradado dorado y un icono centrado sin rotar. El texto queda como etiqueta accesible oculta y se muestra en `title`.
+- Estado activo: degradado más brillante, halo dorado e icono oscuro. El estado se guarda en `#tab` y se recupera al cambiar de campeón.
+
+**Verificación:** pulsar cada rombo debe cambiar solo el panel derecho; cambiar de campeón debe mantener la pestaña activa.
+
+---
+
+## Paso 12 — Proyección agnóstica de la ficha (`src/data/actor-sheet.ts`)
+
+`buildActorDetail(actor, options)` es una función pura que convierte `actor.system` + `actor.items` en los view models de las cuatro pestañas. No importa globals de Foundry, así que está cubierta por Vitest.
+
+- **Descripción/historia:** `extractDescription()` recorre rutas habituales (`details.biography.value`, `details.biography.public`, `details.description`, `details.history`, `details.notes`, `biography.value`, `description`, …) y `toPlainText()` convierte el rich text a texto legible escapado por Handlebars (sin inyectar HTML).
+- **Perfil:** `TRAIT_FIELDS` fija el orden: **género primero**, después edad, altura, peso, ojos, piel, cabello, tamaño, alineamiento, trasfondo, raza, clase y nivel. Solo se renderizan los campos con valor.
+- **Atributos:** `str`, `dex`, `con`, `int`, `wis`, `cha` con valor, modificador (calculado si falta) y salvación.
+- **Competencias:** salvaciones, `system.skills` y `system.tools` más ítems de tipo `tool` con `proficient > 0`.
+- **Rasgos y conjuros:** ítems `feat`/`feature` y `spell`, separando trucos (`level === 0`) y agrupando el resto por nivel.
+- **Inventario:** ítems físicos ordenados con los equipados primero, con cantidad y peso.
+
+En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `race`, `class`, `background` y `alignment` con `foundry.utils.fromUuid()` (formato de dnd5e v5) y se pasan las etiquetas de `CONFIG.DND5E.skills` cuando existen; si el sistema no las aporta se usa `prettyLabel()`.
+
+**Verificación:** `npm test` incluye un actor de ejemplo con biografía HTML, seis atributos, salvaciones, skills, herramientas, rasgo, truco, conjuro de nivel 3 y dos objetos; comprueba orden de rasgos, signos `+/-`, agrupación y orden de inventario.
+
+---
+
+## Paso 13 — Cuatro pestañas de dossier (`templates/tabs/*.hbs`)
+
+Cada pestaña es un partial cargado en `init` y renderizado condicionalmente desde `selection.hbs` según `tab`:
+
+1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol al pie y, al costado, *Descripción e historia* + *Perfil*. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
+2. **Statistics** (`stats.hbs`): los seis atributos destacados en una fila central con el valor grande; debajo, tres bloques para salvaciones, habilidades e instrumentos/herramientas, resaltando las competencias.
+3. **Features & spells** (`magic.hbs`): rasgos, trucos y conjuros agrupados por `Nivel N`, con un fragmento de descripción.
+4. **Inventory** (`inventory.hbs`): lista con miniatura, etiqueta *Equipado*, tipo, cantidad, peso y descripción breve.
+
+**Verificación:** en un actor dnd5e con biografía y objetos, comprobar que la imagen no tiene borde, que la descripción aparece al costado en pantalla ancha y debajo al estrechar la ventana, y que las cuatro pestañas muestran los datos ordenados.
+
+---
+
+## Paso 14 — Próximos hitos (no incluidos en 0.2.0)
+
+1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
+2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
+3. **M7 — Pulido:** temas claros/oscuros y tests de integración con un mundo de prueba.
 
 ---
 
@@ -234,3 +294,5 @@ Flujo de publicación:
 | El fondo no se ve | Ruta con caracteres no permitidos | Usar `cleanPath`: solo letras, números, `/`, `.`, `-`, `_`, `:` y espacios. |
 | El overlay no tapa el chat | CSS no cargado | Comprobar que `styles/epic-select-champion.css` esté en `module.json`. |
 | Los cambios no se guardan | Setting de mundo sin permisos | El GM debe ser el que guarda. |
+| Arrastrar un actor no añade fila | Actor de compendio o no del mundo | Arrastra actores del panel *Actors* del mundo. |
+| La descripción no aparece | El sistema usa otra ruta en `actor.system` | Añadir la ruta a `extractDescription()` en `src/data/actor-sheet.ts`. |

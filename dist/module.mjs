@@ -1,7 +1,11 @@
 const MODULE_ID = "epic-select-champion";
 const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
-  selection: `modules/${MODULE_ID}/templates/selection.hbs`
+  selection: `modules/${MODULE_ID}/templates/selection.hbs`,
+  identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
+  stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
+  magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
+  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`
 };
 const ASSETS = {
   background: `modules/${MODULE_ID}/assets/background.svg`,
@@ -128,6 +132,7 @@ function t(key, data) {
   );
 }
 const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+const DROP_SELECTOR = ".esc-config__section--roster";
 class SelectionConfigApp extends BaseApp$1 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-config`,
@@ -141,10 +146,11 @@ class SelectionConfigApp extends BaseApp$1 {
     position: { width: 760, height: 640 }
   };
   static PARTS = {
-    main: { template: TEMPLATES.config, scrollable: [".esc-config__body"] }
+    main: { template: TEMPLATES.config, scrollable: [".esc-config__rows"] }
   };
   /** Unsaved edits live here so add/remove never discards form changes. */
   draft = getConfig();
+  drop = null;
   _canRender() {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
   }
@@ -165,8 +171,30 @@ class SelectionConfigApp extends BaseApp$1 {
       actors,
       roles: ROLES,
       hasRows: rows.length > 0,
-      hasActors: actors.length > 0
+      hasActors: actors.length > 0,
+      dropTitle: t("EPIC_SELECT.config.dropTitle"),
+      dropHint: t("EPIC_SELECT.config.dropHint")
     };
+  }
+  /** Binds the actor drop zone once per rendered DOM element. */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if (this.element.dataset.escDropBound === "true") return;
+    this.drop ??= new foundry.applications.ux.DragDrop({
+      dropSelector: DROP_SELECTOR,
+      permissions: { drop: () => game.user.isGM },
+      callbacks: {
+        dragenter: (event) => this.#toggleDropTarget(event, true),
+        dragleave: (event) => this.#toggleDropTarget(event, false),
+        dragover: (event) => this.#toggleDropTarget(event, true),
+        drop: (event) => {
+          this.#toggleDropTarget(event, false);
+          void this.#onActorDrop(event);
+        }
+      }
+    });
+    this.drop.bind(this.element);
+    this.element.dataset.escDropBound = "true";
   }
   async _onClickAction(_event, target) {
     switch (target.dataset.action) {
@@ -174,13 +202,13 @@ class SelectionConfigApp extends BaseApp$1 {
         const draft = this.#readForm();
         const nextId = availableActors(draft, [...game.actors])[0]?.id ?? "";
         this.draft = addChampion(draft, nextId);
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "remove": {
         const index = Number(target.closest("[data-index]")?.dataset.index);
         this.draft = removeChampion(this.#readForm(), index);
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "pickImage": {
@@ -206,6 +234,35 @@ class SelectionConfigApp extends BaseApp$1 {
         await this.close();
       }
     }
+  }
+  /** Resolves a sidebar Actor drop and adds it to the draft roster. */
+  async #onActorDrop(event) {
+    const data = foundry.applications.ux.TextEditor.getDragEventData(event);
+    const type = data.type ?? data.documentName;
+    if (type !== "Actor") return;
+    const uuid = typeof data.uuid === "string" ? data.uuid : "";
+    const id = typeof data.id === "string" ? data.id : "";
+    const resolved = uuid ? await foundry.utils.fromUuid(uuid) : null;
+    const candidateId = resolved?.id ?? id;
+    const actor = candidateId ? game.actors.get(candidateId) : void 0;
+    if (!actor) {
+      ui.notifications.warn(t("EPIC_SELECT.config.onlyWorldActors"));
+      return;
+    }
+    const draft = this.#readForm();
+    const updated = addChampion(draft, actor.id);
+    if (updated === draft) {
+      ui.notifications.info(t("EPIC_SELECT.config.alreadyAdded", { name: actor.name }));
+      return;
+    }
+    this.draft = updated;
+    ui.notifications.info(t("EPIC_SELECT.config.dropped", { name: actor.name }));
+    await this.render({ force: true });
+  }
+  #toggleDropTarget(event, active) {
+    const fromEvent = event.currentTarget;
+    const target = fromEvent instanceof HTMLElement && fromEvent.matches(DROP_SELECTOR) ? fromEvent : this.element?.querySelector(DROP_SELECTOR);
+    target?.classList.toggle("is-drop-target", active);
   }
   /** Reads the current DOM state into the normalized config shape. */
   #readForm() {
@@ -234,7 +291,281 @@ async function openConfig() {
   app ??= new SelectionConfigApp();
   await app.render({ force: true });
 }
+const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
+const TRAIT_FIELDS = [
+  ["gender", "EPIC_SELECT.traits.gender"],
+  ["age", "EPIC_SELECT.traits.age"],
+  ["height", "EPIC_SELECT.traits.height"],
+  ["weight", "EPIC_SELECT.traits.weight"],
+  ["eyes", "EPIC_SELECT.traits.eyes"],
+  ["skin", "EPIC_SELECT.traits.skin"],
+  ["hair", "EPIC_SELECT.traits.hair"],
+  ["size", "EPIC_SELECT.traits.size"],
+  ["alignment", "EPIC_SELECT.traits.alignment"],
+  ["background", "EPIC_SELECT.traits.background"],
+  ["race", "EPIC_SELECT.traits.race"],
+  ["class", "EPIC_SELECT.traits.class"],
+  ["level", "EPIC_SELECT.traits.level"]
+];
+const FEATURE_TYPES = /* @__PURE__ */ new Set(["feat", "feature", "classfeature"]);
+const INVENTORY_TYPES = /* @__PURE__ */ new Set([
+  "weapon",
+  "armor",
+  "equipment",
+  "consumable",
+  "tool",
+  "backpack",
+  "loot",
+  "treasure"
+]);
+function record$1(value) {
+  return value && typeof value === "object" ? value : {};
+}
+function readPath(root, path) {
+  return path.split(".").reduce((current, key) => record$1(current)[key], root);
+}
+function asText(value) {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const obj = record$1(value);
+    for (const key of ["value", "public", "name", "label"]) {
+      if (typeof obj[key] === "string" && obj[key].trim()) return obj[key].trim();
+    }
+  }
+  return "";
+}
+function numeric(value, fallback = 0) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return fallback;
+}
+function firstNumeric(...values) {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  }
+  return 0;
+}
+function signed(value) {
+  return value >= 0 ? `+${value}` : `${value}`;
+}
+function modifier(score) {
+  return Math.floor((score - 10) / 2);
+}
+function prettyLabel(key) {
+  return key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+function extractDescription(system) {
+  const root = record$1(system);
+  const paths = [
+    "details.biography.value",
+    "details.biography.public",
+    "details.biography",
+    "details.description.value",
+    "details.description",
+    "details.history",
+    "details.notes",
+    "details.appearance",
+    "biography.value",
+    "biography.public",
+    "biography",
+    "description.value",
+    "description",
+    "notes",
+    "history"
+  ];
+  for (const path of paths) {
+    const text = asText(readPath(root, path));
+    if (text) return text;
+  }
+  return "";
+}
+function toPlainText(html) {
+  return html.replace(/<br\s*\/?\s*>/gi, "\n").replace(/<\/(p|div|li|h[1-6])>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+function itemList(actor) {
+  const raw = record$1(actor).items;
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw[Symbol.iterator] === "function") {
+    return [...raw];
+  }
+  return [];
+}
+function itemView(item, subtitle = "") {
+  const system = record$1(item.system);
+  const description = toPlainText(extractDescription(system));
+  return {
+    id: item.id ?? item.name ?? "",
+    name: item.name ?? "",
+    img: item.img ?? "",
+    subtitle,
+    description: description.length > 180 ? `${description.slice(0, 177)}…` : description
+  };
+}
+function abilityScore(abilities, key) {
+  const raw = abilities[key];
+  return typeof raw === "number" ? raw : numeric(record$1(raw).value, 10);
+}
+function abilityModifier(abilities, key) {
+  const raw = abilities[key];
+  return typeof raw === "number" ? modifier(raw) : firstNumeric(record$1(raw).mod, modifier(abilityScore(abilities, key)));
+}
+function getAbilities(system, options) {
+  const abilities = record$1(system.abilities);
+  return ABILITY_KEYS.map((key) => {
+    const raw = abilities[key];
+    const score = abilityScore(abilities, key);
+    const mod = abilityModifier(abilities, key);
+    const obj = record$1(raw);
+    const save = obj.save === void 0 ? mod : numeric(obj.save, mod);
+    return {
+      key,
+      label: options.abilityLabel(key),
+      score,
+      modifier: signed(mod),
+      save: signed(save),
+      proficient: numeric(obj.proficient) > 0
+    };
+  });
+}
+function getSaves(system, options) {
+  const abilities = record$1(system.abilities);
+  const saves = record$1(system.saves);
+  const keys = Object.keys(saves).length ? Object.keys(saves) : [...ABILITY_KEYS];
+  const abilityLabels = Object.fromEntries(
+    ABILITY_KEYS.map((key) => [key, options.abilityLabel(key)])
+  );
+  return keys.map((key) => {
+    const raw = saves[key] ?? abilities[key];
+    const obj = record$1(raw);
+    const fallback = abilityModifier(abilities, key);
+    const value = typeof raw === "number" ? fallback : firstNumeric(obj.save, obj.total, obj.value, fallback);
+    return {
+      key,
+      label: abilityLabels[key] ?? options.abilityLabel(key),
+      value: signed(value),
+      proficient: numeric(obj.proficient) > 0 || obj.save !== void 0
+    };
+  });
+}
+function getSkills(system, options) {
+  const skills = record$1(system.skills);
+  return Object.entries(skills).map(([key, raw]) => {
+    const obj = record$1(raw);
+    const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
+    typeof obj.ability === "string" && obj.ability.trim() ? obj.ability.trim().toUpperCase() : "";
+    return {
+      key,
+      label: options.skillLabel(key),
+      value: signed(total),
+      proficient: numeric(obj.proficient) > 0
+    };
+  }).sort((a, b) => a.label.localeCompare(b.label));
+}
+function getTools(actor, options) {
+  const system = record$1(record$1(actor).system);
+  const tools = record$1(system.tools);
+  const views = Object.entries(tools).map(([key, raw]) => {
+    const obj = record$1(raw);
+    return {
+      key,
+      label: asText(obj.name) || options.skillLabel(key),
+      value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
+      proficient: numeric(obj.proficient) > 0 || numeric(obj.value) > 0
+    };
+  });
+  for (const item of itemList(actor)) {
+    if ((item.type ?? "").toLowerCase() !== "tool") continue;
+    const obj = record$1(item.system);
+    if (numeric(obj.proficient) <= 0) continue;
+    views.push({
+      key: item.id ?? item.name ?? "",
+      label: item.name ?? "",
+      value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
+      proficient: true
+    });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  return views.filter((view) => view.label && !seen.has(view.label) && (seen.add(view.label), true)).sort((a, b) => a.label.localeCompare(b.label));
+}
+function getTraits(system, resolveLabel) {
+  const details = record$1(system.details);
+  const traitData = record$1(system.traits);
+  const traits = [];
+  for (const [key, labelKey] of TRAIT_FIELDS) {
+    const raw = key === "size" ? traitData.size ?? details.size : details[key];
+    let value = asText(raw);
+    if (!value && raw !== void 0 && raw !== null && typeof raw !== "object") value = String(raw).trim();
+    if (!value) continue;
+    traits.push({ labelKey, value: resolveLabel(value) });
+  }
+  return traits;
+}
+function getFeatures(actor) {
+  return itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase())).map((item) => itemView(item, prettyLabel(item.type ?? "feature"))).sort((a, b) => a.name.localeCompare(b.name));
+}
+function getSpells(actor) {
+  const spells = itemList(actor).filter((item) => (item.type ?? "").toLowerCase() === "spell");
+  const cantrips = [];
+  const grouped = /* @__PURE__ */ new Map();
+  for (const item of spells) {
+    const level = numeric(record$1(item.system).level);
+    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`);
+    if (level === 0) {
+      cantrips.push(view);
+      continue;
+    }
+    const bucket = grouped.get(level) ?? [];
+    bucket.push(view);
+    grouped.set(level, bucket);
+  }
+  const levels = [...grouped.entries()].sort(([a], [b]) => a - b).map(([level, entries]) => ({
+    level,
+    labelKey: "EPIC_SELECT.magic.level",
+    spells: entries.sort((a, b) => a.name.localeCompare(b.name))
+  }));
+  return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
+}
+function getInventory(actor) {
+  return itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase())).map((item) => {
+    const system = record$1(item.system);
+    const weightRaw = system.weight;
+    return {
+      ...itemView(item, prettyLabel(item.type ?? "item")),
+      quantity: Math.max(1, numeric(system.quantity, 1)),
+      weight: firstNumeric(weightRaw, record$1(weightRaw).value, 0),
+      equipped: Boolean(system.equipped)
+    };
+  }).sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
+}
+function buildActorDetail(actor, options, resolveLabel = (value) => value) {
+  const system = record$1(record$1(actor).system);
+  const magic = getSpells(actor);
+  return {
+    description: toPlainText(extractDescription(system)),
+    traits: getTraits(system, resolveLabel),
+    abilities: getAbilities(system, options),
+    saves: getSaves(system, options),
+    skills: getSkills(system, options),
+    tools: getTools(actor, options),
+    features: getFeatures(actor),
+    cantrips: magic.cantrips,
+    spells: magic.spells,
+    inventory: getInventory(actor)
+  };
+}
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+const DETAIL_TABS = [
+  { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
+  { id: "stats", labelKey: "EPIC_SELECT.tabs.stats", icon: "fa-solid fa-dumbbell" },
+  { id: "magic", labelKey: "EPIC_SELECT.tabs.magic", icon: "fa-solid fa-wand-magic-sparkles" },
+  { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" }
+];
+const UUID_TRAIT_KEYS = ["race", "class", "background", "alignment"];
+const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
+function record(value) {
+  return value && typeof value === "object" ? value : {};
+}
 class SelectionApp extends BaseApp {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-selection`,
@@ -248,8 +579,10 @@ class SelectionApp extends BaseApp {
   };
   #filter = "all";
   #selectedId = null;
+  #tab = "identity";
+  #dialogOpen = false;
   #onKeyDown = (event) => {
-    if (event.key === "Escape") void this.close();
+    if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
   _canRender() {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
@@ -270,10 +603,12 @@ class SelectionApp extends BaseApp {
     const config = getConfig();
     const actors = [...game.actors];
     const champions = buildChampions(config, actors, this.#filter);
-    if (!champions.some((champion) => champion.id === this.#selectedId)) {
+    if (!champions.some((champion2) => champion2.id === this.#selectedId)) {
       this.#selectedId = champions[0]?.id ?? null;
     }
-    const detail = champions.find((champion) => champion.id === this.#selectedId) ?? null;
+    const champion = champions.find((entry) => entry.id === this.#selectedId) ?? null;
+    const actor = champion ? actors.find((entry) => entry.id === champion.id) : void 0;
+    const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
       filters: FILTERS.map((filter) => ({
@@ -281,16 +616,45 @@ class SelectionApp extends BaseApp {
         label: t(filter.labelKey),
         active: this.#filter === filter.id
       })),
-      champions: champions.map((champion) => ({
-        ...champion,
-        roleLabel: t(champion.roleLabelKey),
-        active: champion.id === this.#selectedId
+      champions: champions.map((entry) => ({
+        ...entry,
+        roleLabel: t(entry.roleLabelKey),
+        active: entry.id === this.#selectedId
       })),
-      detail: detail ? { ...detail, roleLabel: t(detail.roleLabelKey) } : null,
+      tabs: DETAIL_TABS.map((tab) => ({
+        ...tab,
+        label: t(tab.labelKey),
+        active: this.#tab === tab.id
+      })),
+      tab: this.#tab,
+      detail,
       custom: {
         img: ASSETS.customCharacter,
         title: t("EPIC_SELECT.selection.custom.title"),
         subtitle: t("EPIC_SELECT.selection.custom.subtitle")
+      },
+      labels: {
+        description: t("EPIC_SELECT.identity.description"),
+        profile: t("EPIC_SELECT.identity.profile"),
+        noDescription: t("EPIC_SELECT.identity.noDescription"),
+        abilities: t("EPIC_SELECT.stats.abilities"),
+        saves: t("EPIC_SELECT.stats.saves"),
+        skills: t("EPIC_SELECT.stats.skills"),
+        tools: t("EPIC_SELECT.stats.tools"),
+        emptyStats: t("EPIC_SELECT.stats.empty"),
+        score: t("EPIC_SELECT.stats.score"),
+        modifier: t("EPIC_SELECT.stats.modifier"),
+        save: t("EPIC_SELECT.stats.save"),
+        features: t("EPIC_SELECT.magic.features"),
+        cantrips: t("EPIC_SELECT.magic.cantrips"),
+        spells: t("EPIC_SELECT.magic.spells"),
+        emptyMagic: t("EPIC_SELECT.magic.empty"),
+        inventory: t("EPIC_SELECT.inventory.title"),
+        emptyInventory: t("EPIC_SELECT.inventory.empty"),
+        equipped: t("EPIC_SELECT.inventory.equipped"),
+        quantity: t("EPIC_SELECT.inventory.quantity"),
+        weight: t("EPIC_SELECT.inventory.weight"),
+        none: t("EPIC_SELECT.common.none")
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -310,19 +674,27 @@ class SelectionApp extends BaseApp {
         if (!FILTERS.some((filter) => filter.id === role)) return;
         this.#filter = role;
         this.#selectedId = null;
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "select": {
         const id = target.dataset.id ?? "";
         if (!id || id === this.#selectedId) return;
         this.#selectedId = id;
-        await this.render();
+        await this.render({ force: true });
+        return;
+      }
+      case "tab": {
+        const tab = target.dataset.tab;
+        if (!DETAIL_TABS.some((entry) => entry.id === tab)) return;
+        this.#tab = tab;
+        await this.render({ force: true });
         return;
       }
       case "create": {
         const root = this.element;
         root.style.setProperty("z-index", "1", "important");
+        this.#dialogOpen = true;
         try {
           await foundry.applications.api.DialogV2.prompt({
             window: { title: t("EPIC_SELECT.selection.custom.dialogTitle") },
@@ -331,11 +703,44 @@ class SelectionApp extends BaseApp {
             ok: { label: t("EPIC_SELECT.selection.custom.ok") }
           });
         } finally {
+          this.#dialogOpen = false;
           root.style.removeProperty("z-index");
         }
         return;
       }
     }
+  }
+  /** Resolves UUID-based profile fields (dnd5e v5) and projects the sheet. */
+  async #prepareDetail(actor) {
+    const system = record(actor.system);
+    const details = { ...record(system.details) };
+    await Promise.all(
+      UUID_TRAIT_KEYS.map(async (key) => {
+        const value = details[key];
+        if (typeof value !== "string" || !UUID_PATTERN.test(value)) return;
+        try {
+          const document2 = await foundry.utils.fromUuid(value);
+          if (document2?.name) details[key] = document2.name;
+        } catch {
+        }
+      })
+    );
+    const adapted = {
+      id: actor.id,
+      name: actor.name,
+      img: actor.img,
+      type: actor.type,
+      system: { ...system, details },
+      items: actor.items
+    };
+    return buildActorDetail(
+      adapted,
+      {
+        abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
+        skillLabel: (key) => CONFIG.DND5E?.skills?.[key]?.label?.trim() || prettyLabel(key)
+      },
+      (value) => value
+    );
   }
 }
 let instance = null;

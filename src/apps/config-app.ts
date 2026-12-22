@@ -2,7 +2,6 @@ import { MODULE_ID, TEMPLATES } from "../constants.js";
 import {
   addChampion,
   cleanPath,
-  isRoleId,
   normalizeConfig,
   removeChampion,
   type SelectionConfig,
@@ -13,6 +12,7 @@ import { getConfig, setConfig } from "../settings.js";
 import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+const DROP_SELECTOR = ".esc-config__section--roster";
 
 /** GM window that edits every step of the selection flow. */
 export class SelectionConfigApp extends BaseApp {
@@ -29,11 +29,12 @@ export class SelectionConfigApp extends BaseApp {
   };
 
   static PARTS = {
-    main: { template: TEMPLATES.config, scrollable: [".esc-config__body"] },
+    main: { template: TEMPLATES.config, scrollable: [".esc-config__rows"] },
   };
 
   /** Unsaved edits live here so add/remove never discards form changes. */
   private draft: SelectionConfig = getConfig();
+  private drop: FoundryApi.DragDropController | null = null;
 
   protected _canRender(): false | void {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
@@ -58,7 +59,31 @@ export class SelectionConfigApp extends BaseApp {
       roles: ROLES,
       hasRows: rows.length > 0,
       hasActors: actors.length > 0,
+      dropTitle: t("EPIC_SELECT.config.dropTitle"),
+      dropHint: t("EPIC_SELECT.config.dropHint"),
     };
+  }
+
+  /** Binds the actor drop zone once per rendered DOM element. */
+  protected async _onRender(context: unknown, options: unknown): Promise<void> {
+    await super._onRender(context, options);
+    if (this.element.dataset.escDropBound === "true") return;
+
+    this.drop ??= new foundry.applications.ux.DragDrop({
+      dropSelector: DROP_SELECTOR,
+      permissions: { drop: () => game.user.isGM },
+      callbacks: {
+        dragenter: (event) => this.#toggleDropTarget(event, true),
+        dragleave: (event) => this.#toggleDropTarget(event, false),
+        dragover: (event) => this.#toggleDropTarget(event, true),
+        drop: (event) => {
+          this.#toggleDropTarget(event, false);
+          void this.#onActorDrop(event);
+        },
+      },
+    });
+    this.drop.bind(this.element);
+    this.element.dataset.escDropBound = "true";
   }
 
   protected async _onClickAction(_event: PointerEvent, target: HTMLElement): Promise<void> {
@@ -67,13 +92,13 @@ export class SelectionConfigApp extends BaseApp {
         const draft = this.#readForm();
         const nextId = availableActors(draft, [...game.actors])[0]?.id ?? "";
         this.draft = addChampion(draft, nextId);
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "remove": {
         const index = Number(target.closest<HTMLElement>("[data-index]")?.dataset.index);
         this.draft = removeChampion(this.#readForm(), index);
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "pickImage": {
@@ -99,6 +124,43 @@ export class SelectionConfigApp extends BaseApp {
         await this.close();
       }
     }
+  }
+
+  /** Resolves a sidebar Actor drop and adds it to the draft roster. */
+  async #onActorDrop(event: DragEvent): Promise<void> {
+    const data = foundry.applications.ux.TextEditor.getDragEventData(event);
+    const type = data.type ?? data.documentName;
+    if (type !== "Actor") return;
+
+    const uuid = typeof data.uuid === "string" ? data.uuid : "";
+    const id = typeof data.id === "string" ? data.id : "";
+    const resolved = uuid ? await foundry.utils.fromUuid(uuid) : null;
+    const candidateId = resolved?.id ?? id;
+    const actor = candidateId ? game.actors.get(candidateId) : undefined;
+
+    if (!actor) {
+      ui.notifications.warn(t("EPIC_SELECT.config.onlyWorldActors"));
+      return;
+    }
+
+    const draft = this.#readForm();
+    const updated = addChampion(draft, actor.id);
+    if (updated === draft) {
+      ui.notifications.info(t("EPIC_SELECT.config.alreadyAdded", { name: actor.name }));
+      return;
+    }
+
+    this.draft = updated;
+    ui.notifications.info(t("EPIC_SELECT.config.dropped", { name: actor.name }));
+    await this.render({ force: true });
+  }
+
+  #toggleDropTarget(event: DragEvent, active: boolean): void {
+    const fromEvent = event.currentTarget;
+    const target = fromEvent instanceof HTMLElement && fromEvent.matches(DROP_SELECTOR)
+      ? fromEvent
+      : this.element?.querySelector<HTMLElement>(DROP_SELECTOR);
+    target?.classList.toggle("is-drop-target", active);
   }
 
   /** Reads the current DOM state into the normalized config shape. */

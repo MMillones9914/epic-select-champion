@@ -2,7 +2,7 @@
   "id": "epic-select-champion",
   "title": "Epic Select Champion",
   "description": "Full-screen, zen-mode champion selection for Foundry VTT v14.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"
@@ -29,5 +29,5 @@
   ],
   "url": "https://github.com/MMillones9914/epic-select-champion",
   "manifest": "https://raw.githubusercontent.com/MMillones9914/epic-select-champion/main/module.json",
-  "download": "https://github.com/MMillones9914/epic-select-champion/releases/download/v0.1.0/epic-select-champion.zip"
+  "download": "https://github.com/MMillones9914/epic-select-champion/releases/download/v0.2.0/epic-select-champion.zip"
 }

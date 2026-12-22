@@ -2,10 +2,14 @@
 export const MODULE_ID = "epic-select-champion";
 export const MODULE_TITLE = "Epic Select Champion";
 
-/** Templates are loaded once at `init` and referenced by `PARTS.template`. */
+/** Templates are loaded once at `init` and referenced by `PARTS.template` or as partials. */
 export const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
+  identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
+  stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
+  magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
+  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`,
 } as const;
 
 export const ASSETS = {

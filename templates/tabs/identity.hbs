@@ -1,0 +1,31 @@
+<div class="esc-identity">
+  <figure class="esc-identity__art">
+    <img class="esc-selection__artwork" src="{{detail.img}}" alt="{{detail.name}}" />
+    <figcaption>
+      <h2>{{detail.name}}</h2>
+      <p><i class="{{detail.roleIcon}}"></i> {{detail.roleLabel}}</p>
+    </figcaption>
+  </figure>
+
+  <div class="esc-identity__info">
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-book-open"></i> {{labels.description}}</h3>
+      {{#if detail.sheet.description}}
+        <p class="esc-identity__text">{{detail.sheet.description}}</p>
+      {{else}}
+        <p class="esc-muted">{{labels.noDescription}}</p>
+      {{/if}}
+    </section>
+
+    {{#if detail.sheet.traits.length}}
+      <section class="esc-block">
+        <h3><i class="fa-solid fa-id-card"></i> {{labels.profile}}</h3>
+        <dl class="esc-traits">
+          {{#each detail.sheet.traits}}
+            <div><dt>{{localize labelKey}}</dt><dd>{{value}}</dd></div>
+          {{/each}}
+        </dl>
+      </section>
+    {{/if}}
+  </div>
+</div>

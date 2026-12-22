@@ -1,4 +1,5 @@
 import { ASSETS, MODULE_ID, TEMPLATES } from "../constants.js";
+import { buildActorDetail, prettyLabel, type ActorDetailView } from "../data/actor-sheet.js";
 import { cssUrl } from "../data/config.js";
 import { FILTERS, type RoleFilter } from "../data/roles.js";
 import { buildChampions } from "../data/roster.js";
@@ -6,6 +7,22 @@ import { getConfig } from "../settings.js";
 import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+
+type DetailTab = "identity" | "stats" | "magic" | "inventory";
+
+const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string }> = [
+  { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
+  { id: "stats", labelKey: "EPIC_SELECT.tabs.stats", icon: "fa-solid fa-dumbbell" },
+  { id: "magic", labelKey: "EPIC_SELECT.tabs.magic", icon: "fa-solid fa-wand-magic-sparkles" },
+  { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" },
+];
+
+const UUID_TRAIT_KEYS = ["race", "class", "background", "alignment"] as const;
+const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
+
+function record(value: unknown): Record<string, any> {
+  return value && typeof value === "object" ? (value as Record<string, any>) : {};
+}
 
 /** Frameless, viewport-wide champion picker: nothing else of Foundry stays visible. */
 export class SelectionApp extends BaseApp {
@@ -23,8 +40,11 @@ export class SelectionApp extends BaseApp {
 
   #filter: RoleFilter = "all";
   #selectedId: string | null = null;
+  #tab: DetailTab = "identity";
+  #dialogOpen = false;
+
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") void this.close();
+    if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
 
   protected _canRender(): false | void {
@@ -54,7 +74,11 @@ export class SelectionApp extends BaseApp {
     if (!champions.some((champion) => champion.id === this.#selectedId)) {
       this.#selectedId = champions[0]?.id ?? null;
     }
-    const detail = champions.find((champion) => champion.id === this.#selectedId) ?? null;
+    const champion = champions.find((entry) => entry.id === this.#selectedId) ?? null;
+    const actor = champion ? actors.find((entry) => entry.id === champion.id) : undefined;
+    const detail = champion && actor
+      ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) }
+      : null;
 
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
@@ -63,16 +87,45 @@ export class SelectionApp extends BaseApp {
         label: t(filter.labelKey),
         active: this.#filter === filter.id,
       })),
-      champions: champions.map((champion) => ({
-        ...champion,
-        roleLabel: t(champion.roleLabelKey),
-        active: champion.id === this.#selectedId,
+      champions: champions.map((entry) => ({
+        ...entry,
+        roleLabel: t(entry.roleLabelKey),
+        active: entry.id === this.#selectedId,
       })),
-      detail: detail ? { ...detail, roleLabel: t(detail.roleLabelKey) } : null,
+      tabs: DETAIL_TABS.map((tab) => ({
+        ...tab,
+        label: t(tab.labelKey),
+        active: this.#tab === tab.id,
+      })),
+      tab: this.#tab,
+      detail,
       custom: {
         img: ASSETS.customCharacter,
         title: t("EPIC_SELECT.selection.custom.title"),
         subtitle: t("EPIC_SELECT.selection.custom.subtitle"),
+      },
+      labels: {
+        description: t("EPIC_SELECT.identity.description"),
+        profile: t("EPIC_SELECT.identity.profile"),
+        noDescription: t("EPIC_SELECT.identity.noDescription"),
+        abilities: t("EPIC_SELECT.stats.abilities"),
+        saves: t("EPIC_SELECT.stats.saves"),
+        skills: t("EPIC_SELECT.stats.skills"),
+        tools: t("EPIC_SELECT.stats.tools"),
+        emptyStats: t("EPIC_SELECT.stats.empty"),
+        score: t("EPIC_SELECT.stats.score"),
+        modifier: t("EPIC_SELECT.stats.modifier"),
+        save: t("EPIC_SELECT.stats.save"),
+        features: t("EPIC_SELECT.magic.features"),
+        cantrips: t("EPIC_SELECT.magic.cantrips"),
+        spells: t("EPIC_SELECT.magic.spells"),
+        emptyMagic: t("EPIC_SELECT.magic.empty"),
+        inventory: t("EPIC_SELECT.inventory.title"),
+        emptyInventory: t("EPIC_SELECT.inventory.empty"),
+        equipped: t("EPIC_SELECT.inventory.equipped"),
+        quantity: t("EPIC_SELECT.inventory.quantity"),
+        weight: t("EPIC_SELECT.inventory.weight"),
+        none: t("EPIC_SELECT.common.none"),
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -93,20 +146,28 @@ export class SelectionApp extends BaseApp {
         if (!FILTERS.some((filter) => filter.id === role)) return;
         this.#filter = role as RoleFilter;
         this.#selectedId = null;
-        await this.render();
+        await this.render({ force: true });
         return;
       }
       case "select": {
         const id = target.dataset.id ?? "";
         if (!id || id === this.#selectedId) return;
         this.#selectedId = id;
-        await this.render();
+        await this.render({ force: true });
+        return;
+      }
+      case "tab": {
+        const tab = target.dataset.tab;
+        if (!DETAIL_TABS.some((entry) => entry.id === tab)) return;
+        this.#tab = tab as DetailTab;
+        await this.render({ force: true });
         return;
       }
       case "create": {
         // Let Foundry bring the dialog to the front while the zen overlay is open.
         const root = this.element;
         root.style.setProperty("z-index", "1", "important");
+        this.#dialogOpen = true;
         try {
           await foundry.applications.api.DialogV2.prompt({
             window: { title: t("EPIC_SELECT.selection.custom.dialogTitle") },
@@ -115,11 +176,49 @@ export class SelectionApp extends BaseApp {
             ok: { label: t("EPIC_SELECT.selection.custom.ok") },
           });
         } finally {
+          this.#dialogOpen = false;
           root.style.removeProperty("z-index");
         }
         return;
       }
     }
+  }
+
+  /** Resolves UUID-based profile fields (dnd5e v5) and projects the sheet. */
+  async #prepareDetail(actor: FoundryActor): Promise<ActorDetailView> {
+    const system = record(actor.system);
+    const details = { ...record(system.details) };
+
+    await Promise.all(
+      UUID_TRAIT_KEYS.map(async (key) => {
+        const value = details[key];
+        if (typeof value !== "string" || !UUID_PATTERN.test(value)) return;
+        try {
+          const document = await foundry.utils.fromUuid(value);
+          if (document?.name) details[key] = document.name;
+        } catch {
+          // Keep the original value when the referenced document is unavailable.
+        }
+      }),
+    );
+
+    const adapted: FoundryActor = {
+      id: actor.id,
+      name: actor.name,
+      img: actor.img,
+      type: actor.type,
+      system: { ...system, details },
+      items: actor.items,
+    };
+
+    return buildActorDetail(
+      adapted,
+      {
+        abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
+        skillLabel: (key) => CONFIG.DND5E?.skills?.[key]?.label?.trim() || prettyLabel(key),
+      },
+      (value) => value,
+    );
   }
 }
 

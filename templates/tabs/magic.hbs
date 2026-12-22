@@ -1,0 +1,64 @@
+<div class="esc-magic">
+  {{#if detail.sheet.features.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-star"></i> {{labels.features}}</h3>
+      <ul class="esc-items">
+        {{#each detail.sheet.features}}
+          <li class="esc-item">
+            {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+            <div>
+              <strong>{{name}}</strong>
+              {{#if subtitle}}<small>{{subtitle}}</small>{{/if}}
+              {{#if description}}<p>{{description}}</p>{{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#if detail.sheet.cantrips.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-bolt"></i> {{labels.cantrips}}</h3>
+      <ul class="esc-items">
+        {{#each detail.sheet.cantrips}}
+          <li class="esc-item">
+            {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+            <div>
+              <strong>{{name}}</strong>
+              {{#if description}}<p>{{description}}</p>{{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#if detail.sheet.spells.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-wand-magic-sparkles"></i> {{labels.spells}}</h3>
+      {{#each detail.sheet.spells}}
+        <h4>{{localize labelKey level=level}}</h4>
+        <ul class="esc-items">
+          {{#each spells}}
+            <li class="esc-item">
+              {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+              <div>
+                <strong>{{name}}</strong>
+                {{#if description}}<p>{{description}}</p>{{/if}}
+              </div>
+            </li>
+          {{/each}}
+        </ul>
+      {{/each}}
+    </section>
+  {{/if}}
+
+  {{#unless detail.sheet.features.length}}
+    {{#unless detail.sheet.cantrips.length}}
+      {{#unless detail.sheet.spells.length}}
+        <p class="esc-muted">{{labels.emptyMagic}}</p>
+      {{/unless}}
+    {{/unless}}
+  {{/unless}}
+</div>

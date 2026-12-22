@@ -1,8 +1,8 @@
 # Epic Select Champion
 
-Módulo para **Foundry VTT v14** que muestra un selector de campeones a pantalla completa, con modo zen, filtros por rol y el artwork ampliado del campeón seleccionado.
+Módulo para **Foundry VTT v14** que muestra un selector de campeones a pantalla completa, con modo zen, filtros por rol, arte destacado y un dossier con la ficha del personaje.
 
-> Estado actual: **v0.1.0**. Configuración del GM y overlay zen funcionando. La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
+> Estado actual: **v0.2.0**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
 
 ---
 
@@ -29,12 +29,17 @@ Compatible con Foundry **14.x** (verificado en **14.371**). No requiere un siste
    - **Configure selection** → abre la configuración.
 2. En **Configure selection**:
    - Escribe o busca (`Browse images`) la imagen de fondo del modo zen.
-   - Añade los actores que serán campeones.
+   - **Arrastra actores** desde el panel lateral hasta la zona *Drop actors here*, o usa **Add champion**. Solo se añaden actores del mundo.
    - Asigna a cada uno el rol: `Tank`, `Melee DPS`, `Ranged DPS` o `Healer` (también existe `Unassigned`).
    - Opcionalmente sobrescribe el `Artwork path`; si lo dejas vacío se usa `actor.img`.
    - Desmarca **Show** para ocultar un campeón sin borrarlo.
    - Pulsa **Save configuration**.
-3. Pulsa **Start selection**. La pantalla se cubre por completo: arriba los filtros por rol, a la izquierda la lista de campeones más la tarjeta **Create your own**, a la derecha el artwork grande. La **X** superior derecha (o `Esc`) cierra el overlay.
+3. Pulsa **Start selection**. La pantalla se cubre por completo:
+   - **Izquierda:** barra vertical de filtros por rol junto a la lista de campeones y la tarjeta **Create your own**.
+   - **Derecha:** cuatro rombos dorados que abren **Identity** (arte sin borde, descripción/historia de la ficha y datos de género y propiedades físicas), **Statistics** (atributos, salvaciones, habilidades e instrumentos), **Features & spells** (rasgos, trucos y conjuros) e **Inventory**.
+   - La **X** superior derecha (o `Esc`) cierra el overlay.
+
+El dossier lee los campos habituales de `actor.system` (biografía, detalles, atributos, skills, tools e ítems), por lo que funciona sin tocar actores ni depender de un sistema concreto; cuando detecta datos de dnd5e aprovecha sus etiquetas y resuelve UUIDs de raza/clase.
 
 Los botones del panel solo son visibles para el GM. La configuración se guarda en un setting de mundo, así que todos los clientes ven la misma lista.
 

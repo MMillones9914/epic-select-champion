@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { buildActorDetail, extractDescription, prettyLabel, toPlainText } from "../src/data/actor-sheet.js";
+
+const actor = {
+  id: "aegis",
+  name: "Aegis",
+  img: "icons/aegis.webp",
+  system: {
+    details: {
+      gender: "Female",
+      age: "32",
+      height: "1.75 m",
+      weight: "68 kg",
+      eyes: "Green",
+      biography: { value: "<p>Born in <b>water</b>.</p><p>Guardian of the gate.</p>" },
+    },
+    abilities: {
+      str: { value: 16, mod: 3, save: 5, proficient: 1 },
+      dex: { value: 12, mod: 1 },
+      con: { value: 14, mod: 2 },
+      int: { value: 10 },
+      wis: { value: 13, mod: 1 },
+      cha: { value: 8, mod: -1 },
+    },
+    saves: {
+      str: { save: 5, proficient: 1 },
+      dex: { save: 1 },
+    },
+    skills: {
+      acrobatics: { value: 1, ability: "dex", proficient: 0 },
+      athletics: { value: 7, ability: "str", proficient: 1 },
+    },
+    tools: {
+      "thieves-tools": { value: 4, ability: "dex" },
+    },
+  },
+  items: [
+    { id: "f1", name: "Second Wind", type: "feat", system: { description: { value: "<p>Regain hp.</p>" } } },
+    { id: "s1", name: "Fire Bolt", type: "spell", system: { level: 0, description: "<p>Attack cantrip.</p>" } },
+    { id: "s2", name: "Fireball", type: "spell", system: { level: 3 } },
+    { id: "i1", name: "Longsword", type: "weapon", system: { quantity: 1, weight: 3, equipped: true } },
+    { id: "i2", name: "Rope", type: "equipment", system: { quantity: 2, weight: 10 } },
+  ],
+};
+
+const options = {
+  abilityLabel: (key: string) => key.toUpperCase(),
+  skillLabel: (key: string) => prettyLabel(key),
+};
+
+describe("description helpers", () => {
+  it("extracts the biography and turns rich text into plain text", () => {
+    const raw = extractDescription(actor.system);
+    expect(toPlainText(raw)).toBe("Born in water.\nGuardian of the gate.");
+  });
+
+  it("finds alternative description fields", () => {
+    expect(extractDescription({ details: { history: "<p>Ancient <i>hero</i>.</p>" } })).toBe("<p>Ancient <i>hero</i>.</p>");
+    expect(extractDescription({})).toBe("");
+  });
+});
+
+describe("buildActorDetail", () => {
+  const detail = buildActorDetail(actor, options);
+
+  it("orders gender first and then the physical traits", () => {
+    expect(detail.traits.map((trait) => trait.labelKey)).toEqual([
+      "EPIC_SELECT.traits.gender",
+      "EPIC_SELECT.traits.age",
+      "EPIC_SELECT.traits.height",
+      "EPIC_SELECT.traits.weight",
+      "EPIC_SELECT.traits.eyes",
+    ]);
+    expect(detail.traits[0].value).toBe("Female");
+  });
+
+  it("projects core abilities, saves, skills and tools", () => {
+    expect(detail.abilities).toHaveLength(6);
+    expect(detail.abilities[0]).toMatchObject({ key: "str", score: 16, modifier: "+3", save: "+5", proficient: true });
+    expect(detail.abilities[5]).toMatchObject({ key: "cha", score: 8, modifier: "-1", save: "-1" });
+    expect(detail.saves[0]).toMatchObject({ key: "str", value: "+5", proficient: true });
+    expect(detail.skills.map((skill) => skill.label)).toEqual(["Acrobatics", "Athletics"]);
+    expect(detail.tools.map((tool) => tool.label)).toEqual(["Thieves Tools"]);
+  });
+
+  it("splits features, cantrips, leveled spells and inventory", () => {
+    expect(detail.features.map((item) => item.name)).toEqual(["Second Wind"]);
+    expect(detail.features[0].description).toBe("Regain hp.");
+    expect(detail.cantrips.map((item) => item.name)).toEqual(["Fire Bolt"]);
+    expect(detail.spells).toHaveLength(1);
+    expect(detail.spells[0].level).toBe(3);
+    expect(detail.spells[0].spells[0].name).toBe("Fireball");
+    expect(detail.inventory.map((item) => item.name)).toEqual(["Longsword", "Rope"]);
+    expect(detail.inventory[1].quantity).toBe(2);
+  });
+});

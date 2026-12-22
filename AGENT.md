@@ -1,6 +1,6 @@
 # AGENT.md — Guía del agente de desarrollo
 
-> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.1.0**.
+> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.2.0**.
 
 ---
 
@@ -9,8 +9,8 @@
 Ingeniero principal de `epic-select-champion`. Responsabilidades:
 
 - Implementar el flujo de selección de campeones a pantalla completa para el GM.
-- Usar **solo APIs públicas** de Foundry v14 (`ApplicationV2`, `HandlebarsApplicationMixin`, hooks, `game.settings`, `DialogV2`, `FilePicker`).
-- Mantener el código sin redundancias: una sola fuente de verdad para roles (`src/data/roles.ts`) y para la configuración normalizada (`src/data/config.ts`).
+- Usar **solo APIs públicas** de Foundry v14 (`ApplicationV2`, `HandlebarsApplicationMixin`, hooks, `game.settings`, `DialogV2`, `FilePicker`, `DragDrop`, `TextEditor.getDragEventData`, `foundry.utils.fromUuid`).
+- Mantener el código sin redundancias: una sola fuente de verdad para roles (`src/data/roles.ts`), para la configuración normalizada (`src/data/config.ts`) y para la proyección de la ficha (`src/data/actor-sheet.ts`).
 - Documentar cada avance en `docs/DESARROLLO.md` y cada cambio en `CHANGELOG.md`.
 - Idioma con el usuario: **español**. Código, comentarios y mensajes de commit: **inglés**.
 
@@ -30,7 +30,7 @@ Ingeniero principal de `epic-select-champion`. Responsabilidades:
 
 - **TypeScript** (ES2022) compilado con Vite a `dist/module.mjs`. El bundle se commitea para que el manifest de `main` sea instalable sin CI.
 - **SCSS** compilado con Sass a `styles/epic-select-champion.css`. Prefijo CSS: `esc-`.
-- **Handlebars**: `loadTemplates()` en `init`; las plantillas viven en `templates/` y se referencian desde `PARTS[].template`.
+- **Handlebars**: `loadTemplates()` en `init`; las plantillas viven en `templates/` (y `templates/tabs/`), se referencian desde `PARTS[].template` o como partials.
 - **UI:** `HandlebarsApplicationMixin(ApplicationV2)`, eventos `data-action` vía `_onClickAction`.
 - **Persistencia:** un único setting `world` (`epic-select-champion.config`) con la lista de actores, rol, arte opcional y fondo.
 - **Tests:** Vitest sobre helpers puros (`src/data/*`), sin globals de Foundry.
@@ -48,9 +48,10 @@ Ingeniero principal de `epic-select-champion`. Responsabilidades:
 ```text
 src/
 ├── apps/
-│   ├── config-app.ts        # ventana GM: fondo + roster + roles + artwork
-│   └── selection-app.ts     # overlay zen, filtros, detalle y tarjeta "Crear"
+│   ├── config-app.ts        # ventana GM: fondo + roster + roles + drag/drop
+│   └── selection-app.ts     # overlay zen, filtros a la izquierda, rombos y ficha
 ├── data/
+│   ├── actor-sheet.ts       # proyección agnóstica de la ficha (biografía, stats, ítems)
 │   ├── config.ts            # tipos, normalización y mutaciones puras
 │   ├── roles.ts             # única fuente de verdad de roles y filtros
 │   └── roster.ts            # proyección config + actores -> tarjetas
@@ -61,7 +62,7 @@ src/
 ├── constants.ts
 ├── module.ts                # init/ready + API pública
 └── settings.ts
-templates/                   # config.hbs, selection.hbs
+templates/                   # config.hbs, selection.hbs, tabs/*.hbs
 assets/                      # fondos SVG por defecto
 tests/                       # helpers puros
 ```
@@ -86,8 +87,8 @@ tests/                       # helpers puros
 | M1 Configuración GM + panel de herramientas | 0.1.0 | ✅ |
 | M2 Overlay zen, filtros y detalle de arte | 0.1.0 | ✅ |
 | M3 Creación de personaje (placeholder) | 0.1.0 | ✅ |
-| M4 Flujo real de creación de personaje | 0.2.0 | 🔲 |
-| M5 Propiedades del campeón en el panel derecho | 0.3.0 | 🔲 |
+| M4 Drag & drop, filtros a la izquierda y dossier de ficha | 0.2.0 | ✅ |
+| M5 Flujo real de creación de personaje | 0.3.0 | 🔲 |
 | M6 Sincronización multijugador del resultado | 0.4.0 | 🔲 |
 
 ---
@@ -111,4 +112,4 @@ Disponible en `ready` como `game.modules.get("epic-select-champion").api` y vía
 - `openConfig()` — abre la configuración del GM.
 - `SelectionApp` / `SelectionConfigApp` — clases para extensiones.
 
-_Última actualización: 0.1.0 (overlay zen, filtros por rol, arte grande y configuración GM persistente)._
+_Última actualización: 0.2.0 (drag & drop de actores, filtros a la izquierda y dossier de ficha en cuatro pestañas)._

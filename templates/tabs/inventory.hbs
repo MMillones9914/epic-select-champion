@@ -1,0 +1,18 @@
+<div class="esc-inventory">
+  {{#if detail.sheet.inventory.length}}
+    <ul class="esc-items">
+      {{#each detail.sheet.inventory}}
+        <li class="esc-item esc-item--inventory{{#if equipped}} is-equipped{{/if}}">
+          {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+          <div class="esc-item__body">
+            <strong>{{name}} {{#if equipped}}<span class="esc-tag">{{../labels.equipped}}</span>{{/if}}</strong>
+            <small>{{subtitle}} · {{../labels.quantity}} {{quantity}} · {{../labels.weight}} {{weight}}</small>
+            {{#if description}}<p>{{description}}</p>{{/if}}
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="esc-muted">{{labels.emptyInventory}}</p>
+  {{/if}}
+</div>

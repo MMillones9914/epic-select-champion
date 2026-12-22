@@ -1,0 +1,403 @@
+/**
+ * System-agnostic projection of an actor sheet into the dossier shown on the
+ * right side of the picker. It understands the common dnd5e shape, but falls
+ * back to plain values so other systems still render something useful.
+ */
+
+type AnyRecord = Record<string, any>;
+
+export interface TraitView {
+  labelKey: string;
+  value: string;
+}
+
+export interface AbilityView {
+  key: string;
+  label: string;
+  score: number;
+  modifier: string;
+  save: string;
+  proficient: boolean;
+}
+
+export interface ProficiencyView {
+  key: string;
+  label: string;
+  value: string;
+  proficient: boolean;
+}
+
+export interface ItemView {
+  id: string;
+  name: string;
+  img: string;
+  subtitle: string;
+  description: string;
+}
+
+export interface InventoryView extends ItemView {
+  quantity: number;
+  weight: number;
+  equipped: boolean;
+}
+
+export interface SpellLevelView {
+  level: number;
+  labelKey: string;
+  spells: ItemView[];
+}
+
+export interface ActorDetailView {
+  description: string;
+  traits: TraitView[];
+  abilities: AbilityView[];
+  saves: ProficiencyView[];
+  skills: ProficiencyView[];
+  tools: ProficiencyView[];
+  features: ItemView[];
+  cantrips: ItemView[];
+  spells: SpellLevelView[];
+  inventory: InventoryView[];
+}
+
+export interface DetailLabelOptions {
+  abilityLabel: (key: string) => string;
+  skillLabel: (key: string) => string;
+}
+
+const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"] as const;
+
+const TRAIT_FIELDS: ReadonlyArray<readonly [string, string]> = [
+  ["gender", "EPIC_SELECT.traits.gender"],
+  ["age", "EPIC_SELECT.traits.age"],
+  ["height", "EPIC_SELECT.traits.height"],
+  ["weight", "EPIC_SELECT.traits.weight"],
+  ["eyes", "EPIC_SELECT.traits.eyes"],
+  ["skin", "EPIC_SELECT.traits.skin"],
+  ["hair", "EPIC_SELECT.traits.hair"],
+  ["size", "EPIC_SELECT.traits.size"],
+  ["alignment", "EPIC_SELECT.traits.alignment"],
+  ["background", "EPIC_SELECT.traits.background"],
+  ["race", "EPIC_SELECT.traits.race"],
+  ["class", "EPIC_SELECT.traits.class"],
+  ["level", "EPIC_SELECT.traits.level"],
+];
+
+const FEATURE_TYPES = new Set(["feat", "feature", "classfeature"]);
+const INVENTORY_TYPES = new Set([
+  "weapon",
+  "armor",
+  "equipment",
+  "consumable",
+  "tool",
+  "backpack",
+  "loot",
+  "treasure",
+]);
+
+function record(value: unknown): AnyRecord {
+  return value && typeof value === "object" ? (value as AnyRecord) : {};
+}
+
+function readPath(root: AnyRecord, path: string): unknown {
+  return path.split(".").reduce<unknown>((current, key) => record(current)[key], root);
+}
+
+function asText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const obj = record(value);
+    for (const key of ["value", "public", "name", "label"]) {
+      if (typeof obj[key] === "string" && obj[key].trim()) return obj[key].trim();
+    }
+  }
+  return "";
+}
+
+function numeric(value: unknown, fallback = 0): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return fallback;
+}
+
+function firstNumeric(...values: unknown[]): number {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  }
+  return 0;
+}
+
+function signed(value: number): string {
+  return value >= 0 ? `+${value}` : `${value}`;
+}
+
+function modifier(score: number): number {
+  return Math.floor((score - 10) / 2);
+}
+
+/** Turns a camelCase or snake_case key into a readable fallback label. */
+export function prettyLabel(key: string): string {
+  return key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+/** Finds the first non-empty biography/history/description field of a sheet. */
+export function extractDescription(system: unknown): string {
+  const root = record(system);
+  const paths = [
+    "details.biography.value",
+    "details.biography.public",
+    "details.biography",
+    "details.description.value",
+    "details.description",
+    "details.history",
+    "details.notes",
+    "details.appearance",
+    "biography.value",
+    "biography.public",
+    "biography",
+    "description.value",
+    "description",
+    "notes",
+    "history",
+  ];
+
+  for (const path of paths) {
+    const text = asText(readPath(root, path));
+    if (text) return text;
+  }
+  return "";
+}
+
+/** Converts a Foundry rich-text field into safe, readable plain text. */
+export function toPlainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function itemList(actor: unknown): FoundryItem[] {
+  const raw = record(actor).items;
+  if (Array.isArray(raw)) return raw as FoundryItem[];
+  if (raw && typeof (raw as Iterable<FoundryItem>)[Symbol.iterator] === "function") {
+    return [...(raw as Iterable<FoundryItem>)];
+  }
+  return [];
+}
+
+function itemView(item: FoundryItem, subtitle = ""): ItemView {
+  const system = record(item.system);
+  const description = toPlainText(extractDescription(system));
+  return {
+    id: item.id ?? item.name ?? "",
+    name: item.name ?? "",
+    img: item.img ?? "",
+    subtitle,
+    description: description.length > 180 ? `${description.slice(0, 177)}…` : description,
+  };
+}
+
+function abilityScore(abilities: AnyRecord, key: string): number {
+  const raw = abilities[key];
+  return typeof raw === "number" ? raw : numeric(record(raw).value, 10);
+}
+
+function abilityModifier(abilities: AnyRecord, key: string): number {
+  const raw = abilities[key];
+  return typeof raw === "number" ? modifier(raw) : firstNumeric(record(raw).mod, modifier(abilityScore(abilities, key)));
+}
+
+function getAbilities(system: AnyRecord, options: DetailLabelOptions): AbilityView[] {
+  const abilities = record(system.abilities);
+  return ABILITY_KEYS.map((key) => {
+    const raw = abilities[key];
+    const score = abilityScore(abilities, key);
+    const mod = abilityModifier(abilities, key);
+    const obj = record(raw);
+    const save = obj.save === undefined ? mod : numeric(obj.save, mod);
+    return {
+      key,
+      label: options.abilityLabel(key),
+      score,
+      modifier: signed(mod),
+      save: signed(save),
+      proficient: numeric(obj.proficient) > 0,
+    };
+  });
+}
+
+function getSaves(system: AnyRecord, options: DetailLabelOptions): ProficiencyView[] {
+  const abilities = record(system.abilities);
+  const saves = record(system.saves);
+  const keys = Object.keys(saves).length ? Object.keys(saves) : [...ABILITY_KEYS];
+  const abilityLabels = Object.fromEntries(
+    ABILITY_KEYS.map((key) => [key, options.abilityLabel(key)]),
+  ) as Record<string, string>;
+
+  return keys.map((key) => {
+    const raw = saves[key] ?? abilities[key];
+    const obj = record(raw);
+    const fallback = abilityModifier(abilities, key);
+    const value = typeof raw === "number" ? fallback : firstNumeric(obj.save, obj.total, obj.value, fallback);
+    return {
+      key,
+      label: abilityLabels[key] ?? options.abilityLabel(key),
+      value: signed(value),
+      proficient: numeric(obj.proficient) > 0 || obj.save !== undefined,
+    };
+  });
+}
+
+function getSkills(system: AnyRecord, options: DetailLabelOptions): ProficiencyView[] {
+  const skills = record(system.skills);
+  return Object.entries(skills)
+    .map(([key, raw]) => {
+      const obj = record(raw);
+      const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
+      const ability = typeof obj.ability === "string" && obj.ability.trim() ? obj.ability.trim().toUpperCase() : "";
+      return {
+        key,
+        label: options.skillLabel(key),
+        value: signed(total),
+        proficient: numeric(obj.proficient) > 0,
+      };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[] {
+  const system = record(record(actor).system);
+  const tools = record(system.tools);
+  const views: ProficiencyView[] = Object.entries(tools).map(([key, raw]) => {
+    const obj = record(raw);
+    return {
+      key,
+      label: asText(obj.name) || options.skillLabel(key),
+      value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
+      proficient: numeric(obj.proficient) > 0 || numeric(obj.value) > 0,
+    };
+  });
+
+  for (const item of itemList(actor)) {
+    if ((item.type ?? "").toLowerCase() !== "tool") continue;
+    const obj = record(item.system);
+    if (numeric(obj.proficient) <= 0) continue;
+    views.push({
+      key: item.id ?? item.name ?? "",
+      label: item.name ?? "",
+      value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
+      proficient: true,
+    });
+  }
+
+  const seen = new Set<string>();
+  return views
+    .filter((view) => view.label && !seen.has(view.label) && (seen.add(view.label), true))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function getTraits(system: AnyRecord, resolveLabel: (value: string) => string): TraitView[] {
+  const details = record(system.details);
+  const traitData = record(system.traits);
+  const traits: TraitView[] = [];
+
+  for (const [key, labelKey] of TRAIT_FIELDS) {
+    const raw = key === "size" ? traitData.size ?? details.size : details[key];
+    let value = asText(raw);
+    if (!value && raw !== undefined && raw !== null && typeof raw !== "object") value = String(raw).trim();
+    if (!value) continue;
+    traits.push({ labelKey, value: resolveLabel(value) });
+  }
+  return traits;
+}
+
+function getFeatures(actor: unknown): ItemView[] {
+  return itemList(actor)
+    .filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()))
+    .map((item) => itemView(item, prettyLabel(item.type ?? "feature")))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function getSpells(actor: unknown): { cantrips: ItemView[]; spells: SpellLevelView[] } {
+  const spells = itemList(actor).filter((item) => (item.type ?? "").toLowerCase() === "spell");
+  const cantrips: ItemView[] = [];
+  const grouped = new Map<number, ItemView[]>();
+
+  for (const item of spells) {
+    const level = numeric(record(item.system).level);
+    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`);
+    if (level === 0) {
+      cantrips.push(view);
+      continue;
+    }
+    const bucket = grouped.get(level) ?? [];
+    bucket.push(view);
+    grouped.set(level, bucket);
+  }
+
+  const levels = [...grouped.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([level, entries]) => ({
+      level,
+      labelKey: "EPIC_SELECT.magic.level",
+      spells: entries.sort((a, b) => a.name.localeCompare(b.name)),
+    }));
+
+  return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
+}
+
+function getInventory(actor: unknown): InventoryView[] {
+  return itemList(actor)
+    .filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()))
+    .map((item) => {
+      const system = record(item.system);
+      const weightRaw = system.weight;
+      return {
+        ...itemView(item, prettyLabel(item.type ?? "item")),
+        quantity: Math.max(1, numeric(system.quantity, 1)),
+        weight: firstNumeric(weightRaw, record(weightRaw).value, 0),
+        equipped: Boolean(system.equipped),
+      };
+    })
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
+}
+
+/** Builds every tab view model from a plain actor-like object. */
+export function buildActorDetail(
+  actor: unknown,
+  options: DetailLabelOptions,
+  resolveLabel: (value: string) => string = (value) => value,
+): ActorDetailView {
+  const system = record(record(actor).system);
+  const magic = getSpells(actor);
+
+  return {
+    description: toPlainText(extractDescription(system)),
+    traits: getTraits(system, resolveLabel),
+    abilities: getAbilities(system, options),
+    saves: getSaves(system, options),
+    skills: getSkills(system, options),
+    tools: getTools(actor, options),
+    features: getFeatures(actor),
+    cantrips: magic.cantrips,
+    spells: magic.spells,
+    inventory: getInventory(actor),
+  };
+}

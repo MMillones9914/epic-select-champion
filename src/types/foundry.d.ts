@@ -14,6 +14,8 @@ declare class ApplicationV2Base {
 
   protected _prepareContext(options?: unknown): Promise<Record<string, unknown>>;
   protected _preFirstRender(context?: unknown, options?: unknown): Promise<void>;
+  protected _preRender(context?: unknown, options?: unknown): Promise<void>;
+  protected _onRender(context?: unknown, options?: unknown): Promise<void>;
   protected _preClose(options?: unknown): Promise<void>;
   protected _insertElement(element: HTMLElement, options?: unknown): Promise<void>;
   protected _onClickAction(event: PointerEvent, target: HTMLElement): void | Promise<void>;
@@ -57,6 +59,19 @@ declare namespace FoundryApi {
     type: unknown;
     restricted: boolean;
   }
+
+  type DragAction = "dragstart" | "drop" | "dragover" | "dragenter" | "dragleave" | "dragend";
+
+  interface DragDropConfig {
+    dragSelector?: string | null;
+    dropSelector?: string | null;
+    permissions?: { dragstart?: (selector: string) => boolean; drop?: (selector: string) => boolean };
+    callbacks?: Partial<Record<DragAction, (event: DragEvent) => void>>;
+  }
+
+  interface DragDropController {
+    bind(html: HTMLElement): DragDropController;
+  }
 }
 
 declare const foundry: {
@@ -75,6 +90,22 @@ declare const foundry: {
     handlebars: {
       loadTemplates(paths: string[]): Promise<unknown>;
     };
+    ux: {
+      DragDrop: new (config?: FoundryApi.DragDropConfig) => FoundryApi.DragDropController;
+      TextEditor: {
+        getDragEventData(event: DragEvent): Record<string, unknown>;
+      };
+    };
+  };
+  utils: {
+    fromUuid(uuid: string): Promise<{ id?: string; name?: string } | null>;
+  };
+};
+
+declare const CONFIG: {
+  DND5E?: {
+    skills?: Record<string, { label?: string }>;
+    abilities?: Record<string, { label?: string; abbreviation?: string }>;
   };
 };
 
@@ -87,7 +118,10 @@ declare const Hooks: {
 declare const game: {
   user: { isGM: boolean };
   i18n: { localize(key: string): string };
-  actors: { [Symbol.iterator](): IterableIterator<FoundryActor> };
+  actors: {
+    [Symbol.iterator](): IterableIterator<FoundryActor>;
+    get(id: string): FoundryActor | undefined;
+  };
   settings: {
     register(namespace: string, key: string, config: FoundryApi.SettingConfig): void;
     registerMenu(namespace: string, key: string, config: FoundryApi.SettingSubmenuConfig): void;
@@ -105,10 +139,20 @@ declare const ui: {
   };
 };
 
-/** Shape consumed by the pure roster helpers. */
+/** Shape consumed by the pure roster and sheet helpers. */
 interface FoundryActor {
   id: string;
   name: string;
   img: string;
   type?: string;
+  system?: Record<string, unknown>;
+  items?: Iterable<FoundryItem>;
+}
+
+interface FoundryItem {
+  id?: string;
+  name?: string;
+  img?: string;
+  type?: string;
+  system?: Record<string, unknown>;
 }
