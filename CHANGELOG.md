@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.6] - 2026-12-22
+
+### Fixed
+
+- Diamond buttons (including Statistics) now switch tabs: `data-action="tab"` was intercepted by Foundry's `ApplicationV2` built-in tab handler instead of reaching `_onClickAction()`; renamed to `data-action="detail-tab"`. Removed the extra hover listeners added in 0.2.5.
+
+[0.2.6]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.2.6
+
 ## [0.2.5] - 2026-12-22
 
 ### Fixed

@@ -19,7 +19,7 @@ const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string
 
 const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"] as const;
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
-const DIAMOND_EDGE_PX = 80;
+const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3000;
 
 function record(value: unknown): Record<string, any> {
@@ -45,32 +45,13 @@ export class SelectionApp extends BaseApp {
   #tab: DetailTab = "identity";
   #dialogOpen = false;
   #diamondTimer: ReturnType<typeof setTimeout> | null = null;
-  #diamondHovered = false;
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
 
   readonly #onPointerMove = (event: PointerEvent): void => {
-    if (this.#diamondHovered || window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) {
-      this.#revealDiamonds();
-    }
-  };
-
-  readonly #onPointerOver = (event: PointerEvent): void => {
-    if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
-      this.#diamondHovered = true;
-      this.#revealDiamonds();
-    }
-  };
-
-  readonly #onPointerOut = (event: PointerEvent): void => {
-    const fromRail = event.target instanceof HTMLElement && event.target.closest(".esc-diamonds");
-    const toRail = event.relatedTarget instanceof HTMLElement && event.relatedTarget.closest(".esc-diamonds");
-    if (fromRail && !toRail) {
-      this.#diamondHovered = false;
-      this.#revealDiamonds();
-    }
+    if (window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) this.#revealDiamonds();
   };
 
   readonly #onDiamondFocus = (event: FocusEvent): void => {
@@ -97,26 +78,22 @@ export class SelectionApp extends BaseApp {
     document.body.classList.remove("epic-select-active");
     document.removeEventListener("keydown", this.#onKeyDown);
     this.element?.removeEventListener("pointermove", this.#onPointerMove);
-    this.element?.removeEventListener("pointerover", this.#onPointerOver);
-    this.element?.removeEventListener("pointerout", this.#onPointerOut);
     this.element?.removeEventListener("focusin", this.#onDiamondFocus);
     delete this.element?.dataset.escDiamondsBound;
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
     }
-    this.#diamondHovered = false;
   }
 
-  /** Shows the fixed diamond rail and hides it 3 s after the pointer leaves. */
+  /** Shows the fixed diamond rail and hides it again after 3 seconds. */
   #revealDiamonds(): void {
     const rail = this.element?.querySelector<HTMLElement>(".esc-diamonds");
     if (!rail) return;
     rail.classList.add("is-visible");
     if (this.#diamondTimer !== null) clearTimeout(this.#diamondTimer);
-    if (this.#diamondHovered) return;
     this.#diamondTimer = setTimeout(() => {
-      // Re-query: a render may have replaced the rail element in the meantime.
+      // A render may have replaced the rail element in the meantime.
       this.element?.querySelector<HTMLElement>(".esc-diamonds")?.classList.remove("is-visible");
       this.#diamondTimer = null;
     }, DIAMOND_VISIBLE_MS);
@@ -126,15 +103,13 @@ export class SelectionApp extends BaseApp {
     await super._onRender(context, options);
     if (this.element.dataset.escDiamondsBound !== "true") {
       this.element.addEventListener("pointermove", this.#onPointerMove);
-      this.element.addEventListener("pointerover", this.#onPointerOver);
-      this.element.addEventListener("pointerout", this.#onPointerOut);
       this.element.addEventListener("focusin", this.#onDiamondFocus);
       this.element.dataset.escDiamondsBound = "true";
       this.#revealDiamonds();
       return;
     }
-    // Re-apply visibility to the freshly rendered rail so it stays clickable.
-    if (this.#diamondTimer !== null || this.#diamondHovered) this.#revealDiamonds();
+    // Re-apply visibility to the freshly rendered rail.
+    if (this.#diamondTimer !== null) this.#revealDiamonds();
   }
 
   protected async _prepareContext(): Promise<Record<string, unknown>> {
@@ -227,7 +202,7 @@ export class SelectionApp extends BaseApp {
         await this.render({ force: true });
         return;
       }
-      case "tab": {
+      case "detail-tab": {
         const tab = target.dataset.tab;
         if (!DETAIL_TABS.some((entry) => entry.id === tab)) return;
         this.#tab = tab as DetailTab;

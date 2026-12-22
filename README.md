@@ -2,7 +2,7 @@
 
 Módulo para **Foundry VTT v14** que muestra un selector de campeones a pantalla completa, con modo zen, filtros por rol, arte destacado y un dossier con la ficha del personaje.
 
-> Estado actual: **v0.2.5**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
+> Estado actual: **v0.2.6**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
 
 ---
 

@@ -581,7 +581,7 @@ const DETAIL_TABS = [
 ];
 const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"];
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
-const DIAMOND_EDGE_PX = 80;
+const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3e3;
 function record(value) {
   return value && typeof value === "object" ? value : {};
@@ -602,28 +602,11 @@ class SelectionApp extends BaseApp {
   #tab = "identity";
   #dialogOpen = false;
   #diamondTimer = null;
-  #diamondHovered = false;
   #onKeyDown = (event) => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
   #onPointerMove = (event) => {
-    if (this.#diamondHovered || window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) {
-      this.#revealDiamonds();
-    }
-  };
-  #onPointerOver = (event) => {
-    if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
-      this.#diamondHovered = true;
-      this.#revealDiamonds();
-    }
-  };
-  #onPointerOut = (event) => {
-    const fromRail = event.target instanceof HTMLElement && event.target.closest(".esc-diamonds");
-    const toRail = event.relatedTarget instanceof HTMLElement && event.relatedTarget.closest(".esc-diamonds");
-    if (fromRail && !toRail) {
-      this.#diamondHovered = false;
-      this.#revealDiamonds();
-    }
+    if (window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) this.#revealDiamonds();
   };
   #onDiamondFocus = (event) => {
     if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
@@ -645,23 +628,19 @@ class SelectionApp extends BaseApp {
     document.body.classList.remove("epic-select-active");
     document.removeEventListener("keydown", this.#onKeyDown);
     this.element?.removeEventListener("pointermove", this.#onPointerMove);
-    this.element?.removeEventListener("pointerover", this.#onPointerOver);
-    this.element?.removeEventListener("pointerout", this.#onPointerOut);
     this.element?.removeEventListener("focusin", this.#onDiamondFocus);
     delete this.element?.dataset.escDiamondsBound;
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
     }
-    this.#diamondHovered = false;
   }
-  /** Shows the fixed diamond rail and hides it 3 s after the pointer leaves. */
+  /** Shows the fixed diamond rail and hides it again after 3 seconds. */
   #revealDiamonds() {
     const rail = this.element?.querySelector(".esc-diamonds");
     if (!rail) return;
     rail.classList.add("is-visible");
     if (this.#diamondTimer !== null) clearTimeout(this.#diamondTimer);
-    if (this.#diamondHovered) return;
     this.#diamondTimer = setTimeout(() => {
       this.element?.querySelector(".esc-diamonds")?.classList.remove("is-visible");
       this.#diamondTimer = null;
@@ -671,14 +650,12 @@ class SelectionApp extends BaseApp {
     await super._onRender(context, options);
     if (this.element.dataset.escDiamondsBound !== "true") {
       this.element.addEventListener("pointermove", this.#onPointerMove);
-      this.element.addEventListener("pointerover", this.#onPointerOver);
-      this.element.addEventListener("pointerout", this.#onPointerOut);
       this.element.addEventListener("focusin", this.#onDiamondFocus);
       this.element.dataset.escDiamondsBound = "true";
       this.#revealDiamonds();
       return;
     }
-    if (this.#diamondTimer !== null || this.#diamondHovered) this.#revealDiamonds();
+    if (this.#diamondTimer !== null) this.#revealDiamonds();
   }
   async _prepareContext() {
     const config = getConfig();
@@ -765,7 +742,7 @@ class SelectionApp extends BaseApp {
         await this.render({ force: true });
         return;
       }
-      case "tab": {
+      case "detail-tab": {
         const tab = target.dataset.tab;
         if (!DETAIL_TABS.some((entry) => entry.id === tab)) return;
         this.#tab = tab;

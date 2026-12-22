@@ -340,8 +340,7 @@ body.epic-select-active {
   transition: transform 220ms ease, opacity 220ms ease;
   z-index: 4;
 
-  &.is-visible,
-  &:focus-within {
+  &.is-visible {
     transform: translate(0, -50%);
     opacity: 1;
     pointer-events: auto;
