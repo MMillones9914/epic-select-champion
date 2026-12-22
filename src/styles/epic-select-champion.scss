@@ -441,8 +441,8 @@ body.epic-select-active {
 
 .esc-identity {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(230px, 0.9fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+  gap: 12px;
   // Never stretch the artwork column to match a long biography.
   align-items: start;
   min-height: 0;
@@ -451,11 +451,9 @@ body.epic-select-active {
     position: sticky;
     top: 0;
     align-self: start;
-    justify-self: start;
-    // Fixed frame proportions and size: resizing the window or scrolling a long
-    // biography cannot shrink the portrait or detach the name/role from it.
-    width: 380px;
-    max-width: 100%;
+    // Fill the whole width of the left column, keeping fixed proportions so the
+    // portrait never distorts; name/role stay pinned to the bottom of the frame.
+    width: 100%;
     aspect-ratio: 3 / 4;
     margin: 0;
     padding: 0;

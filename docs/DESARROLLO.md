@@ -259,16 +259,16 @@ En `SelectionApp.#prepareDetail()` se resuelven UUIDs de `race`, `class`, `backg
 
 Cada pestaña es un partial cargado en `init` y renderizado condicionalmente desde `selection.hbs` según `tab`:
 
-1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol superpuestos al pie del mismo marco y, al costado, *Descripción e historia* + *Perfil*. El marco de arte (`380px`, `aspect-ratio: 3 / 4`) está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, así que ni una biografía larga ni el estrechamiento de la ventana lo estiran, lo bajan ni lo encogen; `img` ocupa el 100 % del marco conservando sus proporciones. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
+1. **Identity** (`identity.hbs`): imagen **sin borde** ni marco (`object-fit: contain`, solo `drop-shadow`), nombre/rol superpuestos al pie del mismo marco y, al costado con solo `12px` de separación, *Descripción e historia* + *Perfil*. El marco de arte ocupa **todo el ancho de su columna** (`width: 100%`, `aspect-ratio: 3 / 4`) y está **anclado arriba** con `align-items: start`, `align-self: start` y `position: sticky; top: 0`, así que una biografía larga no lo estira ni lo baja; `img` ocupa el 100 % del marco conservando sus proporciones. El `@container (max-width: 640px)` del panel baja el bloque de texto debajo de la imagen cuando la ventana no permite dos columnas.
 2. **Statistics** (`stats.hbs`): los seis atributos destacados en una fila central con el valor grande; debajo, tres bloques para salvaciones, habilidades e instrumentos/herramientas, resaltando las competencias.
 3. **Features & spells** (`magic.hbs`): rasgos, trucos y conjuros agrupados por `Nivel N`, con un fragmento de descripción.
 4. **Inventory** (`inventory.hbs`): lista con miniatura, etiqueta *Equipado*, tipo, cantidad, peso y descripción breve.
 
-**Verificación:** en un actor dnd5e con biografía larga, comprobar que el arte permanece arriba con el mismo tamaño y proporciones al estrechar la ventana y al hacer scroll por la historia, que nombre y rol siguen pegados a la imagen, que la imagen no tiene borde, que la descripción aparece al costado en pantalla ancha y debajo al estrechar el panel, y que las cuatro pestañas muestran los datos ordenados.
+**Verificación:** en un actor dnd5e con biografía larga, comprobar que el arte permanece arriba, ocupa todo el ancho de su columna y mantiene sus proporciones, que nombre y rol siguen pegados a la imagen, que la imagen no tiene borde, que la descripción queda junto a ella con poca separación en pantalla ancha y pasa debajo al estrechar el panel, y que las cuatro pestañas muestran los datos ordenados.
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.2.1)
+## Paso 14 — Próximos hitos (no incluidos en 0.2.2)
 
 1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
 2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
