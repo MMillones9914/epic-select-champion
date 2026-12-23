@@ -1,6 +1,6 @@
 # AGENT.md — Guía del agente de desarrollo
 
-> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.1**.
+> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.2**.
 
 ---
 
@@ -112,4 +112,4 @@ Disponible en `ready` como `game.modules.get("epic-select-champion").api` y vía
 - `openConfig()` — abre la configuración del GM.
 - `SelectionApp` / `SelectionConfigApp` — clases para extensiones.
 
-_Última actualización: 0.3.1 (imagen de fondo del panel derecho en Estadísticas, iconos FontAwesome, tablas responsivas, tooltips sin clics y traducción de códigos `@` de Foundry)._
+_Última actualización: 0.3.2 (degradado 1/4→1/2 con título encima, iconos de 11 px en una línea y celdas de borde uniforme sin negrita)._

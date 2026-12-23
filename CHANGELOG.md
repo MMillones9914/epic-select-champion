@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-23
+
+### Changed
+
+- Statistics now reserves the top half of the right panel for the champion's artwork: crisp at the top, fading from ~1/4 and gone by 1/2, with the localized "Statistics" title overlaid; stats start below the faded area.
+- Saving throws, skills and tools use uniform cell borders and a single-line `icon - name - modifier` layout with 11 px icons and regular (non-bold) text.
+
+[0.3.2]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.2
+
 ## [0.3.1] - 2026-12-23
 
 ### Changed

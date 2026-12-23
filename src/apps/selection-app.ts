@@ -165,6 +165,7 @@ export class SelectionApp extends BaseApp {
         description: t("EPIC_SELECT.identity.description"),
         profile: t("EPIC_SELECT.identity.profile"),
         noDescription: t("EPIC_SELECT.identity.noDescription"),
+        statsTitle: t("EPIC_SELECT.stats.title"),
         abilities: t("EPIC_SELECT.stats.abilities"),
         saves: t("EPIC_SELECT.stats.saves"),
         skills: t("EPIC_SELECT.stats.skills"),

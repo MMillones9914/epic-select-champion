@@ -232,11 +232,33 @@ body.epic-select-active {
     pointer-events: none;
     z-index: 0;
 
+    // In Statistics the artwork starts crisp and full, begins fading near the
+    // first quarter and is completely gone by the halfway point of the panel.
     &.is-stats {
-      opacity: 0.5;
-      filter: blur(1.5px);
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 50%, transparent 92%);
-      mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 50%, transparent 92%);
+      opacity: 1;
+      filter: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.55) 36%, transparent 50%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.55) 36%, transparent 50%);
+    }
+  }
+
+  // Top half of the Statistics tab: the title sits over the fading artwork,
+  // while the stats themselves start below it.
+  &__hero {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 48%;
+    display: flex;
+    align-items: flex-start;
+    padding: clamp(14px, 1.6vw, 22px);
+
+    h2 {
+      margin: 0;
+      color: $esc-gold-soft;
+      font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
     }
   }
 
@@ -256,7 +278,7 @@ body.epic-select-active {
     scrollbar-width: thin;
 
     &--stats {
-      background: linear-gradient(180deg, rgba(8, 8, 14, 0.28) 0%, rgba(8, 8, 14, 0.68) 50%, rgba(8, 8, 14, 0.92) 100%);
+      background: $esc-panel;
     }
   }
 
@@ -668,8 +690,8 @@ body.epic-select-active {
   }
 }
 
-// Full-width tables of saves, skills and tools. Icons stay small and muted so
-// the letters and numerical bonuses read first.
+// Full-width tables of saves, skills and tools: every cell shares the same
+// border and a single-line icon - name - modifier layout.
 .esc-proficiencies {
   display: grid;
   gap: 6px 8px;
@@ -687,12 +709,18 @@ body.epic-select-active {
 
   li {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
-    gap: 8px;
-    padding: 6px 9px;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid rgba(232, 196, 122, 0.16);
     border-radius: 6px;
     background: rgba(8, 8, 14, 0.45);
+    color: $esc-text;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: nowrap;
 
     &.is-proficient {
       background: rgba(232, 196, 122, 0.12);
@@ -707,38 +735,44 @@ body.epic-select-active {
   &__name {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
     overflow: hidden;
   }
 
   &__icon {
-    flex: 0 0 auto;
-    width: 13px;
-    height: 13px;
+    display: inline-block;
+    flex: 0 0 11px;
+    width: 11px;
+    height: 11px;
+    max-width: 11px;
+    max-height: 11px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: $esc-gold;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1;
     object-fit: contain;
     opacity: 0.55;
   }
 
   &__label {
     color: $esc-text;
-    font-size: 0.82rem;
-    font-weight: 700;
+    font-size: 0.8rem;
+    font-weight: 400;
     letter-spacing: 0.05em;
-    line-height: 1.2;
     text-transform: uppercase;
     text-overflow: ellipsis;
-    white-space: nowrap;
     overflow: hidden;
   }
 
   &__value {
     flex: 0 0 auto;
+    margin-left: 2px;
     color: $esc-gold-soft;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 0.85rem;
+    font-weight: 400;
   }
 }
 

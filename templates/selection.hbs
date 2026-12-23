@@ -61,6 +61,11 @@
       {{#if detailBackdrop}}
         <div class="esc-selection__portrait-bg{{#if (eq tab "stats")}} is-stats{{/if}}" style="background-image: {{{detailBackdrop}}};"></div>
       {{/if}}
+      {{#if (eq tab "stats")}}
+        <div class="esc-selection__hero">
+          <h2>{{labels.statsTitle}}</h2>
+        </div>
+      {{/if}}
       <div class="esc-selection__panel{{#if (eq tab "stats")}} esc-selection__panel--stats{{/if}}">
         {{#if detail}}
           {{#if (eq tab "identity")}}{{> "modules/epic-select-champion/templates/tabs/identity.hbs" }}{{/if}}

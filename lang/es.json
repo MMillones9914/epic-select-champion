@@ -66,6 +66,7 @@
   "EPIC_SELECT.identity.description": "Descripción e historia",
   "EPIC_SELECT.identity.profile": "Perfil",
   "EPIC_SELECT.identity.noDescription": "No se encontró descripción en la ficha del actor.",
+  "EPIC_SELECT.stats.title": "Estadísticas",
   "EPIC_SELECT.stats.abilities": "Atributos centrales",
   "EPIC_SELECT.stats.saves": "Tiradas de salvación",
   "EPIC_SELECT.stats.skills": "Habilidades",

@@ -66,6 +66,7 @@
   "EPIC_SELECT.identity.description": "Description & history",
   "EPIC_SELECT.identity.profile": "Profile",
   "EPIC_SELECT.identity.noDescription": "No description found in the actor sheet.",
+  "EPIC_SELECT.stats.title": "Statistics",
   "EPIC_SELECT.stats.abilities": "Core abilities",
   "EPIC_SELECT.stats.saves": "Saving throws",
   "EPIC_SELECT.stats.skills": "Skills",
