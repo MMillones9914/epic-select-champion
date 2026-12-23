@@ -130,7 +130,8 @@ body.epic-select-active {
 
   &__body {
     display: grid;
-    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.55fr);
+    // The dossier column is slightly narrower than the champion list.
+    grid-template-columns: minmax(300px, 1.15fr) minmax(0, 1fr);
     gap: clamp(14px, 2vw, 30px);
     min-height: 0;
   }
@@ -568,39 +569,45 @@ body.epic-select-active {
   display: grid;
   gap: 12px;
 
-  // The champion artwork is anchored to the top of the scrollable dossier and
-  // scrolls together with the stats; it starts fading right away and is gone
-  // before the first block of statistics.
+  // The champion artwork is the top of the scrollable dossier and scrolls
+  // together with the stats; it is kept fully opaque and frames the character's
+  // face before dissolving into the statistics below.
   &__banner {
     position: relative;
     display: flex;
     align-items: flex-start;
-    min-height: clamp(100px, 15vh, 165px);
-    margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 2px;
+    min-height: clamp(130px, 18vh, 195px);
+    margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 6px;
     padding: clamp(14px, 1.6vw, 22px);
+    overflow: hidden;
     isolation: isolate;
+  }
 
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: var(--esc-banner-image);
-      background-position: center top;
-      background-size: cover;
-      background-repeat: no-repeat;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 82%);
-      mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 82%);
-      z-index: -1;
-    }
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    // Frame the face/upper torso instead of the usually empty top edge of the art.
+    background-position: center 25%;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
 
-    h2 {
-      margin: 0;
-      color: $esc-gold-soft;
-      font-size: clamp(1.5rem, 2.4vw, 2.4rem);
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
-    }
+  &__banner h2 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: $esc-gold-soft;
+    font-family: var(--font-h1, "Modesto Condensed", "Cinzel", serif);
+    font-size: clamp(1.7rem, 2.8vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 6px 26px rgba(0, 0, 0, 0.9);
   }
 }
 

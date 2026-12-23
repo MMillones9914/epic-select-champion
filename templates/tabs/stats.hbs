@@ -1,6 +1,7 @@
 <div class="esc-stats">
   {{#if detailBackdrop}}
-    <div class="esc-stats__banner" style="--esc-banner-image: {{{detailBackdrop}}};">
+    <div class="esc-stats__banner">
+      <div class="esc-stats__backdrop" style="background-image: {{{detailBackdrop}}};" aria-hidden="true"></div>
       <h2>{{labels.statsTitle}}</h2>
     </div>
   {{/if}}

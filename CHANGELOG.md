@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-23
+
+### Changed
+
+- Statistics background artwork is now a real, fully opaque backdrop element framed on the character's face (`background-position: center 25%`) that stays crisp through the upper 42% of the banner and fades smoothly into the stats below, instead of an almost invisible gradient on a very short banner.
+- The localized "Estadísticas / Statistics" title uses Foundry's display heading font (`--font-h1`, Modesto Condensed) with uppercase tracking.
+- The dossier column is now slightly narrower than the champion list (`1.15fr` vs `1fr`).
+
+[0.3.4]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.4
+
 ## [0.3.3] - 2026-12-23
 
 ### Changed
