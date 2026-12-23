@@ -77,6 +77,22 @@ body.epic-select-active {
     z-index: -1;
   }
 
+  // Selected champion's artwork as a full-window, top-anchored backdrop that
+  // fades and softens downward so the dossier stays readable over it.
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 0.3;
+    filter: blur(2px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 82%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 82%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
   &__close {
     position: absolute;
     top: clamp(12px, 1.8vw, 24px);
@@ -584,18 +600,41 @@ body.epic-select-active {
   justify-items: center;
   gap: 2px;
   padding: 11px 6px;
-  border: 1px solid rgba(232, 196, 122, 0.22);
   border-radius: 12px;
-  background: linear-gradient(180deg, rgba(232, 196, 122, 0.1), rgba(12, 12, 20, 0.5));
+  background: rgba(255, 255, 255, 0.04);
+
+  &.is-best {
+    background: linear-gradient(180deg, rgba(232, 196, 122, 0.28), rgba(12, 12, 20, 0.55));
+
+    .esc-ability__score {
+      color: $esc-gold-soft;
+      text-shadow: 0 0 14px rgba(232, 196, 122, 0.45);
+    }
+  }
 
   &.is-proficient {
-    border-color: $esc-gold;
     background: linear-gradient(180deg, rgba(232, 196, 122, 0.2), rgba(12, 12, 20, 0.55));
 
     .esc-ability__save {
       background: rgba(232, 196, 122, 0.22);
       color: $esc-gold-soft;
     }
+  }
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: linear-gradient(180deg, rgba(232, 196, 122, 0.26), rgba(12, 12, 20, 0.6));
+    }
+  }
+
+  &__icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
   }
 
   &__key {
@@ -606,7 +645,7 @@ body.epic-select-active {
   }
 
   &__score {
-    color: $esc-gold-soft;
+    color: $esc-text;
     font-size: clamp(1.6rem, 2.2vw, 2.3rem);
     line-height: 1.1;
   }
@@ -651,6 +690,7 @@ body.epic-select-active {
   li {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
     padding: 4px 7px;
     border-radius: 6px;
@@ -669,6 +709,29 @@ body.epic-select-active {
         color: $esc-gold;
       }
     }
+
+    &.is-clickable {
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: rgba(232, 196, 122, 0.18);
+      }
+    }
+  }
+
+  &__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    flex: 0 0 auto;
   }
 }
 

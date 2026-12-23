@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- Statistics tab now shows the champion's top-anchored portrait (same layout as Identity) with name/role and descriptive identity line.
+- The selected champion's artwork is also used as a full-window backdrop fixed to the top, softly blurred and faded downward so all tab content stays readable.
+- Core abilities show their dnd5e icon instead of the key abbreviation, without borders, and highlight the strongest scores.
+- Saving throws, skills and tools show small dnd5e/manual icons; clicking an ability, save, skill or tool opens its Foundry rules description or item sheet.
+
+[0.3.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.0
+
 ## [0.2.6] - 2026-12-22
 
 ### Fixed

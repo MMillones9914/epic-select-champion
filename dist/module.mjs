@@ -413,7 +413,7 @@ function isProficient(value) {
 function getAbilities(system, options) {
   const abilities = record$1(system.abilities);
   const saves = record$1(system.saves);
-  return ABILITY_KEYS.map((key) => {
+  const views = ABILITY_KEYS.map((key) => {
     const raw = abilities[key];
     const score = abilityScore(abilities, key);
     const mod = abilityModifier(abilities, key);
@@ -427,9 +427,15 @@ function getAbilities(system, options) {
       modifier: signed(mod),
       save: signed(save),
       // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
-      proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient)
+      proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient),
+      isBest: false,
+      icon: options.icon?.("ability", key) ?? "",
+      ref: options.reference?.("ability", key) ?? ""
     };
   });
+  const max = Math.max(...views.map((view) => view.score));
+  for (const view of views) view.isBest = max > 10 && view.score >= max - 1;
+  return views;
 }
 function getSaves(system, options) {
   const abilities = record$1(system.abilities);
@@ -447,7 +453,9 @@ function getSaves(system, options) {
       key,
       label: abilityLabels[key] ?? options.abilityLabel(key),
       value: signed(value),
-      proficient: isProficient(obj.proficient) || isProficient(record$1(abilities[key]).proficient)
+      proficient: isProficient(obj.proficient) || isProficient(record$1(abilities[key]).proficient),
+      icon: options.icon?.("save", key) ?? "",
+      ref: options.reference?.("ability", key) ?? ""
     };
   });
 }
@@ -456,12 +464,13 @@ function getSkills(system, options) {
   return Object.entries(skills).map(([key, raw]) => {
     const obj = record$1(raw);
     const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
-    typeof obj.ability === "string" && obj.ability.trim() ? obj.ability.trim().toUpperCase() : "";
     return {
       key,
       label: options.skillLabel(key),
       value: signed(total),
-      proficient: isProficient(obj.proficient)
+      proficient: isProficient(obj.proficient),
+      icon: options.icon?.("skill", key) ?? "",
+      ref: options.reference?.("skill", key) ?? ""
     };
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -474,7 +483,9 @@ function getTools(actor, options) {
       key,
       label: asText(obj.name) || options.skillLabel(key),
       value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
-      proficient: isProficient(obj.proficient) || numeric(obj.value) > 0
+      proficient: isProficient(obj.proficient) || numeric(obj.value) > 0,
+      icon: options.icon?.("tool", key) ?? "",
+      ref: options.reference?.("tool", key) ?? ""
     };
   });
   for (const item of itemList(actor)) {
@@ -485,7 +496,9 @@ function getTools(actor, options) {
       key: item.id ?? item.name ?? "",
       label: item.name ?? "",
       value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
-      proficient: true
+      proficient: true,
+      icon: item.img ?? "",
+      ref: item.uuid ?? ""
     });
   }
   const seen = /* @__PURE__ */ new Set();
@@ -602,6 +615,7 @@ class SelectionApp extends BaseApp {
   #tab = "identity";
   #dialogOpen = false;
   #diamondTimer = null;
+  #referenceHook = null;
   #onKeyDown = (event) => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
@@ -634,6 +648,11 @@ class SelectionApp extends BaseApp {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
     }
+    if (this.#referenceHook !== null) {
+      Hooks.off("close", this.#referenceHook);
+      this.#referenceHook = null;
+    }
+    this.#dialogOpen = false;
   }
   /** Shows the fixed diamond rail and hides it again after 3 seconds. */
   #revealDiamonds() {
@@ -669,6 +688,7 @@ class SelectionApp extends BaseApp {
     const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
+      detailBackdrop: detail ? cssUrl(detail.img) : "none",
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -712,7 +732,8 @@ class SelectionApp extends BaseApp {
         equipped: t("EPIC_SELECT.inventory.equipped"),
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
-        none: t("EPIC_SELECT.common.none")
+        none: t("EPIC_SELECT.common.none"),
+        openDescription: t("EPIC_SELECT.common.openDescription")
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -767,6 +788,30 @@ class SelectionApp extends BaseApp {
         }
         return;
       }
+      case "detail-reference": {
+        const uuid = target.dataset.uuid;
+        if (!uuid) return;
+        let sheet;
+        try {
+          sheet = (await foundry.utils.fromUuid(uuid))?.sheet;
+        } catch {
+          return;
+        }
+        if (!sheet) return;
+        const root = this.element;
+        if (this.#referenceHook !== null) Hooks.off("close", this.#referenceHook);
+        root.style.setProperty("z-index", "1", "important");
+        this.#dialogOpen = true;
+        this.#referenceHook = Hooks.on("close", (closed) => {
+          if (closed !== sheet) return;
+          Hooks.off("close", this.#referenceHook);
+          this.#referenceHook = null;
+          this.#dialogOpen = false;
+          root.style.removeProperty("z-index");
+        });
+        sheet.render(true);
+        return;
+      }
     }
   }
   /** Resolves UUID-based profile fields (dnd5e v5) and projects the sheet. */
@@ -784,6 +829,30 @@ class SelectionApp extends BaseApp {
         }
       })
     );
+    const dnd5e = CONFIG.DND5E;
+    const toolIcons = {};
+    await Promise.all(
+      Object.keys(record(system.tools)).map(async (key) => {
+        const uuid = dnd5e?.tools?.[key]?.id;
+        if (!uuid) return;
+        try {
+          const doc = await foundry.utils.fromUuid(uuid);
+          if (doc?.img) toolIcons[key] = doc.img;
+        } catch {
+        }
+      })
+    );
+    const icon = (kind, key) => {
+      if (kind === "ability") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
+      if (kind === "save") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
+      if (kind === "skill") return dnd5e?.skills?.[key]?.icon ?? "";
+      return toolIcons[key] ?? "";
+    };
+    const reference = (kind, key) => {
+      if (kind === "ability" || kind === "save") return dnd5e?.abilities?.[key]?.reference ?? "";
+      if (kind === "skill") return dnd5e?.skills?.[key]?.reference ?? "";
+      return dnd5e?.tools?.[key]?.id ?? "";
+    };
     const adapted = {
       id: actor.id,
       name: actor.name,
@@ -796,7 +865,9 @@ class SelectionApp extends BaseApp {
       adapted,
       {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
-        skillLabel: (key) => CONFIG.DND5E?.skills?.[key]?.label?.trim() || prettyLabel(key)
+        skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
+        icon,
+        reference
       },
       (value) => value
     );

@@ -50,6 +50,8 @@ const actor = {
 const options = {
   abilityLabel: (key: string) => key.toUpperCase(),
   skillLabel: (key: string) => prettyLabel(key),
+  icon: (kind: string, key: string) => `icons/${kind}/${key}.svg`,
+  reference: (kind: string, key: string) => `Compendium.test.${kind}.${key}`,
 };
 
 describe("description helpers", () => {
@@ -82,15 +84,45 @@ describe("buildActorDetail", () => {
     expect(detail.traits[0].value).toBe("Female");
   });
 
-  it("projects core abilities, saves, skills and tools", () => {
+  it("projects core abilities, saves, skills and tools with icons and references", () => {
     expect(detail.abilities).toHaveLength(6);
-    expect(detail.abilities[0]).toMatchObject({ key: "str", score: 16, modifier: "+3", save: "+5", proficient: true });
+    expect(detail.abilities[0]).toMatchObject({
+      key: "str",
+      score: 16,
+      modifier: "+3",
+      save: "+5",
+      proficient: true,
+      icon: "icons/ability/str.svg",
+      ref: "Compendium.test.ability.str",
+    });
     expect(detail.abilities[5]).toMatchObject({ key: "cha", score: 8, modifier: "-1", save: "-1" });
-    expect(detail.saves[0]).toMatchObject({ key: "str", value: "+5", proficient: true });
+    expect(detail.saves[0]).toMatchObject({
+      key: "str",
+      value: "+5",
+      proficient: true,
+      icon: "icons/save/str.svg",
+      ref: "Compendium.test.ability.str",
+    });
     expect(detail.saves[1]).toMatchObject({ key: "dex", value: "+1", proficient: false });
     expect(detail.abilities[1].proficient).toBe(false);
+    expect(detail.skills[0]).toMatchObject({
+      key: "acrobatics",
+      icon: "icons/skill/acrobatics.svg",
+      ref: "Compendium.test.skill.acrobatics",
+    });
     expect(detail.skills.map((skill) => skill.label)).toEqual(["Acrobatics", "Athletics"]);
+    expect(detail.tools[0]).toMatchObject({
+      key: "thieves-tools",
+      icon: "icons/tool/thieves-tools.svg",
+      ref: "Compendium.test.tool.thieves-tools",
+    });
     expect(detail.tools.map((tool) => tool.label)).toEqual(["Thieves Tools"]);
+  });
+
+  it("highlights only the strongest abilities", () => {
+    expect(detail.abilities.filter((ability) => ability.isBest).map((ability) => ability.key)).toEqual(["str"]);
+    const flat = buildActorDetail({ system: { abilities: { str: { value: 10 }, dex: { value: 10 } } } }, options);
+    expect(flat.abilities.some((ability) => ability.isBest)).toBe(false);
   });
 
   it("reads dnd5e saving-throw proficiency from system.saves", () => {
@@ -109,7 +141,7 @@ describe("buildActorDetail", () => {
       save: "+7",
       proficient: true,
     });
-    expect(dnd5e.saves).toEqual([{ key: "wis", label: "WIS", value: "+7", proficient: true }]);
+    expect(dnd5e.saves).toMatchObject([{ key: "wis", label: "WIS", value: "+7", proficient: true }]);
   });
 
   it("splits features, cantrips, leveled spells and inventory", () => {

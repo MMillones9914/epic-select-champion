@@ -1,5 +1,5 @@
 import { ASSETS, MODULE_ID, TEMPLATES } from "../constants.js";
-import { buildActorDetail, prettyLabel, type ActorDetailView } from "../data/actor-sheet.js";
+import { buildActorDetail, prettyLabel, type ActorDetailView, type DetailIconKind } from "../data/actor-sheet.js";
 import { cssUrl } from "../data/config.js";
 import { FILTERS, type RoleFilter } from "../data/roles.js";
 import { buildChampions } from "../data/roster.js";
@@ -45,6 +45,7 @@ export class SelectionApp extends BaseApp {
   #tab: DetailTab = "identity";
   #dialogOpen = false;
   #diamondTimer: ReturnType<typeof setTimeout> | null = null;
+  #referenceHook: number | null = null;
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
@@ -84,6 +85,11 @@ export class SelectionApp extends BaseApp {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
     }
+    if (this.#referenceHook !== null) {
+      Hooks.off("close", this.#referenceHook);
+      this.#referenceHook = null;
+    }
+    this.#dialogOpen = false;
   }
 
   /** Shows the fixed diamond rail and hides it again after 3 seconds. */
@@ -128,6 +134,7 @@ export class SelectionApp extends BaseApp {
 
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
+      detailBackdrop: detail ? cssUrl(detail.img) : "none",
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -172,6 +179,7 @@ export class SelectionApp extends BaseApp {
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
         none: t("EPIC_SELECT.common.none"),
+        openDescription: t("EPIC_SELECT.common.openDescription"),
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -228,6 +236,30 @@ export class SelectionApp extends BaseApp {
         }
         return;
       }
+      case "detail-reference": {
+        const uuid = target.dataset.uuid;
+        if (!uuid) return;
+        let sheet: { render(force?: boolean): unknown } | undefined;
+        try {
+          sheet = (await foundry.utils.fromUuid(uuid))?.sheet;
+        } catch {
+          return;
+        }
+        if (!sheet) return;
+        const root = this.element;
+        if (this.#referenceHook !== null) Hooks.off("close", this.#referenceHook);
+        root.style.setProperty("z-index", "1", "important");
+        this.#dialogOpen = true;
+        this.#referenceHook = Hooks.on("close", (closed: unknown) => {
+          if (closed !== sheet) return;
+          Hooks.off("close", this.#referenceHook!);
+          this.#referenceHook = null;
+          this.#dialogOpen = false;
+          root.style.removeProperty("z-index");
+        });
+        sheet.render(true);
+        return;
+      }
     }
   }
 
@@ -249,6 +281,33 @@ export class SelectionApp extends BaseApp {
       }),
     );
 
+    const dnd5e = CONFIG.DND5E;
+    const toolIcons: Record<string, string> = {};
+    await Promise.all(
+      Object.keys(record(system.tools)).map(async (key) => {
+        const uuid = dnd5e?.tools?.[key]?.id;
+        if (!uuid) return;
+        try {
+          const doc = await foundry.utils.fromUuid(uuid);
+          if (doc?.img) toolIcons[key] = doc.img;
+        } catch {
+          // Leave the tool without an icon when the compendium entry is unavailable.
+        }
+      }),
+    );
+
+    const icon = (kind: DetailIconKind, key: string): string => {
+      if (kind === "ability") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
+      if (kind === "save") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
+      if (kind === "skill") return dnd5e?.skills?.[key]?.icon ?? "";
+      return toolIcons[key] ?? "";
+    };
+    const reference = (kind: DetailIconKind, key: string): string => {
+      if (kind === "ability" || kind === "save") return dnd5e?.abilities?.[key]?.reference ?? "";
+      if (kind === "skill") return dnd5e?.skills?.[key]?.reference ?? "";
+      return dnd5e?.tools?.[key]?.id ?? "";
+    };
+
     const adapted: FoundryActor = {
       id: actor.id,
       name: actor.name,
@@ -262,7 +321,9 @@ export class SelectionApp extends BaseApp {
       adapted,
       {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
-        skillLabel: (key) => CONFIG.DND5E?.skills?.[key]?.label?.trim() || prettyLabel(key),
+        skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
+        icon,
+        reference,
       },
       (value) => value,
     );

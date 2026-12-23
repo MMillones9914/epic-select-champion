@@ -85,6 +85,7 @@
   "EPIC_SELECT.inventory.quantity": "Qty",
   "EPIC_SELECT.inventory.weight": "Weight",
   "EPIC_SELECT.common.none": "—",
+  "EPIC_SELECT.common.openDescription": "Open description in Foundry",
   "EPIC_SELECT.selection.title": "Choose your champion",
   "EPIC_SELECT.selection.subtitle": "One hero. One story.",
   "EPIC_SELECT.selection.close": "Close selection",

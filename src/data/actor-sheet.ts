@@ -18,6 +18,9 @@ export interface AbilityView {
   modifier: string;
   save: string;
   proficient: boolean;
+  isBest: boolean;
+  icon: string;
+  ref: string;
 }
 
 export interface ProficiencyView {
@@ -25,6 +28,8 @@ export interface ProficiencyView {
   label: string;
   value: string;
   proficient: boolean;
+  icon: string;
+  ref: string;
 }
 
 export interface ItemView {
@@ -61,9 +66,13 @@ export interface ActorDetailView {
   inventory: InventoryView[];
 }
 
+export type DetailIconKind = "ability" | "save" | "skill" | "tool";
+
 export interface DetailLabelOptions {
   abilityLabel: (key: string) => string;
   skillLabel: (key: string) => string;
+  icon?: (kind: DetailIconKind, key: string) => string;
+  reference?: (kind: DetailIconKind, key: string) => string;
 }
 
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"] as const;
@@ -231,7 +240,7 @@ function isProficient(value: unknown): boolean {
 function getAbilities(system: AnyRecord, options: DetailLabelOptions): AbilityView[] {
   const abilities = record(system.abilities);
   const saves = record(system.saves);
-  return ABILITY_KEYS.map((key) => {
+  const views = ABILITY_KEYS.map((key) => {
     const raw = abilities[key];
     const score = abilityScore(abilities, key);
     const mod = abilityModifier(abilities, key);
@@ -248,8 +257,14 @@ function getAbilities(system: AnyRecord, options: DetailLabelOptions): AbilityVi
       save: signed(save),
       // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
       proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient),
+      isBest: false,
+      icon: options.icon?.("ability", key) ?? "",
+      ref: options.reference?.("ability", key) ?? "",
     };
   });
+  const max = Math.max(...views.map((view) => view.score));
+  for (const view of views) view.isBest = max > 10 && view.score >= max - 1;
+  return views;
 }
 
 function getSaves(system: AnyRecord, options: DetailLabelOptions): ProficiencyView[] {
@@ -270,6 +285,8 @@ function getSaves(system: AnyRecord, options: DetailLabelOptions): ProficiencyVi
       label: abilityLabels[key] ?? options.abilityLabel(key),
       value: signed(value),
       proficient: isProficient(obj.proficient) || isProficient(record(abilities[key]).proficient),
+      icon: options.icon?.("save", key) ?? "",
+      ref: options.reference?.("ability", key) ?? "",
     };
   });
 }
@@ -280,12 +297,13 @@ function getSkills(system: AnyRecord, options: DetailLabelOptions): ProficiencyV
     .map(([key, raw]) => {
       const obj = record(raw);
       const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
-      const ability = typeof obj.ability === "string" && obj.ability.trim() ? obj.ability.trim().toUpperCase() : "";
       return {
         key,
         label: options.skillLabel(key),
         value: signed(total),
         proficient: isProficient(obj.proficient),
+        icon: options.icon?.("skill", key) ?? "",
+        ref: options.reference?.("skill", key) ?? "",
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -301,6 +319,8 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
       label: asText(obj.name) || options.skillLabel(key),
       value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
       proficient: isProficient(obj.proficient) || numeric(obj.value) > 0,
+      icon: options.icon?.("tool", key) ?? "",
+      ref: options.reference?.("tool", key) ?? "",
     };
   });
 
@@ -313,6 +333,8 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
       label: item.name ?? "",
       value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
       proficient: true,
+      icon: item.img ?? "",
+      ref: item.uuid ?? "",
     });
   }
 
