@@ -1,6 +1,6 @@
 # AGENT.md — Guía del agente de desarrollo
 
-> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.4**.
+> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.5**.
 
 ---
 
@@ -30,7 +30,7 @@ Ingeniero principal de `epic-select-champion`. Responsabilidades:
 
 - **TypeScript** (ES2022) compilado con Vite a `dist/module.mjs`. El bundle se commitea para que el manifest de `main` sea instalable sin CI.
 - **SCSS** compilado con Sass a `styles/epic-select-champion.css`. Prefijo CSS: `esc-`.
-- **Handlebars**: `loadTemplates()` en `init`; las plantillas viven en `templates/` (y `templates/tabs/`), se referencian desde `PARTS[].template` o como partials.
+- **Handlebars**: `loadTemplates()` en `init` precarga `Object.values(TEMPLATES)`; las plantillas viven en `templates/`, `templates/tabs/` y `templates/parts/` (partial compartido `backdrop.hbs`), y se referencian desde `PARTS[].template` o como partials.
 - **UI:** `HandlebarsApplicationMixin(ApplicationV2)`, eventos `data-action` vía `_onClickAction`.
 - **Persistencia:** un único setting `world` (`epic-select-champion.config`) con la lista de actores, rol, arte opcional y fondo.
 - **Tests:** Vitest sobre helpers puros (`src/data/*`), sin globals de Foundry.
@@ -112,4 +112,4 @@ Disponible en `ready` como `game.modules.get("epic-select-champion").api` y vía
 - `openConfig()` — abre la configuración del GM.
 - `SelectionApp` / `SelectionConfigApp` — clases para extensiones.
 
-_Última actualización: 0.3.4 (fondo de Statistics opaco encuadrado en el rostro, título localizado con fuente de display y columna del dossier más estrecha que la lista)._
+_Última actualización: 0.3.5 (cabecera de arte compartida por Identity y Statistics, reorganización de Identity y ajuste vertical por arrastre guardado por campeón en `artworkY`)._

@@ -443,77 +443,99 @@ body.epic-select-active {
   }
 }
 
+// Shared top-anchored backdrop for Identity and Statistics: opaque champion
+// artwork fading into the dossier, with the localized tab title on top and a
+// vertical drag handle to reframe the image per champion.
+.esc-backdrop {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: clamp(130px, 18vh, 195px);
+  margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 6px;
+  padding: clamp(14px, 1.6vw, 22px);
+  overflow: hidden;
+  isolation: isolate;
+
+  &__image {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
+    cursor: ns-resize;
+    touch-action: none;
+    z-index: 0;
+
+    // While dragging, reveal more of the art so centering is easier to judge.
+    &.is-dragging {
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.8) 90%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.8) 90%, transparent 100%);
+    }
+  }
+
+  h2 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: $esc-gold-soft;
+    font-family: var(--font-h1, "Modesto Condensed", "Cinzel", serif);
+    font-size: clamp(1.7rem, 2.8vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 6px 26px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+  }
+}
+
 .esc-identity {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
   gap: 12px;
-  // Never stretch the artwork column to match a long biography.
-  align-items: start;
-  min-height: 0;
+  align-content: start;
 
-  &__portrait {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    display: grid;
-    gap: 8px;
-    min-width: 0;
+  &__header {
+    padding: 14px 16px;
+    border: 1px solid rgba(232, 196, 122, 0.14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    text-align: center;
+
+    h3 {
+      margin: 0;
+      color: $esc-gold-soft;
+      font-family: var(--font-h1, "Modesto Condensed", "Cinzel", serif);
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      letter-spacing: 0.06em;
+    }
+  }
+
+  &__role {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    color: $esc-muted;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   &__summary {
-    margin: 0;
-    padding: 0 4px;
+    margin: 8px 0 0;
     color: $esc-gold-soft;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     letter-spacing: 0.03em;
     line-height: 1.4;
-    text-align: center;
-  }
-
-  &__art {
-    position: relative;
-    // Fill the whole width of the left column, keeping fixed proportions so the
-    // portrait never distorts; name/role stay pinned to the bottom of the frame.
-    width: 100%;
-    aspect-ratio: 3 / 4;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-
-    .esc-selection__artwork {
-      position: absolute;
-      inset: 0;
-    }
-
-    figcaption {
-      position: absolute;
-      inset: auto 0 0;
-      padding: 38px 12px 12px;
-      background: linear-gradient(180deg, transparent, rgba(6, 6, 12, 0.94) 55%);
-      text-align: center;
-
-      h2 {
-        margin: 0;
-        color: $esc-gold-soft;
-        font-size: clamp(1.35rem, 2vw, 2.2rem);
-      }
-
-      p {
-        margin: 3px 0 0;
-        color: $esc-muted;
-        font-size: 0.85rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-    }
   }
 
   &__info {
     display: grid;
-    align-content: start;
-    gap: 14px;
+    grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.15fr);
+    gap: 12px;
+    align-items: start;
     min-width: 0;
   }
 
@@ -526,14 +548,10 @@ body.epic-select-active {
   }
 }
 
-.esc-selection__artwork {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 16px 40px rgba(0, 0, 0, 0.8));
+@container (max-width: 640px) {
+  .esc-identity__info {
+    grid-template-columns: 1fr;
+  }
 }
 
 .esc-traits {
@@ -568,47 +586,6 @@ body.epic-select-active {
 .esc-stats {
   display: grid;
   gap: 12px;
-
-  // The champion artwork is the top of the scrollable dossier and scrolls
-  // together with the stats; it is kept fully opaque and frames the character's
-  // face before dissolving into the statistics below.
-  &__banner {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    min-height: clamp(130px, 18vh, 195px);
-    margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 6px;
-    padding: clamp(14px, 1.6vw, 22px);
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  &__backdrop {
-    position: absolute;
-    inset: 0;
-    // Frame the face/upper torso instead of the usually empty top edge of the art.
-    background-position: center 25%;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: 1;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  &__banner h2 {
-    position: relative;
-    z-index: 1;
-    margin: 0;
-    color: $esc-gold-soft;
-    font-family: var(--font-h1, "Modesto Condensed", "Cinzel", serif);
-    font-size: clamp(1.7rem, 2.8vw, 2.8rem);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 6px 26px rgba(0, 0, 0, 0.9);
-  }
 }
 
 .esc-abilities {

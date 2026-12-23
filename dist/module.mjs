@@ -5,13 +5,15 @@ const TEMPLATES = {
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
   magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
-  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`
+  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`,
+  backdrop: `modules/${MODULE_ID}/templates/parts/backdrop.hbs`
 };
 const ASSETS = {
   background: `modules/${MODULE_ID}/assets/background.svg`,
   customCharacter: `modules/${MODULE_ID}/assets/custom-character.svg`
 };
 const ROLE_IDS = ["tank", "melee", "ranged", "healer", "unassigned"];
+const DEFAULT_ARTWORK_Y = 25;
 const DEFAULT_CONFIG = Object.freeze({
   background: "",
   champions: []
@@ -42,10 +44,12 @@ function normalizeConfig(raw) {
       const actorId = typeof entry.actorId === "string" ? entry.actorId.trim() : "";
       if (!actorId || seen.has(actorId)) continue;
       seen.add(actorId);
+      const y = Number(entry.artworkY);
       champions.push({
         actorId,
         role: isRoleId(entry.role) ? entry.role : "unassigned",
         artwork: cleanPath(entry.artwork),
+        artworkY: Number.isFinite(y) ? Math.min(100, Math.max(0, Math.round(y))) : DEFAULT_ARTWORK_Y,
         enabled: entry.enabled !== false
       });
     }
@@ -57,7 +61,10 @@ function addChampion(config, actorId) {
   if (!id || config.champions.some((entry) => entry.actorId === id)) return config;
   return normalizeConfig({
     ...config,
-    champions: [...config.champions, { actorId: id, role: "unassigned", artwork: "", enabled: true }]
+    champions: [
+      ...config.champions,
+      { actorId: id, role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true }
+    ]
   });
 }
 function removeChampion(config, index) {
@@ -96,6 +103,7 @@ function buildChampions(config, actors, filter) {
       id: actor.id,
       name: actor.name,
       img: cleanPath(entry.artwork) || actor.img,
+      artworkY: entry.artworkY,
       roleLabelKey: meta.labelKey,
       roleIcon: meta.icon
     });
@@ -270,12 +278,17 @@ class SelectionConfigApp extends BaseApp$1 {
     if (!form) return normalizeConfig(this.draft);
     const data = new FormData(form);
     const value = (key) => data.get(key) ?? "";
-    const champions = this.draft.champions.map((_, index) => ({
-      actorId: String(value(`champions.${index}.actorId`)).trim(),
-      role: value(`champions.${index}.role`),
-      artwork: value(`champions.${index}.artwork`),
-      enabled: data.has(`champions.${index}.enabled`)
-    }));
+    const framing = new Map(this.draft.champions.map((entry) => [entry.actorId, entry.artworkY]));
+    const champions = this.draft.champions.map((_, index) => {
+      const actorId = String(value(`champions.${index}.actorId`)).trim();
+      return {
+        actorId,
+        role: value(`champions.${index}.role`),
+        artwork: value(`champions.${index}.artwork`),
+        artworkY: framing.get(actorId),
+        enabled: data.has(`champions.${index}.enabled`)
+      };
+    });
     return normalizeConfig({ background: value("background"), champions });
   }
   #form() {
@@ -654,6 +667,9 @@ class SelectionApp extends BaseApp {
   #tab = "identity";
   #dialogOpen = false;
   #diamondTimer = null;
+  #backdropDrag = null;
+  /** Immediately applied framing while the world setting write is in flight. */
+  #backdropOffsets = /* @__PURE__ */ new Map();
   #onKeyDown = (event) => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
@@ -664,6 +680,51 @@ class SelectionApp extends BaseApp {
     if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
       this.#revealDiamonds();
     }
+  };
+  /** Starts a vertical-only drag when the pointer goes down on the backdrop. */
+  #onBackdropPointerDown = (event) => {
+    if (event.button !== 0 || !this.#selectedId) return;
+    const image = event.target instanceof Element ? event.target.closest(".esc-backdrop__image") : null;
+    if (!image) return;
+    const current = Number.parseFloat(image.style.backgroundPositionY);
+    const startPosition = Number.isFinite(current) ? current : DEFAULT_ARTWORK_Y;
+    event.preventDefault();
+    image.setPointerCapture(event.pointerId);
+    image.classList.add("is-dragging");
+    this.#backdropDrag = {
+      pointerId: event.pointerId,
+      championId: this.#selectedId,
+      startY: event.clientY,
+      startPosition,
+      position: startPosition,
+      element: image
+    };
+  };
+  /** Moves only the vertical framing of the dragged backdrop. */
+  #onBackdropPointerMove = (event) => {
+    const drag = this.#backdropDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const height = drag.element.parentElement?.clientHeight || drag.element.clientHeight || 1;
+    const next = drag.startPosition + (event.clientY - drag.startY) / height * 100;
+    drag.position = Math.min(100, Math.max(0, Math.round(next)));
+    drag.element.style.backgroundPositionY = `${drag.position}%`;
+  };
+  /** Persists the new vertical framing for this champion only. */
+  #onBackdropPointerUp = (event) => {
+    const drag = this.#backdropDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    this.#backdropDrag = null;
+    drag.element.classList.remove("is-dragging");
+    if (drag.element.hasPointerCapture(event.pointerId)) {
+      drag.element.releasePointerCapture(event.pointerId);
+    }
+    if (drag.position === drag.startPosition) return;
+    this.#backdropOffsets.set(drag.championId, drag.position);
+    const config = getConfig();
+    const champions = config.champions.map(
+      (entry) => entry.actorId === drag.championId ? { ...entry, artworkY: drag.position } : entry
+    );
+    void setConfig({ ...config, champions });
   };
   _canRender() {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
@@ -681,7 +742,12 @@ class SelectionApp extends BaseApp {
     document.removeEventListener("keydown", this.#onKeyDown);
     this.element?.removeEventListener("pointermove", this.#onPointerMove);
     this.element?.removeEventListener("focusin", this.#onDiamondFocus);
+    this.element?.removeEventListener("pointerdown", this.#onBackdropPointerDown);
+    this.element?.removeEventListener("pointermove", this.#onBackdropPointerMove);
+    this.element?.removeEventListener("pointerup", this.#onBackdropPointerUp);
+    this.element?.removeEventListener("pointercancel", this.#onBackdropPointerUp);
     delete this.element?.dataset.escDiamondsBound;
+    delete this.element?.dataset.escBackdropBound;
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
@@ -701,6 +767,13 @@ class SelectionApp extends BaseApp {
   }
   async _onRender(context, options) {
     await super._onRender(context, options);
+    if (this.element.dataset.escBackdropBound !== "true") {
+      this.element.addEventListener("pointerdown", this.#onBackdropPointerDown);
+      this.element.addEventListener("pointermove", this.#onBackdropPointerMove);
+      this.element.addEventListener("pointerup", this.#onBackdropPointerUp);
+      this.element.addEventListener("pointercancel", this.#onBackdropPointerUp);
+      this.element.dataset.escBackdropBound = "true";
+    }
     if (this.element.dataset.escDiamondsBound !== "true") {
       this.element.addEventListener("pointermove", this.#onPointerMove);
       this.element.addEventListener("focusin", this.#onDiamondFocus);
@@ -723,6 +796,7 @@ class SelectionApp extends BaseApp {
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
       detailBackdrop: detail ? cssUrl(detail.img) : "",
+      detailBackdropY: (champion && this.#backdropOffsets.get(champion.id)) ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -746,6 +820,7 @@ class SelectionApp extends BaseApp {
         subtitle: t("EPIC_SELECT.selection.custom.subtitle")
       },
       labels: {
+        identityTitle: t("EPIC_SELECT.tabs.identity"),
         description: t("EPIC_SELECT.identity.description"),
         profile: t("EPIC_SELECT.identity.profile"),
         noDescription: t("EPIC_SELECT.identity.noDescription"),
@@ -767,7 +842,8 @@ class SelectionApp extends BaseApp {
         equipped: t("EPIC_SELECT.inventory.equipped"),
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
-        none: t("EPIC_SELECT.common.none")
+        none: t("EPIC_SELECT.common.none"),
+        backdropHint: t("EPIC_SELECT.selection.backdropHint")
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),

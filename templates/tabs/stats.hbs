@@ -1,10 +1,5 @@
 <div class="esc-stats">
-  {{#if detailBackdrop}}
-    <div class="esc-stats__banner">
-      <div class="esc-stats__backdrop" style="background-image: {{{detailBackdrop}}};" aria-hidden="true"></div>
-      <h2>{{labels.statsTitle}}</h2>
-    </div>
-  {{/if}}
+  {{> "modules/epic-select-champion/templates/parts/backdrop.hbs" backdropTitle=labels.statsTitle}}
 
   <section class="esc-block">
     <h3><i class="fa-solid fa-dumbbell"></i> {{labels.abilities}}</h3>

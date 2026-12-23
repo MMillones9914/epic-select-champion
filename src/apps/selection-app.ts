@@ -8,10 +8,10 @@ import {
   type ActorDetailView,
   type DetailIconKind,
 } from "../data/actor-sheet.js";
-import { cssUrl } from "../data/config.js";
+import { cssUrl, DEFAULT_ARTWORK_Y } from "../data/config.js";
 import { FILTERS, type RoleFilter } from "../data/roles.js";
 import { buildChampions } from "../data/roster.js";
-import { getConfig } from "../settings.js";
+import { getConfig, setConfig } from "../settings.js";
 import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
@@ -30,6 +30,16 @@ const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
 const REF_PATTERN = /^[A-Za-z0-9_.-]{1,200}$/;
 const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3000;
+
+/** Active vertical-only drag of a champion's backdrop. */
+interface BackdropDrag {
+  pointerId: number;
+  championId: string;
+  startY: number;
+  startPosition: number;
+  position: number;
+  element: HTMLElement;
+}
 
 function record(value: unknown): Record<string, any> {
   return value && typeof value === "object" ? (value as Record<string, any>) : {};
@@ -54,6 +64,9 @@ export class SelectionApp extends BaseApp {
   #tab: DetailTab = "identity";
   #dialogOpen = false;
   #diamondTimer: ReturnType<typeof setTimeout> | null = null;
+  #backdropDrag: BackdropDrag | null = null;
+  /** Immediately applied framing while the world setting write is in flight. */
+  #backdropOffsets = new Map<string, number>();
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
@@ -67,6 +80,56 @@ export class SelectionApp extends BaseApp {
     if (event.target instanceof HTMLElement && event.target.closest(".esc-diamonds")) {
       this.#revealDiamonds();
     }
+  };
+
+  /** Starts a vertical-only drag when the pointer goes down on the backdrop. */
+  readonly #onBackdropPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0 || !this.#selectedId) return;
+    const image = event.target instanceof Element
+      ? event.target.closest<HTMLElement>(".esc-backdrop__image")
+      : null;
+    if (!image) return;
+    const current = Number.parseFloat(image.style.backgroundPositionY);
+    const startPosition = Number.isFinite(current) ? current : DEFAULT_ARTWORK_Y;
+    event.preventDefault();
+    image.setPointerCapture(event.pointerId);
+    image.classList.add("is-dragging");
+    this.#backdropDrag = {
+      pointerId: event.pointerId,
+      championId: this.#selectedId,
+      startY: event.clientY,
+      startPosition,
+      position: startPosition,
+      element: image,
+    };
+  };
+
+  /** Moves only the vertical framing of the dragged backdrop. */
+  readonly #onBackdropPointerMove = (event: PointerEvent): void => {
+    const drag = this.#backdropDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const height = drag.element.parentElement?.clientHeight || drag.element.clientHeight || 1;
+    const next = drag.startPosition + ((event.clientY - drag.startY) / height) * 100;
+    drag.position = Math.min(100, Math.max(0, Math.round(next)));
+    drag.element.style.backgroundPositionY = `${drag.position}%`;
+  };
+
+  /** Persists the new vertical framing for this champion only. */
+  readonly #onBackdropPointerUp = (event: PointerEvent): void => {
+    const drag = this.#backdropDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    this.#backdropDrag = null;
+    drag.element.classList.remove("is-dragging");
+    if (drag.element.hasPointerCapture(event.pointerId)) {
+      drag.element.releasePointerCapture(event.pointerId);
+    }
+    if (drag.position === drag.startPosition) return;
+    this.#backdropOffsets.set(drag.championId, drag.position);
+    const config = getConfig();
+    const champions = config.champions.map((entry) =>
+      entry.actorId === drag.championId ? { ...entry, artworkY: drag.position } : entry,
+    );
+    void setConfig({ ...config, champions });
   };
 
   protected _canRender(): false | void {
@@ -88,7 +151,12 @@ export class SelectionApp extends BaseApp {
     document.removeEventListener("keydown", this.#onKeyDown);
     this.element?.removeEventListener("pointermove", this.#onPointerMove);
     this.element?.removeEventListener("focusin", this.#onDiamondFocus);
+    this.element?.removeEventListener("pointerdown", this.#onBackdropPointerDown);
+    this.element?.removeEventListener("pointermove", this.#onBackdropPointerMove);
+    this.element?.removeEventListener("pointerup", this.#onBackdropPointerUp);
+    this.element?.removeEventListener("pointercancel", this.#onBackdropPointerUp);
     delete this.element?.dataset.escDiamondsBound;
+    delete this.element?.dataset.escBackdropBound;
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
@@ -111,6 +179,13 @@ export class SelectionApp extends BaseApp {
 
   protected async _onRender(context: unknown, options: unknown): Promise<void> {
     await super._onRender(context, options);
+    if (this.element.dataset.escBackdropBound !== "true") {
+      this.element.addEventListener("pointerdown", this.#onBackdropPointerDown);
+      this.element.addEventListener("pointermove", this.#onBackdropPointerMove);
+      this.element.addEventListener("pointerup", this.#onBackdropPointerUp);
+      this.element.addEventListener("pointercancel", this.#onBackdropPointerUp);
+      this.element.dataset.escBackdropBound = "true";
+    }
     if (this.element.dataset.escDiamondsBound !== "true") {
       this.element.addEventListener("pointermove", this.#onPointerMove);
       this.element.addEventListener("focusin", this.#onDiamondFocus);
@@ -139,6 +214,7 @@ export class SelectionApp extends BaseApp {
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
       detailBackdrop: detail ? cssUrl(detail.img) : "",
+      detailBackdropY: (champion && this.#backdropOffsets.get(champion.id)) ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -162,6 +238,7 @@ export class SelectionApp extends BaseApp {
         subtitle: t("EPIC_SELECT.selection.custom.subtitle"),
       },
       labels: {
+        identityTitle: t("EPIC_SELECT.tabs.identity"),
         description: t("EPIC_SELECT.identity.description"),
         profile: t("EPIC_SELECT.identity.profile"),
         noDescription: t("EPIC_SELECT.identity.noDescription"),
@@ -184,6 +261,7 @@ export class SelectionApp extends BaseApp {
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
         none: t("EPIC_SELECT.common.none"),
+        backdropHint: t("EPIC_SELECT.selection.backdropHint"),
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),

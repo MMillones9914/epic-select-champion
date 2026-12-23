@@ -170,12 +170,18 @@ export class SelectionConfigApp extends BaseApp {
     const data = new FormData(form);
     const value = (key: string): unknown => data.get(key) ?? "";
 
-    const champions = this.draft.champions.map((_, index) => ({
-      actorId: String(value(`champions.${index}.actorId`)).trim(),
-      role: value(`champions.${index}.role`),
-      artwork: value(`champions.${index}.artwork`),
-      enabled: data.has(`champions.${index}.enabled`),
-    }));
+    // Keep the per-champion vertical framing adjusted by dragging in the picker.
+    const framing = new Map(this.draft.champions.map((entry) => [entry.actorId, entry.artworkY]));
+    const champions = this.draft.champions.map((_, index) => {
+      const actorId = String(value(`champions.${index}.actorId`)).trim();
+      return {
+        actorId,
+        role: value(`champions.${index}.role`),
+        artwork: value(`champions.${index}.artwork`),
+        artworkY: framing.get(actorId),
+        enabled: data.has(`champions.${index}.enabled`),
+      };
+    });
 
     return normalizeConfig({ background: value("background"), champions });
   }

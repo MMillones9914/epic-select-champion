@@ -1,0 +1,11 @@
+{{#if detailBackdrop}}
+  <div class="esc-backdrop">
+    <div
+      class="esc-backdrop__image"
+      style="background-image: {{{detailBackdrop}}}; background-position: center {{detailBackdropY}}%;"
+      title="{{labels.backdropHint}}"
+      aria-label="{{labels.backdropHint}}"
+    ></div>
+    <h2>{{backdropTitle}}</h2>
+  </div>
+{{/if}}

@@ -3,11 +3,16 @@
 export const ROLE_IDS = ["tank", "melee", "ranged", "healer", "unassigned"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
+/** Default vertical framing of a champion's backdrop (percentage). */
+export const DEFAULT_ARTWORK_Y = 25;
+
 export interface ChampionEntry {
   actorId: string;
   role: RoleId;
   /** Optional artwork override. Empty means "use actor.img". */
   artwork: string;
+  /** Per-champion vertical framing of the backdrop, 0–100%. */
+  artworkY: number;
   enabled: boolean;
 }
 
@@ -61,10 +66,12 @@ export function normalizeConfig(raw: unknown): SelectionConfig {
       if (!actorId || seen.has(actorId)) continue;
       seen.add(actorId);
 
+      const y = Number(entry.artworkY);
       champions.push({
         actorId,
         role: isRoleId(entry.role) ? entry.role : "unassigned",
         artwork: cleanPath(entry.artwork),
+        artworkY: Number.isFinite(y) ? Math.min(100, Math.max(0, Math.round(y))) : DEFAULT_ARTWORK_Y,
         enabled: entry.enabled !== false,
       });
     }
@@ -78,7 +85,10 @@ export function addChampion(config: SelectionConfig, actorId: string): Selection
   if (!id || config.champions.some((entry) => entry.actorId === id)) return config;
   return normalizeConfig({
     ...config,
-    champions: [...config.champions, { actorId: id, role: "unassigned", artwork: "", enabled: true }],
+    champions: [
+      ...config.champions,
+      { actorId: id, role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true },
+    ],
   });
 }
 

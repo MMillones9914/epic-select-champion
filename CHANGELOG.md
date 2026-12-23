@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-12-23
+
+### Changed
+
+- Identity and Statistics now share one backdrop header partial (`templates/parts/backdrop.hbs`) and stylesheet (`.esc-backdrop`): opaque, face-framed champion artwork with the localized display-font title, scrolling with the dossier. Identity was reorganized into a name/role/summary header followed by Profile and Description/History.
+- Added vertical-only drag framing on the backdrop: hovering the image and dragging up/down adjusts its `background-position-y` (0–100%) independently for each champion and saves the offset in the world config.
+
+[0.3.5]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.5
+
 ## [0.3.4] - 2026-12-23
 
 ### Changed

@@ -1,13 +1,9 @@
 <div class="esc-identity">
-  <div class="esc-identity__portrait">
-    <figure class="esc-identity__art">
-      <img class="esc-selection__artwork" src="{{detail.img}}" alt="{{detail.name}}" />
-      <figcaption>
-        <h2>{{detail.name}}</h2>
-        <p><i class="{{detail.roleIcon}}"></i> {{detail.roleLabel}}</p>
-      </figcaption>
-    </figure>
+  {{> "modules/epic-select-champion/templates/parts/backdrop.hbs" backdropTitle=labels.identityTitle}}
 
+  <div class="esc-identity__header">
+    <h3>{{detail.name}}</h3>
+    <p class="esc-identity__role"><i class="{{detail.roleIcon}}"></i> {{detail.roleLabel}}</p>
     {{#if detail.sheet.summary.length}}
       <p class="esc-identity__summary">
         {{#each detail.sheet.summary}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}

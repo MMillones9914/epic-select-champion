@@ -10,6 +10,7 @@ export const TEMPLATES = {
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
   magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
   inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`,
+  backdrop: `modules/${MODULE_ID}/templates/parts/backdrop.hbs`,
 } as const;
 
 export const ASSETS = {

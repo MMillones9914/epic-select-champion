@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addChampion, cleanPath, cssUrl, normalizeConfig, removeChampion } from "../src/data/config.js";
+import { addChampion, cleanPath, cssUrl, DEFAULT_ARTWORK_Y, normalizeConfig, removeChampion } from "../src/data/config.js";
 
 describe("normalizeConfig", () => {
   it("drops duplicates, invalid roles and unsafe paths", () => {
@@ -16,9 +16,21 @@ describe("normalizeConfig", () => {
 
     expect(result.background).toBe("");
     expect(result.champions).toEqual([
-      { actorId: "a", role: "tank", artwork: "icons/a.webp", enabled: false },
-      { actorId: "b", role: "unassigned", artwork: "", enabled: true },
+      { actorId: "a", role: "tank", artwork: "icons/a.webp", artworkY: DEFAULT_ARTWORK_Y, enabled: false },
+      { actorId: "b", role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true },
     ]);
+  });
+
+  it("preserves and clamps the per-champion vertical backdrop framing", () => {
+    const result = normalizeConfig({
+      champions: [
+        { actorId: "a", artworkY: 62.4 },
+        { actorId: "b", artworkY: -15 },
+        { actorId: "c", artworkY: 250 },
+        { actorId: "d", artworkY: "bad" },
+      ],
+    });
+    expect(result.champions.map((entry) => entry.artworkY)).toEqual([62, 0, 100, DEFAULT_ARTWORK_Y]);
   });
 });
 
