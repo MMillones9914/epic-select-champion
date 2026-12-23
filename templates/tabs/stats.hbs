@@ -1,4 +1,10 @@
 <div class="esc-stats">
+  {{#if detailBackdrop}}
+    <div class="esc-stats__banner" style="--esc-banner-image: {{{detailBackdrop}}};">
+      <h2>{{labels.statsTitle}}</h2>
+    </div>
+  {{/if}}
+
   <section class="esc-block">
     <h3><i class="fa-solid fa-dumbbell"></i> {{labels.abilities}}</h3>
     <div class="esc-abilities">
@@ -22,12 +28,10 @@
     <ul class="esc-proficiencies esc-proficiencies--saves">
       {{#each detail.sheet.saves}}
         <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
-          <span class="esc-proficiency__name">
-            {{#if iconClass}}<i class="esc-proficiency__icon {{iconClass}}" aria-hidden="true"></i>{{/if}}
-            {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
-            <strong class="esc-proficiency__label">{{label}}</strong>
-          </span>
-          <strong class="esc-proficiency__value">{{value}}</strong>
+          {{#if iconClass}}<i class="esc-proficiencies__icon {{iconClass}}" aria-hidden="true"></i>{{/if}}
+          {{#if icon}}<img class="esc-proficiencies__icon" src="{{icon}}" alt="" />{{/if}}
+          <span class="esc-proficiencies__label">{{label}}</span>
+          <span class="esc-proficiencies__value">{{value}}</span>
         </li>
       {{/each}}
     </ul>
@@ -39,11 +43,9 @@
       <ul class="esc-proficiencies esc-proficiencies--table">
         {{#each detail.sheet.skills}}
           <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
-            <span class="esc-proficiency__name">
-              {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
-              <strong class="esc-proficiency__label">{{label}}</strong>
-            </span>
-            <strong class="esc-proficiency__value">{{value}}</strong>
+            {{#if icon}}<img class="esc-proficiencies__icon" src="{{icon}}" alt="" />{{/if}}
+            <span class="esc-proficiencies__label">{{label}}</span>
+            <span class="esc-proficiencies__value">{{value}}</span>
           </li>
         {{/each}}
       </ul>
@@ -56,11 +58,9 @@
       <ul class="esc-proficiencies esc-proficiencies--table">
         {{#each detail.sheet.tools}}
           <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
-            <span class="esc-proficiency__name">
-              {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
-              <strong class="esc-proficiency__label">{{label}}</strong>
-            </span>
-            <strong class="esc-proficiency__value">{{value}}</strong>
+            {{#if icon}}<img class="esc-proficiencies__icon" src="{{icon}}" alt="" />{{/if}}
+            <span class="esc-proficiencies__label">{{label}}</span>
+            <span class="esc-proficiencies__value">{{value}}</span>
           </li>
         {{/each}}
       </ul>

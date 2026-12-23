@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-12-23
+
+### Changed
+
+- Statistics artwork and title now live inside the scrollable dossier as a compact top-anchored banner that scrolls with the content instead of staying fixed; the fade starts right away and finishes before the first statistics block.
+- Fixed the proficiency icon/label/value class mismatch (Foundry's global `img` border also no longer inflates the small icons), leaving a clean single-line `icon - name - modifier` row with identical borders and regular weight.
+
+[0.3.3]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.3
+
 ## [0.3.2] - 2026-12-23
 
 ### Changed

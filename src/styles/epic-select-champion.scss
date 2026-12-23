@@ -216,55 +216,7 @@ body.epic-select-active {
     padding-right: clamp(56px, 6vw, 96px);
   }
 
-  // Champion artwork covers the whole right-hand box, anchored to its top and
-  // softly fading downward so the statistics show clearly over it.
-  &__portrait-bg {
-    position: absolute;
-    inset: 0 clamp(56px, 6vw, 96px) 0 0;
-    border-radius: $esc-radius;
-    background-position: center top;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: 0.22;
-    filter: blur(3px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 85%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 85%);
-    pointer-events: none;
-    z-index: 0;
-
-    // In Statistics the artwork starts crisp and full, begins fading near the
-    // first quarter and is completely gone by the halfway point of the panel.
-    &.is-stats {
-      opacity: 1;
-      filter: none;
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.55) 36%, transparent 50%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 22%, rgba(0, 0, 0, 0.55) 36%, transparent 50%);
-    }
-  }
-
-  // Top half of the Statistics tab: the title sits over the fading artwork,
-  // while the stats themselves start below it.
-  &__hero {
-    position: relative;
-    z-index: 1;
-    flex: 0 0 48%;
-    display: flex;
-    align-items: flex-start;
-    padding: clamp(14px, 1.6vw, 22px);
-
-    h2 {
-      margin: 0;
-      color: $esc-gold-soft;
-      font-size: clamp(1.5rem, 2.4vw, 2.4rem);
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
-    }
-  }
-
   &__panel {
-    position: relative;
-    z-index: 1;
     flex: 1;
     min-height: 0;
     padding: clamp(14px, 1.6vw, 22px);
@@ -276,10 +228,6 @@ body.epic-select-active {
     container-type: inline-size;
     scrollbar-color: $esc-gold rgba(255, 255, 255, 0.06);
     scrollbar-width: thin;
-
-    &--stats {
-      background: $esc-panel;
-    }
   }
 
   &__placeholder {
@@ -619,6 +567,41 @@ body.epic-select-active {
 .esc-stats {
   display: grid;
   gap: 12px;
+
+  // The champion artwork is anchored to the top of the scrollable dossier and
+  // scrolls together with the stats; it starts fading right away and is gone
+  // before the first block of statistics.
+  &__banner {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    min-height: clamp(100px, 15vh, 165px);
+    margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 2px;
+    padding: clamp(14px, 1.6vw, 22px);
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--esc-banner-image);
+      background-position: center top;
+      background-size: cover;
+      background-repeat: no-repeat;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 82%);
+      mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 28%, transparent 82%);
+      z-index: -1;
+    }
+
+    h2 {
+      margin: 0;
+      color: $esc-gold-soft;
+      font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
+    }
+  }
 }
 
 .esc-abilities {
@@ -725,31 +708,26 @@ body.epic-select-active {
     &.is-proficient {
       background: rgba(232, 196, 122, 0.12);
 
-      .esc-proficiency__label,
-      .esc-proficiency__value {
+      .esc-proficiencies__label,
+      .esc-proficiencies__value {
         color: $esc-gold-soft;
       }
     }
   }
 
-  &__name {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    overflow: hidden;
-  }
-
+  // Override Foundry's global `body.game .app img` border and sizing.
   &__icon {
-    display: inline-block;
-    flex: 0 0 11px;
-    width: 11px;
-    height: 11px;
-    max-width: 11px;
-    max-height: 11px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    display: inline-block !important;
+    flex: 0 0 12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    max-width: 12px !important;
+    max-height: 12px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: $esc-gold;
     font-size: 11px;
     line-height: 1;
@@ -758,6 +736,7 @@ body.epic-select-active {
   }
 
   &__label {
+    min-width: 0;
     color: $esc-text;
     font-size: 0.8rem;
     font-weight: 400;
@@ -769,7 +748,6 @@ body.epic-select-active {
 
   &__value {
     flex: 0 0 auto;
-    margin-left: 2px;
     color: $esc-gold-soft;
     font-size: 0.85rem;
     font-weight: 400;

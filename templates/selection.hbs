@@ -58,15 +58,7 @@
     </section>
 
     <aside class="esc-selection__detail">
-      {{#if detailBackdrop}}
-        <div class="esc-selection__portrait-bg{{#if (eq tab "stats")}} is-stats{{/if}}" style="background-image: {{{detailBackdrop}}};"></div>
-      {{/if}}
-      {{#if (eq tab "stats")}}
-        <div class="esc-selection__hero">
-          <h2>{{labels.statsTitle}}</h2>
-        </div>
-      {{/if}}
-      <div class="esc-selection__panel{{#if (eq tab "stats")}} esc-selection__panel--stats{{/if}}">
+      <div class="esc-selection__panel">
         {{#if detail}}
           {{#if (eq tab "identity")}}{{> "modules/epic-select-champion/templates/tabs/identity.hbs" }}{{/if}}
           {{#if (eq tab "stats")}}{{> "modules/epic-select-champion/templates/tabs/stats.hbs" }}{{/if}}
