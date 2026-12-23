@@ -77,21 +77,7 @@ body.epic-select-active {
     z-index: -1;
   }
 
-  // Selected champion's artwork as a full-window, top-anchored backdrop that
-  // fades and softens downward so the dossier stays readable over it.
-  &__backdrop {
-    position: absolute;
-    inset: 0;
-    background-position: center top;
-    background-size: cover;
-    background-repeat: no-repeat;
-    opacity: 0.3;
-    filter: blur(2px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 82%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 82%);
-    pointer-events: none;
-    z-index: -1;
-  }
+
 
   &__close {
     position: absolute;
@@ -222,6 +208,7 @@ body.epic-select-active {
 
   // Right column: dossier panel, with room for the fixed diamond rail on the edge.
   &__detail {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -229,7 +216,33 @@ body.epic-select-active {
     padding-right: clamp(56px, 6vw, 96px);
   }
 
+  // Champion artwork covers the whole right-hand box, anchored to its top and
+  // softly fading downward so the statistics show clearly over it.
+  &__portrait-bg {
+    position: absolute;
+    inset: 0 clamp(56px, 6vw, 96px) 0 0;
+    border-radius: $esc-radius;
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+    opacity: 0.22;
+    filter: blur(3px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 85%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 85%);
+    pointer-events: none;
+    z-index: 0;
+
+    &.is-stats {
+      opacity: 0.5;
+      filter: blur(1.5px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 50%, transparent 92%);
+      mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.6) 50%, transparent 92%);
+    }
+  }
+
   &__panel {
+    position: relative;
+    z-index: 1;
     flex: 1;
     min-height: 0;
     padding: clamp(14px, 1.6vw, 22px);
@@ -241,6 +254,10 @@ body.epic-select-active {
     container-type: inline-size;
     scrollbar-color: $esc-gold rgba(255, 255, 255, 0.06);
     scrollbar-width: thin;
+
+    &--stats {
+      background: linear-gradient(180deg, rgba(8, 8, 14, 0.28) 0%, rgba(8, 8, 14, 0.68) 50%, rgba(8, 8, 14, 0.92) 100%);
+    }
   }
 
   &__placeholder {
@@ -580,13 +597,6 @@ body.epic-select-active {
 .esc-stats {
   display: grid;
   gap: 12px;
-
-  &__proficiencies {
-    display: grid;
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-    gap: 12px;
-    align-items: start;
-  }
 }
 
 .esc-abilities {
@@ -621,27 +631,10 @@ body.epic-select-active {
     }
   }
 
-  &.is-clickable {
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: linear-gradient(180deg, rgba(232, 196, 122, 0.26), rgba(12, 12, 20, 0.6));
-    }
-  }
-
   &__icon {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-  }
-
-  &__key {
-    color: $esc-muted;
-    font-size: 0.7rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    color: $esc-gold-soft;
+    font-size: clamp(1.2rem, 1.7vw, 1.7rem);
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
   }
 
   &__score {
@@ -675,16 +668,21 @@ body.epic-select-active {
   }
 }
 
+// Full-width tables of saves, skills and tools. Icons stay small and muted so
+// the letters and numerical bonuses read first.
 .esc-proficiencies {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-  gap: 4px 8px;
+  gap: 6px 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 
-  &--wide {
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  &--saves {
+    grid-template-columns: repeat(auto-fit, minmax(min(115px, 28%), 1fr));
+  }
+
+  &--table {
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 45%), 1fr));
   }
 
   li {
@@ -692,30 +690,16 @@ body.epic-select-active {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 4px 7px;
+    padding: 6px 9px;
     border-radius: 6px;
-    color: $esc-muted;
-    font-size: 0.8rem;
-
-    strong {
-      color: $esc-text;
-    }
+    background: rgba(8, 8, 14, 0.45);
 
     &.is-proficient {
-      background: rgba(232, 196, 122, 0.1);
-      color: $esc-gold-soft;
+      background: rgba(232, 196, 122, 0.12);
 
-      strong {
-        color: $esc-gold;
-      }
-    }
-
-    &.is-clickable {
-      cursor: pointer;
-
-      &:hover,
-      &:focus-visible {
-        background: rgba(232, 196, 122, 0.18);
+      .esc-proficiency__label,
+      .esc-proficiency__value {
+        color: $esc-gold-soft;
       }
     }
   }
@@ -725,13 +709,36 @@ body.epic-select-active {
     align-items: center;
     gap: 6px;
     min-width: 0;
+    overflow: hidden;
   }
 
   &__icon {
-    width: 16px;
-    height: 16px;
-    object-fit: contain;
     flex: 0 0 auto;
+    width: 13px;
+    height: 13px;
+    color: $esc-gold;
+    font-size: 12px;
+    object-fit: contain;
+    opacity: 0.55;
+  }
+
+  &__label {
+    color: $esc-text;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  &__value {
+    flex: 0 0 auto;
+    color: $esc-gold-soft;
+    font-size: 0.95rem;
+    font-weight: 700;
   }
 }
 
@@ -811,10 +818,6 @@ body.epic-select-active {
 }
 
 @container (max-width: 820px) {
-  .esc-stats__proficiencies {
-    grid-template-columns: 1fr;
-  }
-
   .esc-abilities {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

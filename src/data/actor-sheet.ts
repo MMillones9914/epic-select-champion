@@ -19,8 +19,10 @@ export interface AbilityView {
   save: string;
   proficient: boolean;
   isBest: boolean;
+  /** Font Awesome class for the ability (fist, foot, heart, brain, eye, theater masks). */
   icon: string;
-  ref: string;
+  /** Tooltip text explaining what the ability is. */
+  description: string;
 }
 
 export interface ProficiencyView {
@@ -28,8 +30,12 @@ export interface ProficiencyView {
   label: string;
   value: string;
   proficient: boolean;
+  /** Optional small manual image (skills/tools). */
   icon: string;
-  ref: string;
+  /** Optional small Font Awesome class (saves / image fallback). */
+  iconClass: string;
+  /** Tooltip text explaining what the save, skill or tool is. */
+  description: string;
 }
 
 export interface ItemView {
@@ -72,10 +78,21 @@ export interface DetailLabelOptions {
   abilityLabel: (key: string) => string;
   skillLabel: (key: string) => string;
   icon?: (kind: DetailIconKind, key: string) => string;
-  reference?: (kind: DetailIconKind, key: string) => string;
+  tooltip?: (kind: DetailIconKind, key: string, label: string, value: string) => string;
+  resolveRef?: (target: string, type: string) => string;
 }
 
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"] as const;
+
+// Fist, foot, heart, brain, eye and theater masks for the six core abilities.
+const ABILITY_ICONS: Readonly<Record<string, string>> = {
+  str: "fa-solid fa-hand-fist",
+  dex: "fa-solid fa-shoe-prints",
+  con: "fa-solid fa-heart",
+  int: "fa-solid fa-brain",
+  wis: "fa-solid fa-eye",
+  cha: "fa-solid fa-masks-theater",
+};
 
 // Remaining physical/profile traits shown in the Profile block on the right.
 // Species, class, subclass and background are rendered descriptively under the portrait.
@@ -183,9 +200,45 @@ export function extractDescription(system: unknown): string {
   return "";
 }
 
+/** Matches Foundry rich-text references: @UUID[path]{Label}, @Compendium[pack.id]{Label}, @Actor[id], ... */
+export const FOUNDRY_REF_PATTERN = /@([A-Za-z]+)\[([^\]]*)\](?:\{([^}]*)\})?/g;
+
+function stripMarkup(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .trim();
+}
+
+/** Turns Foundry @-codes into readable names instead of raw UUID syntax. */
+export function translateFoundryRefs(
+  text: string,
+  resolve?: (target: string, type: string) => string,
+): string {
+  return text.replace(FOUNDRY_REF_PATTERN, (_match, type: string, target: string, label?: string) => {
+    const explicit = label ? stripMarkup(label) : "";
+    if (explicit) return explicit;
+    const resolved = resolve?.(target.trim(), type)?.trim();
+    if (resolved) return stripMarkup(resolved);
+    // Compendium paths look like "dnd5e.spells.Item.abc123": drop pack and type.
+    const parts = target.trim().split(".");
+    const tail = parts[parts.length - 1] ?? "";
+    if (/^[a-z0-9]{16,}$/i.test(tail)) return prettyLabel(type);
+    return prettyLabel(tail || type);
+  });
+}
+
 /** Converts a Foundry rich-text field into safe, readable plain text. */
-export function toPlainText(html: string): string {
-  return html
+export function toPlainText(
+  html: string,
+  resolve?: (target: string, type: string) => string,
+): string {
+  return translateFoundryRefs(html, resolve)
     .replace(/<br\s*\/?\s*>/gi, "\n")
     .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
@@ -211,9 +264,13 @@ function itemList(actor: unknown): FoundryItem[] {
   return [];
 }
 
-function itemView(item: FoundryItem, subtitle = ""): ItemView {
+function itemView(
+  item: FoundryItem,
+  subtitle = "",
+  resolve?: (target: string, type: string) => string,
+): ItemView {
   const system = record(item.system);
-  const description = toPlainText(extractDescription(system));
+  const description = toPlainText(extractDescription(system), resolve);
   return {
     id: item.id ?? item.name ?? "",
     name: item.name ?? "",
@@ -249,17 +306,19 @@ function getAbilities(system: AnyRecord, options: DetailLabelOptions): AbilityVi
     const save = obj.save === undefined
       ? firstNumeric(saveObj.save, saveObj.total, saveObj.value, mod)
       : numeric(obj.save, mod);
+    const label = options.abilityLabel(key);
+    const value = `${signed(mod)}`;
     return {
       key,
-      label: options.abilityLabel(key),
+      label,
       score,
       modifier: signed(mod),
       save: signed(save),
       // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
       proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient),
       isBest: false,
-      icon: options.icon?.("ability", key) ?? "",
-      ref: options.reference?.("ability", key) ?? "",
+      icon: ABILITY_ICONS[key] ?? "",
+      description: options.tooltip?.("ability", key, label, value) ?? "",
     };
   });
   const max = Math.max(...views.map((view) => view.score));
@@ -280,13 +339,16 @@ function getSaves(system: AnyRecord, options: DetailLabelOptions): ProficiencyVi
     const obj = record(raw);
     const fallback = abilityModifier(abilities, key);
     const value = typeof raw === "number" ? fallback : firstNumeric(obj.save, obj.total, obj.value, fallback);
+    const label = abilityLabels[key] ?? options.abilityLabel(key);
+    const display = signed(value);
     return {
       key,
-      label: abilityLabels[key] ?? options.abilityLabel(key),
-      value: signed(value),
+      label,
+      value: display,
       proficient: isProficient(obj.proficient) || isProficient(record(abilities[key]).proficient),
-      icon: options.icon?.("save", key) ?? "",
-      ref: options.reference?.("ability", key) ?? "",
+      icon: "",
+      iconClass: ABILITY_ICONS[key] ?? "",
+      description: options.tooltip?.("save", key, label, display) ?? "",
     };
   });
 }
@@ -297,13 +359,16 @@ function getSkills(system: AnyRecord, options: DetailLabelOptions): ProficiencyV
     .map(([key, raw]) => {
       const obj = record(raw);
       const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
+      const label = options.skillLabel(key);
+      const display = signed(total);
       return {
         key,
-        label: options.skillLabel(key),
-        value: signed(total),
+        label,
+        value: display,
         proficient: isProficient(obj.proficient),
         icon: options.icon?.("skill", key) ?? "",
-        ref: options.reference?.("skill", key) ?? "",
+        iconClass: "",
+        description: options.tooltip?.("skill", key, label, display) ?? "",
       };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -314,13 +379,16 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
   const tools = record(system.tools);
   const views: ProficiencyView[] = Object.entries(tools).map(([key, raw]) => {
     const obj = record(raw);
+    const label = asText(obj.name) || options.skillLabel(key);
+    const display = signed(firstNumeric(obj.total, obj.value, obj.bonus));
     return {
       key,
-      label: asText(obj.name) || options.skillLabel(key),
-      value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
+      label,
+      value: display,
       proficient: isProficient(obj.proficient) || numeric(obj.value) > 0,
       icon: options.icon?.("tool", key) ?? "",
-      ref: options.reference?.("tool", key) ?? "",
+      iconClass: "",
+      description: options.tooltip?.("tool", key, label, display) ?? "",
     };
   });
 
@@ -328,13 +396,16 @@ function getTools(actor: unknown, options: DetailLabelOptions): ProficiencyView[
     if ((item.type ?? "").toLowerCase() !== "tool") continue;
     const obj = record(item.system);
     if (!isProficient(obj.proficient)) continue;
+    const label = item.name ?? "";
+    const display = signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2));
     views.push({
-      key: item.id ?? item.name ?? "",
-      label: item.name ?? "",
-      value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
+      key: item.id ?? label,
+      label,
+      value: display,
       proficient: true,
       icon: item.img ?? "",
-      ref: item.uuid ?? "",
+      iconClass: "",
+      description: options.tooltip?.("tool", item.id ?? label, label, display) ?? "",
     });
   }
 
@@ -380,21 +451,27 @@ function getTraits(system: AnyRecord, resolveLabel: (value: string) => string): 
   return traits;
 }
 
-function getFeatures(actor: unknown): ItemView[] {
+function getFeatures(
+  actor: unknown,
+  resolve?: (target: string, type: string) => string,
+): ItemView[] {
   return itemList(actor)
     .filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()))
-    .map((item) => itemView(item, prettyLabel(item.type ?? "feature")))
+    .map((item) => itemView(item, prettyLabel(item.type ?? "feature"), resolve))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function getSpells(actor: unknown): { cantrips: ItemView[]; spells: SpellLevelView[] } {
+function getSpells(
+  actor: unknown,
+  resolve?: (target: string, type: string) => string,
+): { cantrips: ItemView[]; spells: SpellLevelView[] } {
   const spells = itemList(actor).filter((item) => (item.type ?? "").toLowerCase() === "spell");
   const cantrips: ItemView[] = [];
   const grouped = new Map<number, ItemView[]>();
 
   for (const item of spells) {
     const level = numeric(record(item.system).level);
-    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`);
+    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`, resolve);
     if (level === 0) {
       cantrips.push(view);
       continue;
@@ -415,14 +492,17 @@ function getSpells(actor: unknown): { cantrips: ItemView[]; spells: SpellLevelVi
   return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
 }
 
-function getInventory(actor: unknown): InventoryView[] {
+function getInventory(
+  actor: unknown,
+  resolve?: (target: string, type: string) => string,
+): InventoryView[] {
   return itemList(actor)
     .filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()))
     .map((item) => {
       const system = record(item.system);
       const weightRaw = system.weight;
       return {
-        ...itemView(item, prettyLabel(item.type ?? "item")),
+        ...itemView(item, prettyLabel(item.type ?? "item"), resolve),
         quantity: Math.max(1, numeric(system.quantity, 1)),
         weight: firstNumeric(weightRaw, record(weightRaw).value, 0),
         equipped: Boolean(system.equipped),
@@ -438,19 +518,20 @@ export function buildActorDetail(
   resolveLabel: (value: string) => string = (value) => value,
 ): ActorDetailView {
   const system = record(record(actor).system);
-  const magic = getSpells(actor);
+  const resolve = options.resolveRef;
+  const magic = getSpells(actor, resolve);
 
   return {
-    description: toPlainText(extractDescription(system)),
+    description: toPlainText(extractDescription(system), resolve),
     summary: getSummary(actor, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),
     skills: getSkills(system, options),
     tools: getTools(actor, options),
-    features: getFeatures(actor),
+    features: getFeatures(actor, resolve),
     cantrips: magic.cantrips,
     spells: magic.spells,
-    inventory: getInventory(actor),
+    inventory: getInventory(actor, resolve),
   };
 }

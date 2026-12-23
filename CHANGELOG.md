@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-23
+
+### Changed
+
+- Statistics no longer shows a separate portrait column: the champion's artwork now fills the entire right-hand panel as a top-anchored background, softly blurred and fading downward under the stats.
+- Core abilities use Font Awesome icons: fist (STR), footprints (DEX), heart (CON), brain (INT), eye (WIS) and theater masks (CHA).
+- Saving throws span the full width; saving throws, skills and tools render as responsive 2+ column tables with small muted icons and prominent letters/values.
+- Removed click-to-open references from stats; each entry now shows an informational tooltip (including Foundry rules text when available).
+- Foundry `@`-codes in rich text (`@UUID[...]{...}`, `@Compendium[...]{...}`, etc.) are translated into readable names in descriptions and tooltips.
+
+[0.3.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.1
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

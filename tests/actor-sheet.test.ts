@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildActorDetail, extractDescription, prettyLabel, toPlainText } from "../src/data/actor-sheet.js";
+import {
+  buildActorDetail,
+  extractDescription,
+  prettyLabel,
+  toPlainText,
+  translateFoundryRefs,
+} from "../src/data/actor-sheet.js";
 
 const actor = {
   id: "aegis",
@@ -51,7 +57,7 @@ const options = {
   abilityLabel: (key: string) => key.toUpperCase(),
   skillLabel: (key: string) => prettyLabel(key),
   icon: (kind: string, key: string) => `icons/${kind}/${key}.svg`,
-  reference: (kind: string, key: string) => `Compendium.test.${kind}.${key}`,
+  tooltip: (kind: string, key: string, label: string, value: string) => `${kind}: ${label} (${value})`,
 };
 
 describe("description helpers", () => {
@@ -63,6 +69,14 @@ describe("description helpers", () => {
   it("finds alternative description fields", () => {
     expect(extractDescription({ details: { history: "<p>Ancient <i>hero</i>.</p>" } })).toBe("<p>Ancient <i>hero</i>.</p>");
     expect(extractDescription({})).toBe("");
+  });
+
+  it("translates Foundry @-codes into readable language", () => {
+    const raw = "<p>Finds <strong>@Compendium[dnd5e.equipment24.Item.abc123]{Thieves' Tools}</strong> and reads @UUID[Compendium.dnd5e.rules.JournalEntry.z.Fireball]{Fireball}.</p>";
+    expect(toPlainText(raw)).toBe("Finds Thieves' Tools and reads Fireball.");
+    expect(translateFoundryRefs("@Actor[abc123]{Aegis}")).toBe("Aegis");
+    expect(translateFoundryRefs("@Compendium[dnd5e.spells.Item.abc123]", () => "Fireball")).toBe("Fireball");
+    expect(translateFoundryRefs("@UUID[Compendium.packs.JournalEntryPage.fireball]")).toBe("Fireball");
   });
 });
 
@@ -84,37 +98,44 @@ describe("buildActorDetail", () => {
     expect(detail.traits[0].value).toBe("Female");
   });
 
-  it("projects core abilities, saves, skills and tools with icons and references", () => {
-    expect(detail.abilities).toHaveLength(6);
+  it("uses the requested Font Awesome icons and tooltips on core abilities", () => {
+    expect(detail.abilities.map((ability) => ability.icon)).toEqual([
+      "fa-solid fa-hand-fist",
+      "fa-solid fa-shoe-prints",
+      "fa-solid fa-heart",
+      "fa-solid fa-brain",
+      "fa-solid fa-eye",
+      "fa-solid fa-masks-theater",
+    ]);
     expect(detail.abilities[0]).toMatchObject({
       key: "str",
       score: 16,
       modifier: "+3",
       save: "+5",
       proficient: true,
-      icon: "icons/ability/str.svg",
-      ref: "Compendium.test.ability.str",
+      description: "ability: STR (+3)",
     });
-    expect(detail.abilities[5]).toMatchObject({ key: "cha", score: 8, modifier: "-1", save: "-1" });
+  });
+
+  it("projects saves, skills and tools with small icons and tooltips", () => {
     expect(detail.saves[0]).toMatchObject({
       key: "str",
       value: "+5",
       proficient: true,
-      icon: "icons/save/str.svg",
-      ref: "Compendium.test.ability.str",
+      iconClass: "fa-solid fa-hand-fist",
+      description: "save: STR (+5)",
     });
     expect(detail.saves[1]).toMatchObject({ key: "dex", value: "+1", proficient: false });
-    expect(detail.abilities[1].proficient).toBe(false);
     expect(detail.skills[0]).toMatchObject({
       key: "acrobatics",
       icon: "icons/skill/acrobatics.svg",
-      ref: "Compendium.test.skill.acrobatics",
+      description: "skill: Acrobatics (+1)",
     });
     expect(detail.skills.map((skill) => skill.label)).toEqual(["Acrobatics", "Athletics"]);
     expect(detail.tools[0]).toMatchObject({
       key: "thieves-tools",
       icon: "icons/tool/thieves-tools.svg",
-      ref: "Compendium.test.tool.thieves-tools",
+      description: "tool: Thieves Tools (+4)",
     });
     expect(detail.tools.map((tool) => tool.label)).toEqual(["Thieves Tools"]);
   });
@@ -153,5 +174,19 @@ describe("buildActorDetail", () => {
     expect(detail.spells[0].spells[0].name).toBe("Fireball");
     expect(detail.inventory.map((item) => item.name)).toEqual(["Longsword", "Rope"]);
     expect(detail.inventory[1].quantity).toBe(2);
+  });
+
+  it("translates @-codes inside item descriptions", () => {
+    const withRefs = buildActorDetail(
+      {
+        ...actor,
+        items: [
+          { id: "f1", name: "Second Wind", type: "feat", system: { description: { value: "<p>See @UUID[JournalEntry.rules]{the rules}.</p>" } } },
+        ],
+      },
+      options,
+      (value) => value,
+    );
+    expect(withRefs.features[0].description).toBe("See the rules.");
   });
 });

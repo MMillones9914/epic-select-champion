@@ -1,5 +1,4 @@
 <div class="esc-selection" style="background-image: {{{backgroundStyle}}};">
-  {{#if detail}}<div class="esc-selection__backdrop" style="background-image: {{{detailBackdrop}}};"></div>{{/if}}
   <button type="button" class="esc-selection__close" data-action="close" aria-label="{{closeLabel}}" title="{{closeLabel}}">
     <i class="fa-solid fa-xmark"></i>
   </button>
@@ -59,7 +58,10 @@
     </section>
 
     <aside class="esc-selection__detail">
-      <div class="esc-selection__panel">
+      {{#if detailBackdrop}}
+        <div class="esc-selection__portrait-bg{{#if (eq tab "stats")}} is-stats{{/if}}" style="background-image: {{{detailBackdrop}}};"></div>
+      {{/if}}
+      <div class="esc-selection__panel{{#if (eq tab "stats")}} esc-selection__panel--stats{{/if}}">
         {{#if detail}}
           {{#if (eq tab "identity")}}{{> "modules/epic-select-champion/templates/tabs/identity.hbs" }}{{/if}}
           {{#if (eq tab "stats")}}{{> "modules/epic-select-champion/templates/tabs/stats.hbs" }}{{/if}}

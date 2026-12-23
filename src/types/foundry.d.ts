@@ -98,7 +98,7 @@ declare const foundry: {
     };
   };
   utils: {
-    fromUuid(uuid: string): Promise<{ id?: string; name?: string; img?: string; sheet?: { render(force?: boolean): unknown } } | null>;
+    fromUuid(uuid: string): Promise<{ id?: string; name?: string; img?: string; text?: string; system?: Record<string, unknown> } | null>;
   };
 };
 
@@ -106,15 +106,13 @@ declare const CONFIG: {
   DND5E?: {
     skills?: Record<string, { label?: string; icon?: string; reference?: string }>;
     abilities?: Record<string, { label?: string; abbreviation?: string; icon?: string; reference?: string }>;
-    traits?: { saves?: { icon?: string } };
     tools?: Record<string, { id?: string }>;
   };
 };
 
 declare const Hooks: {
   once(name: string, handler: (...args: any[]) => unknown): void;
-  on(name: string, handler: (...args: any[]) => unknown): number;
-  off(name: string, id: number): void;
+  on(name: string, handler: (...args: any[]) => unknown): void;
   callAll(name: string, ...args: unknown[]): unknown;
 };
 

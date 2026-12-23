@@ -1,5 +1,13 @@
 import { ASSETS, MODULE_ID, TEMPLATES } from "../constants.js";
-import { buildActorDetail, prettyLabel, type ActorDetailView, type DetailIconKind } from "../data/actor-sheet.js";
+import {
+  buildActorDetail,
+  extractDescription,
+  FOUNDRY_REF_PATTERN,
+  prettyLabel,
+  toPlainText,
+  type ActorDetailView,
+  type DetailIconKind,
+} from "../data/actor-sheet.js";
 import { cssUrl } from "../data/config.js";
 import { FILTERS, type RoleFilter } from "../data/roles.js";
 import { buildChampions } from "../data/roster.js";
@@ -19,6 +27,7 @@ const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string
 
 const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"] as const;
 const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
+const REF_PATTERN = /^[A-Za-z0-9_.-]{1,200}$/;
 const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3000;
 
@@ -45,7 +54,6 @@ export class SelectionApp extends BaseApp {
   #tab: DetailTab = "identity";
   #dialogOpen = false;
   #diamondTimer: ReturnType<typeof setTimeout> | null = null;
-  #referenceHook: number | null = null;
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
@@ -84,10 +92,6 @@ export class SelectionApp extends BaseApp {
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
-    }
-    if (this.#referenceHook !== null) {
-      Hooks.off("close", this.#referenceHook);
-      this.#referenceHook = null;
     }
     this.#dialogOpen = false;
   }
@@ -134,7 +138,7 @@ export class SelectionApp extends BaseApp {
 
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
-      detailBackdrop: detail ? cssUrl(detail.img) : "none",
+      detailBackdrop: detail ? cssUrl(detail.img) : "",
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -179,7 +183,6 @@ export class SelectionApp extends BaseApp {
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
         none: t("EPIC_SELECT.common.none"),
-        openDescription: t("EPIC_SELECT.common.openDescription"),
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -236,76 +239,92 @@ export class SelectionApp extends BaseApp {
         }
         return;
       }
-      case "detail-reference": {
-        const uuid = target.dataset.uuid;
-        if (!uuid) return;
-        let sheet: { render(force?: boolean): unknown } | undefined;
-        try {
-          sheet = (await foundry.utils.fromUuid(uuid))?.sheet;
-        } catch {
-          return;
-        }
-        if (!sheet) return;
-        const root = this.element;
-        if (this.#referenceHook !== null) Hooks.off("close", this.#referenceHook);
-        root.style.setProperty("z-index", "1", "important");
-        this.#dialogOpen = true;
-        this.#referenceHook = Hooks.on("close", (closed: unknown) => {
-          if (closed !== sheet) return;
-          Hooks.off("close", this.#referenceHook!);
-          this.#referenceHook = null;
-          this.#dialogOpen = false;
-          root.style.removeProperty("z-index");
-        });
-        sheet.render(true);
-        return;
-      }
     }
   }
 
-  /** Resolves UUID-based profile fields (dnd5e v5) and projects the sheet. */
+  /** Resolves UUID-based fields and @-codes, then projects the sheet. */
   async #prepareDetail(actor: FoundryActor): Promise<ActorDetailView> {
     const system = record(actor.system);
     const details = { ...record(system.details) };
-
-    await Promise.all(
-      UUID_TRAIT_KEYS.map(async (key) => {
-        const value = details[key];
-        if (typeof value !== "string" || !UUID_PATTERN.test(value)) return;
-        try {
-          const document = await foundry.utils.fromUuid(value);
-          if (document?.name) details[key] = document.name;
-        } catch {
-          // Keep the original value when the referenced document is unavailable.
-        }
-      }),
-    );
-
     const dnd5e = CONFIG.DND5E;
-    const toolIcons: Record<string, string> = {};
-    await Promise.all(
-      Object.keys(record(system.tools)).map(async (key) => {
-        const uuid = dnd5e?.tools?.[key]?.id;
-        if (!uuid) return;
-        try {
-          const doc = await foundry.utils.fromUuid(uuid);
-          if (doc?.img) toolIcons[key] = doc.img;
-        } catch {
-          // Leave the tool without an icon when the compendium entry is unavailable.
-        }
-      }),
-    );
-
-    const icon = (kind: DetailIconKind, key: string): string => {
-      if (kind === "ability") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
-      if (kind === "save") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
-      if (kind === "skill") return dnd5e?.skills?.[key]?.icon ?? "";
-      return toolIcons[key] ?? "";
-    };
     const reference = (kind: DetailIconKind, key: string): string => {
       if (kind === "ability" || kind === "save") return dnd5e?.abilities?.[key]?.reference ?? "";
       if (kind === "skill") return dnd5e?.skills?.[key]?.reference ?? "";
       return dnd5e?.tools?.[key]?.id ?? "";
+    };
+
+    const uuids = new Set<string>();
+    const addRef = (value: unknown): void => {
+      if (typeof value === "string" && REF_PATTERN.test(value.trim())) uuids.add(value.trim());
+    };
+    for (const key of UUID_TRAIT_KEYS) addRef(details[key]);
+    for (const key of Object.keys(dnd5e?.abilities ?? {})) addRef(reference("ability", key));
+    for (const key of Object.keys(dnd5e?.skills ?? {})) addRef(reference("skill", key));
+    for (const key of Object.keys(dnd5e?.tools ?? {})) addRef(reference("tool", key));
+    for (const text of [
+      extractDescription(system),
+      ...[...(actor.items ?? [])].map((item) => extractDescription(record(item.system))),
+    ]) {
+      for (const match of text.matchAll(FOUNDRY_REF_PATTERN)) {
+        const target = match[2].trim();
+        addRef(target);
+        if (match[1] === "Compendium" && !target.startsWith("Compendium.")) {
+          addRef(`Compendium.${target}`);
+        }
+      }
+    }
+
+    const docs = new Map<string, Record<string, any>>();
+    await Promise.all(
+      [...uuids].map(async (uuid) => {
+        try {
+          const doc = await foundry.utils.fromUuid(uuid);
+          if (doc) docs.set(uuid, record(doc));
+        } catch {
+          // Keep the original text when a referenced document is unavailable.
+        }
+      }),
+    );
+    const resolveRef = (target: string): string => {
+      const key = target.trim();
+      for (const candidate of [key, `Compendium.${key}`]) {
+        const name = docs.get(candidate)?.name;
+        if (typeof name === "string") return name;
+      }
+      return "";
+    };
+    for (const key of UUID_TRAIT_KEYS) {
+      const value = details[key];
+      if (typeof value === "string" && docs.has(value.trim()) && resolveRef(value)) {
+        details[key] = resolveRef(value);
+      }
+    }
+
+    const toolIcons: Record<string, string> = {};
+    for (const key of Object.keys(record(system.tools))) {
+      const img = docs.get(reference("tool", key))?.img;
+      if (typeof img === "string" && img) toolIcons[key] = img;
+    }
+    const icon = (kind: DetailIconKind, key: string): string =>
+      kind === "skill" ? dnd5e?.skills?.[key]?.icon ?? "" : toolIcons[key] ?? "";
+    const rulesText = (uuid: string): string => {
+      const doc = docs.get(uuid);
+      if (!doc) return "";
+      const raw = typeof doc.text === "string" && doc.text.trim()
+        ? doc.text
+        : extractDescription(record(doc.system));
+      const plain = toPlainText(raw, resolveRef).replace(/\s+/g, " ");
+      return plain.length > 220 ? `${plain.slice(0, 217)}…` : plain;
+    };
+    const hints: Record<DetailIconKind, string> = {
+      ability: t("EPIC_SELECT.stats.tooltip.ability"),
+      save: t("EPIC_SELECT.stats.tooltip.save"),
+      skill: t("EPIC_SELECT.stats.tooltip.skill"),
+      tool: t("EPIC_SELECT.stats.tooltip.tool"),
+    };
+    const tooltip = (kind: DetailIconKind, key: string, label: string, value: string): string => {
+      const rules = rulesText(reference(kind, key));
+      return `${hints[kind]}: ${label} (${value})${rules ? ` — ${rules}` : ""}`;
     };
 
     const adapted: FoundryActor = {
@@ -323,7 +342,8 @@ export class SelectionApp extends BaseApp {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
         skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
         icon,
-        reference,
+        tooltip,
+        resolveRef,
       },
       (value) => value,
     );

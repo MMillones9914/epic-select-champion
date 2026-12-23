@@ -2,7 +2,7 @@
 
 Módulo para **Foundry VTT v14** que muestra un selector de campeones a pantalla completa, con modo zen, filtros por rol, arte destacado y un dossier con la ficha del personaje.
 
-> Estado actual: **v0.3.0**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
+> Estado actual: **v0.3.1**. Configuración por arrastrar y soltar, filtros a la izquierda y cuatro pestañas de ficha (identidad, estadísticas, rasgos/conjuros e inventario). La tarjeta «Crear personaje» abre un diálogo placeholder; la creación real llegará en el hito siguiente.
 
 ---
 
@@ -36,8 +36,8 @@ Compatible con Foundry **14.x** (verificado en **14.371**). No requiere un siste
    - Pulsa **Save configuration**.
 3. Pulsa **Start selection**. La pantalla se cubre por completo:
    - **Izquierda:** barra vertical de filtros por rol junto a la lista de campeones y la tarjeta **Create your own**.
-   - La imagen del campeón seleccionado se usa además como fondo de toda la ventana, fijado arriba y difuminado hacia abajo para que el dossier se lea con claridad.
-   - **Derecha:** dossier con **Identity** (arte sin borde a ancho completo anclado arriba, con nombre y rol pegados a la imagen y debajo una línea descriptiva con especie, clase, subclase y trasfondo; al costado, **Perfil** primero y luego la **Historia/descripción**), **Statistics** (mismo retrato anclado arriba; atributos con icono y sin bordes resaltando los mejores, salvaciones, habilidades e instrumentos con iconos pequeños y clic para abrir su descripción en Foundry), **Features & spells** (rasgos, trucos y conjuros) e **Inventory**.
+   - La imagen del campeón seleccionado cubre el **cuadro derecho** como fondo fijado arriba y difuminado hacia abajo, para que las estadísticas y el dossier se lean con claridad.
+   - **Derecha:** dossier con **Identity** (arte sin borde a ancho completo anclado arriba, con nombre y rol pegados a la imagen y debajo una línea descriptiva con especie, clase, subclase y trasfondo; al costado, **Perfil** primero y luego la **Historia/descripción**), **Statistics** (imagen de fondo; atributos sin bordes con puño/pie/corazón/cerebro/ojo/máscaras resaltando los mejores; salvaciones a todo el ancho y habilidades e instrumentos en tablas de 2 o más columnas con iconos pequeños, letras destacadas y tooltips explicativos sin clics), **Features & spells** (rasgos, trucos y conjuros) e **Inventory**. Los códigos `@` de Foundry en descripciones se traducen a texto legible.
    - Los cuatro **rombos dorados** están fijos en el borde derecho de la ventana: aparecen al acercar el mouse a ese borde (o al enfocarlos con `Tab`) y se ocultan a los 3 segundos.
    - La **X** superior derecha (o `Esc`) cierra el overlay.
 

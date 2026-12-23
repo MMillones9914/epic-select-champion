@@ -1,94 +1,79 @@
-<div class="esc-identity">
-  <div class="esc-identity__portrait">
-    <figure class="esc-identity__art">
-      <img class="esc-selection__artwork" src="{{detail.img}}" alt="{{detail.name}}" />
-      <figcaption>
-        <h2>{{detail.name}}</h2>
-        <p><i class="{{detail.roleIcon}}"></i> {{detail.roleLabel}}</p>
-      </figcaption>
-    </figure>
-
-    {{#if detail.sheet.summary.length}}
-      <p class="esc-identity__summary">
-        {{#each detail.sheet.summary}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}
-      </p>
-    {{/if}}
-  </div>
-
-  <div class="esc-identity__info">
-    <div class="esc-stats">
-      <section class="esc-block">
-        <h3><i class="fa-solid fa-dumbbell"></i> {{labels.abilities}}</h3>
-        <div class="esc-abilities">
-          {{#each detail.sheet.abilities}}
-            <div
-              class="esc-ability{{#if isBest}} is-best{{/if}}{{#if proficient}} is-proficient{{/if}}{{#if ref}} is-clickable{{/if}}"
-              {{#if ref}}data-action="detail-reference" data-uuid="{{ref}}" title="{{../labels.openDescription}}"{{/if}}
-            >
-              {{#if icon}}
-                <img class="esc-ability__icon" src="{{icon}}" alt="{{label}}" />
-              {{else}}
-                <span class="esc-ability__key">{{key}}</span>
-              {{/if}}
-              <strong class="esc-ability__score">{{score}}</strong>
-              <span class="esc-ability__mod">{{modifier}}</span>
-              <span class="esc-ability__label">{{label}}</span>
-              <span class="esc-ability__save">{{../labels.save}} {{save}}</span>
-            </div>
-          {{/each}}
+<div class="esc-stats">
+  <section class="esc-block">
+    <h3><i class="fa-solid fa-dumbbell"></i> {{labels.abilities}}</h3>
+    <div class="esc-abilities">
+      {{#each detail.sheet.abilities}}
+        <div
+          class="esc-ability{{#if isBest}} is-best{{/if}}{{#if proficient}} is-proficient{{/if}}"
+          title="{{description}}"
+        >
+          <i class="esc-ability__icon {{icon}}" aria-hidden="true"></i>
+          <strong class="esc-ability__score">{{score}}</strong>
+          <span class="esc-ability__mod">{{modifier}}</span>
+          <span class="esc-ability__label">{{label}}</span>
+          <span class="esc-ability__save">{{../labels.save}} {{save}}</span>
         </div>
-      </section>
+      {{/each}}
+    </div>
+  </section>
 
-      <div class="esc-stats__proficiencies">
-        {{#if detail.sheet.saves.length}}
-          <section class="esc-block">
-            <h3><i class="fa-solid fa-shield-half"></i> {{labels.saves}}</h3>
-            <ul class="esc-proficiencies">
-              {{#each detail.sheet.saves}}
-                <li class="{{#if proficient}}is-proficient{{/if}}{{#if ref}} is-clickable{{/if}}"{{#if ref}} data-action="detail-reference" data-uuid="{{ref}}"{{/if}}>
-                  <span class="esc-proficiency__name">{{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}{{label}}</span><strong>{{value}}</strong>
-                </li>
-              {{/each}}
-            </ul>
-          </section>
-        {{/if}}
+  <section class="esc-block">
+    <h3><i class="fa-solid fa-shield-half"></i> {{labels.saves}}</h3>
+    <ul class="esc-proficiencies esc-proficiencies--saves">
+      {{#each detail.sheet.saves}}
+        <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
+          <span class="esc-proficiency__name">
+            {{#if iconClass}}<i class="esc-proficiency__icon {{iconClass}}" aria-hidden="true"></i>{{/if}}
+            {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
+            <strong class="esc-proficiency__label">{{label}}</strong>
+          </span>
+          <strong class="esc-proficiency__value">{{value}}</strong>
+        </li>
+      {{/each}}
+    </ul>
+  </section>
 
-        {{#if detail.sheet.skills.length}}
-          <section class="esc-block">
-            <h3><i class="fa-solid fa-person-running"></i> {{labels.skills}}</h3>
-            <ul class="esc-proficiencies">
-              {{#each detail.sheet.skills}}
-                <li class="{{#if proficient}}is-proficient{{/if}}{{#if ref}} is-clickable{{/if}}"{{#if ref}} data-action="detail-reference" data-uuid="{{ref}}"{{/if}}>
-                  <span class="esc-proficiency__name">{{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}{{label}}</span><strong>{{value}}</strong>
-                </li>
-              {{/each}}
-            </ul>
-          </section>
-        {{/if}}
-      </div>
+  {{#if detail.sheet.skills.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-person-running"></i> {{labels.skills}}</h3>
+      <ul class="esc-proficiencies esc-proficiencies--table">
+        {{#each detail.sheet.skills}}
+          <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
+            <span class="esc-proficiency__name">
+              {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
+              <strong class="esc-proficiency__label">{{label}}</strong>
+            </span>
+            <strong class="esc-proficiency__value">{{value}}</strong>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
 
-      {{#if detail.sheet.tools.length}}
-        <section class="esc-block">
-          <h3><i class="fa-solid fa-music"></i> {{labels.tools}}</h3>
-          <ul class="esc-proficiencies esc-proficiencies--wide">
-            {{#each detail.sheet.tools}}
-              <li class="{{#if proficient}}is-proficient{{/if}}{{#if ref}} is-clickable{{/if}}"{{#if ref}} data-action="detail-reference" data-uuid="{{ref}}"{{/if}}>
-                <span class="esc-proficiency__name">{{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}{{label}}</span><strong>{{value}}</strong>
-              </li>
-            {{/each}}
-          </ul>
-        </section>
-      {{/if}}
+  {{#if detail.sheet.tools.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-music"></i> {{labels.tools}}</h3>
+      <ul class="esc-proficiencies esc-proficiencies--table">
+        {{#each detail.sheet.tools}}
+          <li class="{{#if proficient}}is-proficient{{/if}}" title="{{description}}">
+            <span class="esc-proficiency__name">
+              {{#if icon}}<img class="esc-proficiency__icon" src="{{icon}}" alt="" />{{/if}}
+              <strong class="esc-proficiency__label">{{label}}</strong>
+            </span>
+            <strong class="esc-proficiency__value">{{value}}</strong>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
 
-      {{#unless detail.sheet.abilities.length}}
-        {{#unless detail.sheet.saves.length}}
-          {{#unless detail.sheet.skills.length}}
-            {{#unless detail.sheet.tools.length}}
-              <p class="esc-muted">{{labels.emptyStats}}</p>
-            {{/unless}}
-          {{/unless}}
+  {{#unless detail.sheet.abilities.length}}
+    {{#unless detail.sheet.saves.length}}
+      {{#unless detail.sheet.skills.length}}
+        {{#unless detail.sheet.tools.length}}
+          <p class="esc-muted">{{labels.emptyStats}}</p>
         {{/unless}}
       {{/unless}}
-    </div>
-  </div>
+    {{/unless}}
+  {{/unless}}
 </div>

@@ -292,6 +292,14 @@ async function openConfig() {
   await app.render({ force: true });
 }
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
+const ABILITY_ICONS = {
+  str: "fa-solid fa-hand-fist",
+  dex: "fa-solid fa-shoe-prints",
+  con: "fa-solid fa-heart",
+  int: "fa-solid fa-brain",
+  wis: "fa-solid fa-eye",
+  cha: "fa-solid fa-masks-theater"
+};
 const TRAIT_FIELDS = [
   ["gender", "EPIC_SELECT.traits.gender"],
   ["age", "EPIC_SELECT.traits.age"],
@@ -377,8 +385,24 @@ function extractDescription(system) {
   }
   return "";
 }
-function toPlainText(html) {
-  return html.replace(/<br\s*\/?\s*>/gi, "\n").replace(/<\/(p|div|li|h[1-6])>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+const FOUNDRY_REF_PATTERN = /@([A-Za-z]+)\[([^\]]*)\](?:\{([^}]*)\})?/g;
+function stripMarkup(value) {
+  return value.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").trim();
+}
+function translateFoundryRefs(text, resolve) {
+  return text.replace(FOUNDRY_REF_PATTERN, (_match, type, target, label) => {
+    const explicit = label ? stripMarkup(label) : "";
+    if (explicit) return explicit;
+    const resolved = resolve?.(target.trim(), type)?.trim();
+    if (resolved) return stripMarkup(resolved);
+    const parts = target.trim().split(".");
+    const tail = parts[parts.length - 1] ?? "";
+    if (/^[a-z0-9]{16,}$/i.test(tail)) return prettyLabel(type);
+    return prettyLabel(tail || type);
+  });
+}
+function toPlainText(html, resolve) {
+  return translateFoundryRefs(html, resolve).replace(/<br\s*\/?\s*>/gi, "\n").replace(/<\/(p|div|li|h[1-6])>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 function itemList(actor) {
   const raw = record$1(actor).items;
@@ -388,9 +412,9 @@ function itemList(actor) {
   }
   return [];
 }
-function itemView(item, subtitle = "") {
+function itemView(item, subtitle = "", resolve) {
   const system = record$1(item.system);
-  const description = toPlainText(extractDescription(system));
+  const description = toPlainText(extractDescription(system), resolve);
   return {
     id: item.id ?? item.name ?? "",
     name: item.name ?? "",
@@ -420,17 +444,19 @@ function getAbilities(system, options) {
     const obj = record$1(raw);
     const saveObj = record$1(saves[key]);
     const save = obj.save === void 0 ? firstNumeric(saveObj.save, saveObj.total, saveObj.value, mod) : numeric(obj.save, mod);
+    const label = options.abilityLabel(key);
+    const value = `${signed(mod)}`;
     return {
       key,
-      label: options.abilityLabel(key),
+      label,
       score,
       modifier: signed(mod),
       save: signed(save),
       // dnd5e stores saving-throw proficiency in system.saves, not system.abilities.
       proficient: isProficient(saveObj.proficient) || isProficient(obj.proficient),
       isBest: false,
-      icon: options.icon?.("ability", key) ?? "",
-      ref: options.reference?.("ability", key) ?? ""
+      icon: ABILITY_ICONS[key] ?? "",
+      description: options.tooltip?.("ability", key, label, value) ?? ""
     };
   });
   const max = Math.max(...views.map((view) => view.score));
@@ -449,13 +475,16 @@ function getSaves(system, options) {
     const obj = record$1(raw);
     const fallback = abilityModifier(abilities, key);
     const value = typeof raw === "number" ? fallback : firstNumeric(obj.save, obj.total, obj.value, fallback);
+    const label = abilityLabels[key] ?? options.abilityLabel(key);
+    const display = signed(value);
     return {
       key,
-      label: abilityLabels[key] ?? options.abilityLabel(key),
-      value: signed(value),
+      label,
+      value: display,
       proficient: isProficient(obj.proficient) || isProficient(record$1(abilities[key]).proficient),
-      icon: options.icon?.("save", key) ?? "",
-      ref: options.reference?.("ability", key) ?? ""
+      icon: "",
+      iconClass: ABILITY_ICONS[key] ?? "",
+      description: options.tooltip?.("save", key, label, display) ?? ""
     };
   });
 }
@@ -464,13 +493,16 @@ function getSkills(system, options) {
   return Object.entries(skills).map(([key, raw]) => {
     const obj = record$1(raw);
     const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
+    const label = options.skillLabel(key);
+    const display = signed(total);
     return {
       key,
-      label: options.skillLabel(key),
-      value: signed(total),
+      label,
+      value: display,
       proficient: isProficient(obj.proficient),
       icon: options.icon?.("skill", key) ?? "",
-      ref: options.reference?.("skill", key) ?? ""
+      iconClass: "",
+      description: options.tooltip?.("skill", key, label, display) ?? ""
     };
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -479,26 +511,32 @@ function getTools(actor, options) {
   const tools = record$1(system.tools);
   const views = Object.entries(tools).map(([key, raw]) => {
     const obj = record$1(raw);
+    const label = asText(obj.name) || options.skillLabel(key);
+    const display = signed(firstNumeric(obj.total, obj.value, obj.bonus));
     return {
       key,
-      label: asText(obj.name) || options.skillLabel(key),
-      value: signed(firstNumeric(obj.total, obj.value, obj.bonus)),
+      label,
+      value: display,
       proficient: isProficient(obj.proficient) || numeric(obj.value) > 0,
       icon: options.icon?.("tool", key) ?? "",
-      ref: options.reference?.("tool", key) ?? ""
+      iconClass: "",
+      description: options.tooltip?.("tool", key, label, display) ?? ""
     };
   });
   for (const item of itemList(actor)) {
     if ((item.type ?? "").toLowerCase() !== "tool") continue;
     const obj = record$1(item.system);
     if (!isProficient(obj.proficient)) continue;
+    const label = item.name ?? "";
+    const display = signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2));
     views.push({
-      key: item.id ?? item.name ?? "",
-      label: item.name ?? "",
-      value: signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2)),
+      key: item.id ?? label,
+      label,
+      value: display,
       proficient: true,
       icon: item.img ?? "",
-      ref: item.uuid ?? ""
+      iconClass: "",
+      description: options.tooltip?.("tool", item.id ?? label, label, display) ?? ""
     });
   }
   const seen = /* @__PURE__ */ new Set();
@@ -531,16 +569,16 @@ function getTraits(system, resolveLabel) {
   }
   return traits;
 }
-function getFeatures(actor) {
-  return itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase())).map((item) => itemView(item, prettyLabel(item.type ?? "feature"))).sort((a, b) => a.name.localeCompare(b.name));
+function getFeatures(actor, resolve) {
+  return itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase())).map((item) => itemView(item, prettyLabel(item.type ?? "feature"), resolve)).sort((a, b) => a.name.localeCompare(b.name));
 }
-function getSpells(actor) {
+function getSpells(actor, resolve) {
   const spells = itemList(actor).filter((item) => (item.type ?? "").toLowerCase() === "spell");
   const cantrips = [];
   const grouped = /* @__PURE__ */ new Map();
   for (const item of spells) {
     const level = numeric(record$1(item.system).level);
-    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`);
+    const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`, resolve);
     if (level === 0) {
       cantrips.push(view);
       continue;
@@ -556,12 +594,12 @@ function getSpells(actor) {
   }));
   return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
 }
-function getInventory(actor) {
+function getInventory(actor, resolve) {
   return itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase())).map((item) => {
     const system = record$1(item.system);
     const weightRaw = system.weight;
     return {
-      ...itemView(item, prettyLabel(item.type ?? "item")),
+      ...itemView(item, prettyLabel(item.type ?? "item"), resolve),
       quantity: Math.max(1, numeric(system.quantity, 1)),
       weight: firstNumeric(weightRaw, record$1(weightRaw).value, 0),
       equipped: Boolean(system.equipped)
@@ -570,19 +608,20 @@ function getInventory(actor) {
 }
 function buildActorDetail(actor, options, resolveLabel = (value) => value) {
   const system = record$1(record$1(actor).system);
-  const magic = getSpells(actor);
+  const resolve = options.resolveRef;
+  const magic = getSpells(actor, resolve);
   return {
-    description: toPlainText(extractDescription(system)),
+    description: toPlainText(extractDescription(system), resolve),
     summary: getSummary(actor, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),
     skills: getSkills(system, options),
     tools: getTools(actor, options),
-    features: getFeatures(actor),
+    features: getFeatures(actor, resolve),
     cantrips: magic.cantrips,
     spells: magic.spells,
-    inventory: getInventory(actor)
+    inventory: getInventory(actor, resolve)
   };
 }
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
@@ -593,7 +632,7 @@ const DETAIL_TABS = [
   { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" }
 ];
 const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"];
-const UUID_PATTERN = /^[A-Za-z][A-Za-z0-9]*\.[A-Za-z0-9_-]+$/;
+const REF_PATTERN = /^[A-Za-z0-9_.-]{1,200}$/;
 const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3e3;
 function record(value) {
@@ -615,7 +654,6 @@ class SelectionApp extends BaseApp {
   #tab = "identity";
   #dialogOpen = false;
   #diamondTimer = null;
-  #referenceHook = null;
   #onKeyDown = (event) => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
@@ -647,10 +685,6 @@ class SelectionApp extends BaseApp {
     if (this.#diamondTimer !== null) {
       clearTimeout(this.#diamondTimer);
       this.#diamondTimer = null;
-    }
-    if (this.#referenceHook !== null) {
-      Hooks.off("close", this.#referenceHook);
-      this.#referenceHook = null;
     }
     this.#dialogOpen = false;
   }
@@ -688,7 +722,7 @@ class SelectionApp extends BaseApp {
     const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
-      detailBackdrop: detail ? cssUrl(detail.img) : "none",
+      detailBackdrop: detail ? cssUrl(detail.img) : "",
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -732,8 +766,7 @@ class SelectionApp extends BaseApp {
         equipped: t("EPIC_SELECT.inventory.equipped"),
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
-        none: t("EPIC_SELECT.common.none"),
-        openDescription: t("EPIC_SELECT.common.openDescription")
+        none: t("EPIC_SELECT.common.none")
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -788,70 +821,84 @@ class SelectionApp extends BaseApp {
         }
         return;
       }
-      case "detail-reference": {
-        const uuid = target.dataset.uuid;
-        if (!uuid) return;
-        let sheet;
-        try {
-          sheet = (await foundry.utils.fromUuid(uuid))?.sheet;
-        } catch {
-          return;
-        }
-        if (!sheet) return;
-        const root = this.element;
-        if (this.#referenceHook !== null) Hooks.off("close", this.#referenceHook);
-        root.style.setProperty("z-index", "1", "important");
-        this.#dialogOpen = true;
-        this.#referenceHook = Hooks.on("close", (closed) => {
-          if (closed !== sheet) return;
-          Hooks.off("close", this.#referenceHook);
-          this.#referenceHook = null;
-          this.#dialogOpen = false;
-          root.style.removeProperty("z-index");
-        });
-        sheet.render(true);
-        return;
-      }
     }
   }
-  /** Resolves UUID-based profile fields (dnd5e v5) and projects the sheet. */
+  /** Resolves UUID-based fields and @-codes, then projects the sheet. */
   async #prepareDetail(actor) {
     const system = record(actor.system);
     const details = { ...record(system.details) };
-    await Promise.all(
-      UUID_TRAIT_KEYS.map(async (key) => {
-        const value = details[key];
-        if (typeof value !== "string" || !UUID_PATTERN.test(value)) return;
-        try {
-          const document2 = await foundry.utils.fromUuid(value);
-          if (document2?.name) details[key] = document2.name;
-        } catch {
-        }
-      })
-    );
     const dnd5e = CONFIG.DND5E;
-    const toolIcons = {};
-    await Promise.all(
-      Object.keys(record(system.tools)).map(async (key) => {
-        const uuid = dnd5e?.tools?.[key]?.id;
-        if (!uuid) return;
-        try {
-          const doc = await foundry.utils.fromUuid(uuid);
-          if (doc?.img) toolIcons[key] = doc.img;
-        } catch {
-        }
-      })
-    );
-    const icon = (kind, key) => {
-      if (kind === "ability") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
-      if (kind === "save") return dnd5e?.abilities?.[key]?.icon ?? dnd5e?.traits?.saves?.icon ?? "";
-      if (kind === "skill") return dnd5e?.skills?.[key]?.icon ?? "";
-      return toolIcons[key] ?? "";
-    };
     const reference = (kind, key) => {
       if (kind === "ability" || kind === "save") return dnd5e?.abilities?.[key]?.reference ?? "";
       if (kind === "skill") return dnd5e?.skills?.[key]?.reference ?? "";
       return dnd5e?.tools?.[key]?.id ?? "";
+    };
+    const uuids = /* @__PURE__ */ new Set();
+    const addRef = (value) => {
+      if (typeof value === "string" && REF_PATTERN.test(value.trim())) uuids.add(value.trim());
+    };
+    for (const key of UUID_TRAIT_KEYS) addRef(details[key]);
+    for (const key of Object.keys(dnd5e?.abilities ?? {})) addRef(reference("ability", key));
+    for (const key of Object.keys(dnd5e?.skills ?? {})) addRef(reference("skill", key));
+    for (const key of Object.keys(dnd5e?.tools ?? {})) addRef(reference("tool", key));
+    for (const text of [
+      extractDescription(system),
+      ...[...actor.items ?? []].map((item) => extractDescription(record(item.system)))
+    ]) {
+      for (const match of text.matchAll(FOUNDRY_REF_PATTERN)) {
+        const target = match[2].trim();
+        addRef(target);
+        if (match[1] === "Compendium" && !target.startsWith("Compendium.")) {
+          addRef(`Compendium.${target}`);
+        }
+      }
+    }
+    const docs = /* @__PURE__ */ new Map();
+    await Promise.all(
+      [...uuids].map(async (uuid) => {
+        try {
+          const doc = await foundry.utils.fromUuid(uuid);
+          if (doc) docs.set(uuid, record(doc));
+        } catch {
+        }
+      })
+    );
+    const resolveRef = (target) => {
+      const key = target.trim();
+      for (const candidate of [key, `Compendium.${key}`]) {
+        const name = docs.get(candidate)?.name;
+        if (typeof name === "string") return name;
+      }
+      return "";
+    };
+    for (const key of UUID_TRAIT_KEYS) {
+      const value = details[key];
+      if (typeof value === "string" && docs.has(value.trim()) && resolveRef(value)) {
+        details[key] = resolveRef(value);
+      }
+    }
+    const toolIcons = {};
+    for (const key of Object.keys(record(system.tools))) {
+      const img = docs.get(reference("tool", key))?.img;
+      if (typeof img === "string" && img) toolIcons[key] = img;
+    }
+    const icon = (kind, key) => kind === "skill" ? dnd5e?.skills?.[key]?.icon ?? "" : toolIcons[key] ?? "";
+    const rulesText = (uuid) => {
+      const doc = docs.get(uuid);
+      if (!doc) return "";
+      const raw = typeof doc.text === "string" && doc.text.trim() ? doc.text : extractDescription(record(doc.system));
+      const plain = toPlainText(raw, resolveRef).replace(/\s+/g, " ");
+      return plain.length > 220 ? `${plain.slice(0, 217)}…` : plain;
+    };
+    const hints = {
+      ability: t("EPIC_SELECT.stats.tooltip.ability"),
+      save: t("EPIC_SELECT.stats.tooltip.save"),
+      skill: t("EPIC_SELECT.stats.tooltip.skill"),
+      tool: t("EPIC_SELECT.stats.tooltip.tool")
+    };
+    const tooltip = (kind, key, label, value) => {
+      const rules = rulesText(reference(kind, key));
+      return `${hints[kind]}: ${label} (${value})${rules ? ` — ${rules}` : ""}`;
     };
     const adapted = {
       id: actor.id,
@@ -867,7 +914,8 @@ class SelectionApp extends BaseApp {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
         skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
         icon,
-        reference
+        tooltip,
+        resolveRef
       },
       (value) => value
     );
