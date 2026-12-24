@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.7] - 2026-12-24
+
+### Changed
+
+- The backdrop banner is taller (`clamp(240px, 32vh, 340px)`) with a longer, multi-stop fade (`28% → 96%`) so the artwork dissolves gradually instead of ending abruptly.
+- Removed `overflow: hidden` from `.esc-backdrop` and raised its stacking order (`z-index: 5`, button/controls `z-index: 10`) so the hover "Frame image" button and its vertical control are never clipped at the bottom and always sit above the dossier content.
+
+[0.3.7]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.7
+
 ## [0.3.6] - 2026-12-24
 
 ### Fixed

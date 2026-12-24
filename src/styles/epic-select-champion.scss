@@ -448,12 +448,14 @@ body.epic-select-active {
 // on-hover framing button / vertical drag to reframe it per champion.
 .esc-backdrop {
   position: relative;
+  // Keep the hover button and framing controls above every dossier block, and
+  // avoid clipping them with overflow: hidden at the bottom of the banner.
+  z-index: 5;
   display: flex;
   align-items: flex-start;
-  min-height: clamp(130px, 18vh, 195px);
+  min-height: clamp(240px, 32vh, 340px);
   margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 6px;
   padding: clamp(14px, 1.6vw, 22px);
-  overflow: hidden;
   isolation: isolate;
 
   &__image {
@@ -462,16 +464,34 @@ body.epic-select-active {
     background-size: cover;
     background-repeat: no-repeat;
     opacity: 1;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.7) 72%, transparent 100%);
+    // Long, gradual dissolve: crisp at the top and completely transparent
+    // before the bottom edge, so the artwork never ends on a hard cut.
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 28%,
+      rgba(0, 0, 0, 0.85) 45%,
+      rgba(0, 0, 0, 0.55) 65%,
+      rgba(0, 0, 0, 0.2) 82%,
+      transparent 96%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 28%,
+      rgba(0, 0, 0, 0.85) 45%,
+      rgba(0, 0, 0, 0.55) 65%,
+      rgba(0, 0, 0, 0.2) 82%,
+      transparent 96%
+    );
     cursor: ns-resize;
     touch-action: none;
     z-index: 0;
 
     // While dragging, reveal more of the art so centering is easier to judge.
     &.is-dragging {
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.8) 90%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.8) 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, rgba(0, 0, 0, 0.7) 82%, transparent 98%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 60%, rgba(0, 0, 0, 0.7) 82%, transparent 98%);
     }
   }
 
@@ -507,7 +527,7 @@ body.epic-select-active {
     opacity: 0;
     pointer-events: none;
     transition: opacity 150ms ease, background 150ms ease;
-    z-index: 3;
+    z-index: 10;
 
     &:hover,
     &:focus-visible {
@@ -517,7 +537,7 @@ body.epic-select-active {
 
   &__controls {
     position: absolute;
-    top: 46px;
+    top: 42px;
     right: 10px;
     display: none;
     flex-direction: column;
@@ -528,7 +548,7 @@ body.epic-select-active {
     border-radius: 10px;
     background: rgba(10, 10, 16, 0.94);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    z-index: 3;
+    z-index: 10;
   }
 
   &__axis {
@@ -542,7 +562,7 @@ body.epic-select-active {
     writing-mode: vertical-lr;
     direction: ltr;
     width: 22px;
-    height: 118px;
+    height: 104px;
     accent-color: $esc-gold;
     cursor: ns-resize;
   }
