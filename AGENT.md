@@ -1,6 +1,6 @@
 # AGENT.md — Guía del agente de desarrollo
 
-> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.7**.
+> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.8**.
 
 ---
 
@@ -51,7 +51,7 @@ src/
 │   ├── config-app.ts        # ventana GM: fondo + roster + roles + drag/drop
 │   └── selection-app.ts     # overlay zen, filtros a la izquierda, rombos y ficha
 ├── data/
-│   ├── actor-sheet.ts       # proyección agnóstica de la ficha (biografía, stats, ítems)
+│   ├── actor-sheet.ts       # proyección agnóstica de la ficha (Personaje, biografía, stats, ítems)
 │   ├── config.ts            # tipos, normalización y mutaciones puras
 │   ├── roles.ts             # única fuente de verdad de roles y filtros
 │   └── roster.ts            # proyección config + actores -> tarjetas
@@ -112,4 +112,4 @@ Disponible en `ready` como `game.modules.get("epic-select-champion").api` y vía
 - `openConfig()` — abre la configuración del GM.
 - `SelectionApp` / `SelectionConfigApp` — clases para extensiones.
 
-_Última actualización: 0.3.7 (degradado más largo y gradual, botón «Cuadrar imagen» y control por encima de todo sin recorte)._
+_Última actualización: 0.3.8 (arte como fondo detrás del contenido, bloque «Personaje» sobre Perfil con rasgos de dnd5e)._

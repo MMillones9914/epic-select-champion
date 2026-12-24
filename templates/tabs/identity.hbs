@@ -12,6 +12,15 @@
   </div>
 
   <div class="esc-identity__info">
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-user-shield"></i> {{labels.character}}</h3>
+      <dl class="esc-traits esc-traits--stacked">
+        {{#each detail.sheet.character}}
+          <div><dt>{{localize labelKey}}</dt><dd>{{#if value}}{{value}}{{else}}{{@root.labels.none}}{{/if}}</dd></div>
+        {{/each}}
+      </dl>
+    </section>
+
     {{#if detail.sheet.traits.length}}
       <section class="esc-block">
         <h3><i class="fa-solid fa-id-card"></i> {{labels.profile}}</h3>

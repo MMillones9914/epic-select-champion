@@ -61,6 +61,8 @@ export interface SpellLevelView {
 export interface ActorDetailView {
   description: string;
   summary: string[];
+  /** Character sheet facts (creature type, speed, senses, damage traits, proficiencies, languages). */
+  character: TraitView[];
   traits: TraitView[];
   abilities: AbilityView[];
   saves: ProficiencyView[];
@@ -73,10 +75,22 @@ export interface ActorDetailView {
 }
 
 export type DetailIconKind = "ability" | "save" | "skill" | "tool";
+export type DetailTraitKind =
+  | "creatureType"
+  | "movement"
+  | "sense"
+  | "damage"
+  | "condition"
+  | "weaponProf"
+  | "armorProf"
+  | "language"
+  | "passivePerception";
 
 export interface DetailLabelOptions {
   abilityLabel: (key: string) => string;
   skillLabel: (key: string) => string;
+  /** System-specific label for a configuration key (dnd5e CONFIG lookups). */
+  traitLabel?: (kind: DetailTraitKind, key: string) => string;
   icon?: (kind: DetailIconKind, key: string) => string;
   tooltip?: (kind: DetailIconKind, key: string, label: string, value: string) => string;
   resolveRef?: (target: string, type: string) => string;
@@ -436,6 +450,153 @@ function getSummary(actor: unknown, resolveLabel: (value: string) => string): st
     .filter((value) => value && !seen.has(value) && (seen.add(value), true));
 }
 
+/** Splits a dnd5e-style trait (Set/string `value` plus `custom` text) into readable entries. */
+function traitList(raw: unknown, keyLabel: (key: string) => string): string[] {
+  const obj = record(raw);
+  const chosen = raw instanceof Set || Array.isArray(raw)
+    ? [...raw]
+    : typeof raw === "string"
+      ? raw.split(/[;,]/)
+      : obj.value instanceof Set || Array.isArray(obj.value)
+        ? [...obj.value]
+        : typeof obj.value === "string"
+          ? obj.value.split(/[;,]/)
+          : [];
+  const labels = chosen
+    .map((entry) => {
+      const key = asText(entry) || (typeof entry === "string" ? entry.trim() : "");
+      return key ? keyLabel(key) : "";
+    })
+    .filter(Boolean);
+  const custom = asText(obj.custom);
+  if (custom) labels.push(...custom.split(/[;]+/).map((part) => part.trim()).filter(Boolean));
+  return unique(labels);
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
+
+function joinUnique(values: string[]): string {
+  return unique(values).join(", ");
+}
+
+function getCreatureType(
+  actor: unknown,
+  options: DetailLabelOptions,
+  resolveLabel: (value: string) => string,
+): string {
+  const system = record(record(actor).system);
+  const details = record(system.details);
+  const raw = details.type;
+  const obj = record(raw);
+  // Prepared dnd5e actors expose a localized `label` getter on details.type.
+  const label = asText(obj.label);
+  if (label) return resolveLabel(label);
+
+  const value = asText(obj.value) || (typeof raw === "string" ? raw.trim() : "");
+  const parts = [
+    value ? options.traitLabel?.("creatureType", value) || resolveLabel(prettyLabel(value)) : "",
+    asText(obj.subtype),
+    asText(obj.custom),
+  ].filter(Boolean);
+  if (parts.length) return joinUnique(parts);
+  const fallback = asText(details.species) || asText(details.race) || asText(record(actor).type);
+  return fallback ? resolveLabel(prettyLabel(fallback)) : "";
+}
+
+function getSpeed(actor: unknown, options: DetailLabelOptions): string {
+  const system = record(record(actor).system);
+  const movement = record(record(system.attributes).movement);
+  const speeds = record(movement.speeds);
+  const units = asText(movement.units) || asText(movement.unit);
+  const labelOf = (key: string): string => options.traitLabel?.("movement", key) || prettyLabel(key);
+  const entries: string[] = [];
+
+  for (const [key, raw] of Object.entries(speeds)) {
+    const value = numeric(raw, 0);
+    if (key !== "jump" && value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  for (const key of ["walk", "burrow", "climb", "fly", "swim"]) {
+    if (key in speeds) continue;
+    const value = numeric(movement[key], 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  if (!entries.length) {
+    const value = firstNumeric(movement.value, movement.speed, movement.base);
+    if (value > 0) entries.push(`${value}${units ? ` ${units}` : ""}`);
+  }
+  const special = asText(movement.special);
+  if (special) entries.push(special);
+  return joinUnique(entries);
+}
+
+function getSenses(actor: unknown, options: DetailLabelOptions): string {
+  const system = record(record(actor).system);
+  const attributes = record(system.attributes);
+  const senses = record(attributes.senses);
+  const ranges = record(senses.ranges);
+  const units = asText(senses.units) || "";
+  const labelOf = (key: string): string => options.traitLabel?.("sense", key) || prettyLabel(key);
+  const entries: string[] = [];
+
+  for (const [key, raw] of Object.entries(ranges)) {
+    const value = numeric(raw, 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  for (const key of ["darkvision", "blindsight", "tremorsense", "truesight"]) {
+    if (key in ranges) continue;
+    const value = numeric(senses[key], 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  const passive = firstNumeric(record(record(system.skills).prc).passive, attributes.passivePerception);
+  if (passive > 0) {
+    const label = options.traitLabel?.("passivePerception", "prc") || "Passive Perception";
+    entries.push(`${label} ${passive}`);
+  }
+  const special = asText(senses.special);
+  if (special) entries.push(special);
+  return joinUnique(entries);
+}
+
+/** Character facts shown above Profile in the Identity tab, in the order requested. */
+function getCharacter(
+  actor: unknown,
+  options: DetailLabelOptions,
+  resolveLabel: (value: string) => string,
+): TraitView[] {
+  const system = record(record(actor).system);
+  const traits = record(system.traits);
+  const keyLabel = (kind: DetailTraitKind) => (key: string): string =>
+    options.traitLabel?.(kind, key) || resolveLabel(prettyLabel(key));
+  const items = itemList(actor);
+  const itemLabel = (key: string): string =>
+    items.find((item) => item.id === key || item.name?.trim() === key)?.name?.trim() || "";
+  const profLabel = (kind: "weaponProf" | "armorProf") => (key: string): string =>
+    options.traitLabel?.(kind, key) || itemLabel(key) || resolveLabel(prettyLabel(key));
+
+  const languages = record(traits.languages);
+  const labels = record(languages.labels);
+  const preparedLanguages = [...(Array.isArray(labels.languages) ? labels.languages : []),
+    ...(Array.isArray(labels.ranged) ? labels.ranged : [])]
+    .map((value) => resolveLabel(asText(value)))
+    .filter(Boolean);
+
+  const rows: ReadonlyArray<readonly [string, string]> = [
+    ["EPIC_SELECT.character.creatureType", getCreatureType(actor, options, resolveLabel)],
+    ["EPIC_SELECT.character.speed", getSpeed(actor, options)],
+    ["EPIC_SELECT.character.senses", getSenses(actor, options)],
+    ["EPIC_SELECT.character.resistances", joinUnique(traitList(traits.dr, keyLabel("damage")))],
+    ["EPIC_SELECT.character.vulnerabilities", joinUnique(traitList(traits.dv, keyLabel("damage")))],
+    ["EPIC_SELECT.character.weaponProf", joinUnique(traitList(traits.weaponProf, profLabel("weaponProf")))],
+    ["EPIC_SELECT.character.armorProf", joinUnique(traitList(traits.armorProf, profLabel("armorProf")))],
+    ["EPIC_SELECT.character.languages", preparedLanguages.length
+      ? joinUnique(preparedLanguages)
+      : joinUnique(traitList(languages, keyLabel("language")))],
+  ];
+  return rows.map(([labelKey, value]) => ({ labelKey, value }));
+}
+
 function getTraits(system: AnyRecord, resolveLabel: (value: string) => string): TraitView[] {
   const details = record(system.details);
   const traitData = record(system.traits);
@@ -524,6 +685,7 @@ export function buildActorDetail(
   return {
     description: toPlainText(extractDescription(system), resolve),
     summary: getSummary(actor, resolveLabel),
+    character: getCharacter(actor, options, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),

@@ -7,6 +7,7 @@ import {
   toPlainText,
   type ActorDetailView,
   type DetailIconKind,
+  type DetailTraitKind,
 } from "../data/actor-sheet.js";
 import { clampBackdropY, renderBackdrop } from "../data/backdrop.js";
 import { cssUrl, DEFAULT_ARTWORK_Y } from "../data/config.js";
@@ -44,6 +45,35 @@ interface BackdropDrag {
 
 function record(value: unknown): Record<string, any> {
   return value && typeof value === "object" ? (value as Record<string, any>) : {};
+}
+
+/** Reads a pre-localized label from a CONFIG.DND5E table (string or {label}/{name}). */
+function configLabel(table: unknown, key: string): string {
+  const entry = record(table)[key];
+  if (typeof entry === "string") return entry.trim();
+  const obj = record(entry);
+  for (const prop of ["label", "name"]) {
+    if (typeof obj[prop] === "string" && obj[prop].trim()) return obj[prop].trim();
+  }
+  return "";
+}
+
+/** Looks up a language key in the nested CONFIG.DND5E.languages tree. */
+function languageLabel(table: unknown, key: string): string {
+  for (const [name, entry] of Object.entries(record(table))) {
+    if (name === key) {
+      const direct = configLabel({ [name]: entry }, name);
+      if (direct) return direct;
+    }
+    const found = languageLabel(record(entry).children, key);
+    if (found) return found;
+  }
+  return "";
+}
+
+function localized(key: string): string {
+  const value = game.i18n.localize(key);
+  return value === key ? "" : value;
 }
 
 /** Frameless, viewport-wide champion picker: nothing else of Foundry stays visible. */
@@ -272,11 +302,10 @@ export class SelectionApp extends BaseApp {
         subtitle: t("EPIC_SELECT.selection.custom.subtitle"),
       },
       labels: {
-        identityTitle: t("EPIC_SELECT.tabs.identity"),
+        character: t("EPIC_SELECT.character.title"),
         description: t("EPIC_SELECT.identity.description"),
         profile: t("EPIC_SELECT.identity.profile"),
         noDescription: t("EPIC_SELECT.identity.noDescription"),
-        statsTitle: t("EPIC_SELECT.stats.title"),
         abilities: t("EPIC_SELECT.stats.abilities"),
         saves: t("EPIC_SELECT.stats.saves"),
         skills: t("EPIC_SELECT.stats.skills"),
@@ -446,6 +475,29 @@ export class SelectionApp extends BaseApp {
       const rules = rulesText(reference(kind, key));
       return `${hints[kind]}: ${label} (${value})${rules ? ` — ${rules}` : ""}`;
     };
+    const traitLabel = (kind: DetailTraitKind, key: string): string => {
+      switch (kind) {
+        case "creatureType": return configLabel(dnd5e?.creatureTypes, key);
+        case "movement": return configLabel(dnd5e?.movementTypes, key);
+        case "sense": return configLabel(dnd5e?.senses, key);
+        case "damage":
+          if (key === "ALL") return localized("DND5E.DAMAGE.All") || t("EPIC_SELECT.character.all");
+          return configLabel(dnd5e?.damageTypes, key) || localized(`DND5E.DAMAGE.Type.${key}`);
+        case "condition":
+          return configLabel(dnd5e?.conditionTypes, key) || localized(`DND5E.ConditionTypes.${key}`);
+        case "weaponProf":
+          return configLabel(dnd5e?.weaponProficiencies, key) || configLabel(dnd5e?.weaponTypes, key);
+        case "armorProf":
+          return configLabel(dnd5e?.armorProficiencies, key) || configLabel(dnd5e?.armorTypes, key);
+        case "language":
+          return languageLabel(dnd5e?.languages, key)
+            || (key === "ALL" ? localized("DND5E.Language.All") : "");
+        case "passivePerception": {
+          const skill = configLabel(dnd5e?.skills, key);
+          return skill ? `${skill} (${t("EPIC_SELECT.character.passive")})` : t("EPIC_SELECT.character.passivePerception");
+        }
+      }
+    };
 
     const adapted: FoundryActor = {
       id: actor.id,
@@ -461,6 +513,7 @@ export class SelectionApp extends BaseApp {
       {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
         skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
+        traitLabel,
         icon,
         tooltip,
         resolveRef,

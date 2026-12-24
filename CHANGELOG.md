@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.8] - 2026-12-24
+
+### Changed
+
+- The banner artwork now acts as a background: `.esc-backdrop__image` paints behind the dossier blocks (`z-index: -1`) and the first block of Identity and Statistics rides up over its faded lower half (`margin-top: clamp(-140px, -12vh, -80px)`), so the image and its gradient dissolve behind the content instead of pushing it down. The hover "Frame image" button and vertical control remain above every block (`z-index: 20`).
+
+### Added
+
+- New **Character** block above Profile in Identity, showing creature type, speed, senses (including passive Perception), resistances, vulnerabilities, weapon proficiencies, armor proficiencies and languages. Labels are localized from `CONFIG.DND5E` when available, with plain-field fallbacks for other systems.
+
+[0.3.8]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.8
+
 ## [0.3.7] - 2026-12-24
 
 ### Changed

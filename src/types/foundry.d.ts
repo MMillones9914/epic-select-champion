@@ -107,6 +107,16 @@ declare const CONFIG: {
     skills?: Record<string, { label?: string; icon?: string; reference?: string }>;
     abilities?: Record<string, { label?: string; abbreviation?: string; icon?: string; reference?: string }>;
     tools?: Record<string, { id?: string }>;
+    creatureTypes?: Record<string, unknown>;
+    movementTypes?: Record<string, unknown>;
+    senses?: Record<string, unknown>;
+    damageTypes?: Record<string, unknown>;
+    conditionTypes?: Record<string, unknown>;
+    weaponProficiencies?: Record<string, unknown>;
+    weaponTypes?: Record<string, unknown>;
+    armorProficiencies?: Record<string, unknown>;
+    armorTypes?: Record<string, unknown>;
+    languages?: Record<string, unknown>;
   };
 };
 

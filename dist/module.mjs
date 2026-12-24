@@ -131,9 +131,9 @@ async function setConfig(config) {
   await game.settings.set(MODULE_ID, CONFIG_KEY, normalizeConfig(config));
 }
 function t(key, data) {
-  const localized = game.i18n.localize(key);
-  if (!data) return localized;
-  return localized.replace(
+  const localized2 = game.i18n.localize(key);
+  if (!data) return localized2;
+  return localized2.replace(
     /\{(\w+)\}/g,
     (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
   );
@@ -568,6 +568,115 @@ function getSummary(actor, resolveLabel) {
   const seen = /* @__PURE__ */ new Set();
   return values.map((value) => resolveLabel(value)).filter((value) => value && !seen.has(value) && (seen.add(value), true));
 }
+function traitList(raw, keyLabel) {
+  const obj = record$1(raw);
+  const chosen = raw instanceof Set || Array.isArray(raw) ? [...raw] : typeof raw === "string" ? raw.split(/[;,]/) : obj.value instanceof Set || Array.isArray(obj.value) ? [...obj.value] : typeof obj.value === "string" ? obj.value.split(/[;,]/) : [];
+  const labels = chosen.map((entry) => {
+    const key = asText(entry) || (typeof entry === "string" ? entry.trim() : "");
+    return key ? keyLabel(key) : "";
+  }).filter(Boolean);
+  const custom = asText(obj.custom);
+  if (custom) labels.push(...custom.split(/[;]+/).map((part) => part.trim()).filter(Boolean));
+  return unique(labels);
+}
+function unique(values) {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
+function joinUnique(values) {
+  return unique(values).join(", ");
+}
+function getCreatureType(actor, options, resolveLabel) {
+  const system = record$1(record$1(actor).system);
+  const details = record$1(system.details);
+  const raw = details.type;
+  const obj = record$1(raw);
+  const label = asText(obj.label);
+  if (label) return resolveLabel(label);
+  const value = asText(obj.value) || (typeof raw === "string" ? raw.trim() : "");
+  const parts = [
+    value ? options.traitLabel?.("creatureType", value) || resolveLabel(prettyLabel(value)) : "",
+    asText(obj.subtype),
+    asText(obj.custom)
+  ].filter(Boolean);
+  if (parts.length) return joinUnique(parts);
+  const fallback = asText(details.species) || asText(details.race) || asText(record$1(actor).type);
+  return fallback ? resolveLabel(prettyLabel(fallback)) : "";
+}
+function getSpeed(actor, options) {
+  const system = record$1(record$1(actor).system);
+  const movement = record$1(record$1(system.attributes).movement);
+  const speeds = record$1(movement.speeds);
+  const units = asText(movement.units) || asText(movement.unit);
+  const labelOf = (key) => options.traitLabel?.("movement", key) || prettyLabel(key);
+  const entries = [];
+  for (const [key, raw] of Object.entries(speeds)) {
+    const value = numeric(raw, 0);
+    if (key !== "jump" && value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  for (const key of ["walk", "burrow", "climb", "fly", "swim"]) {
+    if (key in speeds) continue;
+    const value = numeric(movement[key], 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  if (!entries.length) {
+    const value = firstNumeric(movement.value, movement.speed, movement.base);
+    if (value > 0) entries.push(`${value}${units ? ` ${units}` : ""}`);
+  }
+  const special = asText(movement.special);
+  if (special) entries.push(special);
+  return joinUnique(entries);
+}
+function getSenses(actor, options) {
+  const system = record$1(record$1(actor).system);
+  const attributes = record$1(system.attributes);
+  const senses = record$1(attributes.senses);
+  const ranges = record$1(senses.ranges);
+  const units = asText(senses.units) || "";
+  const labelOf = (key) => options.traitLabel?.("sense", key) || prettyLabel(key);
+  const entries = [];
+  for (const [key, raw] of Object.entries(ranges)) {
+    const value = numeric(raw, 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  for (const key of ["darkvision", "blindsight", "tremorsense", "truesight"]) {
+    if (key in ranges) continue;
+    const value = numeric(senses[key], 0);
+    if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
+  }
+  const passive = firstNumeric(record$1(record$1(system.skills).prc).passive, attributes.passivePerception);
+  if (passive > 0) {
+    const label = options.traitLabel?.("passivePerception", "prc") || "Passive Perception";
+    entries.push(`${label} ${passive}`);
+  }
+  const special = asText(senses.special);
+  if (special) entries.push(special);
+  return joinUnique(entries);
+}
+function getCharacter(actor, options, resolveLabel) {
+  const system = record$1(record$1(actor).system);
+  const traits = record$1(system.traits);
+  const keyLabel = (kind) => (key) => options.traitLabel?.(kind, key) || resolveLabel(prettyLabel(key));
+  const items = itemList(actor);
+  const itemLabel = (key) => items.find((item) => item.id === key || item.name?.trim() === key)?.name?.trim() || "";
+  const profLabel = (kind) => (key) => options.traitLabel?.(kind, key) || itemLabel(key) || resolveLabel(prettyLabel(key));
+  const languages = record$1(traits.languages);
+  const labels = record$1(languages.labels);
+  const preparedLanguages = [
+    ...Array.isArray(labels.languages) ? labels.languages : [],
+    ...Array.isArray(labels.ranged) ? labels.ranged : []
+  ].map((value) => resolveLabel(asText(value))).filter(Boolean);
+  const rows = [
+    ["EPIC_SELECT.character.creatureType", getCreatureType(actor, options, resolveLabel)],
+    ["EPIC_SELECT.character.speed", getSpeed(actor, options)],
+    ["EPIC_SELECT.character.senses", getSenses(actor, options)],
+    ["EPIC_SELECT.character.resistances", joinUnique(traitList(traits.dr, keyLabel("damage")))],
+    ["EPIC_SELECT.character.vulnerabilities", joinUnique(traitList(traits.dv, keyLabel("damage")))],
+    ["EPIC_SELECT.character.weaponProf", joinUnique(traitList(traits.weaponProf, profLabel("weaponProf")))],
+    ["EPIC_SELECT.character.armorProf", joinUnique(traitList(traits.armorProf, profLabel("armorProf")))],
+    ["EPIC_SELECT.character.languages", preparedLanguages.length ? joinUnique(preparedLanguages) : joinUnique(traitList(languages, keyLabel("language")))]
+  ];
+  return rows.map(([labelKey, value]) => ({ labelKey, value }));
+}
 function getTraits(system, resolveLabel) {
   const details = record$1(system.details);
   const traitData = record$1(system.traits);
@@ -625,6 +734,7 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
   return {
     description: toPlainText(extractDescription(system), resolve),
     summary: getSummary(actor, resolveLabel),
+    character: getCharacter(actor, options, resolveLabel),
     traits: getTraits(system, resolveLabel),
     abilities: getAbilities(system, options),
     saves: getSaves(system, options),
@@ -707,6 +817,30 @@ const DIAMOND_EDGE_PX = 36;
 const DIAMOND_VISIBLE_MS = 3e3;
 function record(value) {
   return value && typeof value === "object" ? value : {};
+}
+function configLabel(table, key) {
+  const entry = record(table)[key];
+  if (typeof entry === "string") return entry.trim();
+  const obj = record(entry);
+  for (const prop of ["label", "name"]) {
+    if (typeof obj[prop] === "string" && obj[prop].trim()) return obj[prop].trim();
+  }
+  return "";
+}
+function languageLabel(table, key) {
+  for (const [name, entry] of Object.entries(record(table))) {
+    if (name === key) {
+      const direct = configLabel({ [name]: entry }, name);
+      if (direct) return direct;
+    }
+    const found = languageLabel(record(entry).children, key);
+    if (found) return found;
+  }
+  return "";
+}
+function localized(key) {
+  const value = game.i18n.localize(key);
+  return value === key ? "" : value;
 }
 class SelectionApp extends BaseApp {
   static DEFAULT_OPTIONS = {
@@ -905,11 +1039,10 @@ class SelectionApp extends BaseApp {
         subtitle: t("EPIC_SELECT.selection.custom.subtitle")
       },
       labels: {
-        identityTitle: t("EPIC_SELECT.tabs.identity"),
+        character: t("EPIC_SELECT.character.title"),
         description: t("EPIC_SELECT.identity.description"),
         profile: t("EPIC_SELECT.identity.profile"),
         noDescription: t("EPIC_SELECT.identity.noDescription"),
-        statsTitle: t("EPIC_SELECT.stats.title"),
         abilities: t("EPIC_SELECT.stats.abilities"),
         saves: t("EPIC_SELECT.stats.saves"),
         skills: t("EPIC_SELECT.stats.skills"),
@@ -1069,6 +1202,31 @@ class SelectionApp extends BaseApp {
       const rules = rulesText(reference(kind, key));
       return `${hints[kind]}: ${label} (${value})${rules ? ` — ${rules}` : ""}`;
     };
+    const traitLabel = (kind, key) => {
+      switch (kind) {
+        case "creatureType":
+          return configLabel(dnd5e?.creatureTypes, key);
+        case "movement":
+          return configLabel(dnd5e?.movementTypes, key);
+        case "sense":
+          return configLabel(dnd5e?.senses, key);
+        case "damage":
+          if (key === "ALL") return localized("DND5E.DAMAGE.All") || t("EPIC_SELECT.character.all");
+          return configLabel(dnd5e?.damageTypes, key) || localized(`DND5E.DAMAGE.Type.${key}`);
+        case "condition":
+          return configLabel(dnd5e?.conditionTypes, key) || localized(`DND5E.ConditionTypes.${key}`);
+        case "weaponProf":
+          return configLabel(dnd5e?.weaponProficiencies, key) || configLabel(dnd5e?.weaponTypes, key);
+        case "armorProf":
+          return configLabel(dnd5e?.armorProficiencies, key) || configLabel(dnd5e?.armorTypes, key);
+        case "language":
+          return languageLabel(dnd5e?.languages, key) || (key === "ALL" ? localized("DND5E.Language.All") : "");
+        case "passivePerception": {
+          const skill = configLabel(dnd5e?.skills, key);
+          return skill ? `${skill} (${t("EPIC_SELECT.character.passive")})` : t("EPIC_SELECT.character.passivePerception");
+        }
+      }
+    };
     const adapted = {
       id: actor.id,
       name: actor.name,
@@ -1082,6 +1240,7 @@ class SelectionApp extends BaseApp {
       {
         abilityLabel: (key) => t(`EPIC_SELECT.abilities.${key}`),
         skillLabel: (key) => dnd5e?.skills?.[key]?.label?.trim() || prettyLabel(key),
+        traitLabel,
         icon,
         tooltip,
         resolveRef

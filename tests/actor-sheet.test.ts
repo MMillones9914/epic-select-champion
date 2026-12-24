@@ -5,6 +5,7 @@ import {
   prettyLabel,
   toPlainText,
   translateFoundryRefs,
+  type DetailTraitKind,
 } from "../src/data/actor-sheet.js";
 
 const actor = {
@@ -188,5 +189,87 @@ describe("buildActorDetail", () => {
       (value) => value,
     );
     expect(withRefs.features[0].description).toBe("See the rules.");
+  });
+
+  it("builds the full-width Character block with creature type, speed, senses, damage traits, proficiencies and languages", () => {
+    const dnd5e = buildActorDetail(
+      {
+        system: {
+          details: {
+            type: { label: "Humanoide (Elfo)" },
+          },
+          attributes: {
+            movement: { speeds: { walk: 30, fly: 0 }, units: "ft", special: "Swim 20 ft" },
+            senses: { ranges: { darkvision: 60 }, units: "ft", special: "Keen senses" },
+          },
+          skills: { prc: { passive: 14 } },
+          traits: {
+            dr: { value: new Set(["fire", "cold"]), custom: "bludgeoning from magical weapons" },
+            dv: { value: new Set(["poison"]), custom: "" },
+            weaponProf: { value: new Set(["sim", "longsword"]), custom: "" },
+            armorProf: { value: new Set(["lgt"]), custom: "shields" },
+            languages: { value: new Set(["common"]), labels: { languages: ["Común", "Élfico"], ranged: ["Telepatía 60 ft"] } },
+          },
+        },
+        items: [{ id: "longsword", name: "Longsword", type: "weapon", system: {} }],
+      },
+      {
+        ...options,
+        traitLabel: (kind: DetailTraitKind, key: string) => {
+          const table: Record<DetailTraitKind, Record<string, string>> = {
+            creatureType: {},
+            movement: { walk: "Caminar" },
+            sense: { darkvision: "Visión en la oscuridad" },
+            damage: { fire: "Fuego", cold: "Frío", poison: "Veneno" },
+            condition: {},
+            weaponProf: { sim: "Simples" },
+            armorProf: { lgt: "Ligeras" },
+            language: {},
+            passivePerception: { prc: "Percepción (pasiva)" },
+          };
+          return table[kind][key] ?? "";
+        },
+      },
+    );
+
+    expect(dnd5e.character.map((trait) => trait.labelKey)).toEqual([
+      "EPIC_SELECT.character.creatureType",
+      "EPIC_SELECT.character.speed",
+      "EPIC_SELECT.character.senses",
+      "EPIC_SELECT.character.resistances",
+      "EPIC_SELECT.character.vulnerabilities",
+      "EPIC_SELECT.character.weaponProf",
+      "EPIC_SELECT.character.armorProf",
+      "EPIC_SELECT.character.languages",
+    ]);
+    expect(dnd5e.character.map((trait) => trait.value)).toEqual([
+      "Humanoide (Elfo)",
+      "Caminar 30 ft, Swim 20 ft",
+      "Visión en la oscuridad 60 ft, Percepción (pasiva) 14, Keen senses",
+      "Fuego, Frío, bludgeoning from magical weapons",
+      "Veneno",
+      "Simples, Longsword",
+      "Ligeras, shields",
+      "Común, Élfico, Telepatía 60 ft",
+    ]);
+  });
+
+  it("falls back to plain fields when the actor has no dnd5e traits", () => {
+    const plain = buildActorDetail(
+      {
+        type: "humanoid",
+        system: {
+          attributes: { movement: { walk: 25, units: "ft" }, senses: { darkvision: 30, units: "ft" } },
+          traits: { dr: "fire; acid", languages: { value: "common; elvish" } },
+        },
+      },
+      options,
+    );
+    const byKey = Object.fromEntries(plain.character.map((trait) => [trait.labelKey, trait.value]));
+    expect(byKey["EPIC_SELECT.character.creatureType"]).toBe("Humanoid");
+    expect(byKey["EPIC_SELECT.character.speed"]).toBe("Walk 25 ft");
+    expect(byKey["EPIC_SELECT.character.senses"]).toBe("Darkvision 30 ft");
+    expect(byKey["EPIC_SELECT.character.resistances"]).toBe("Fire, Acid");
+    expect(byKey["EPIC_SELECT.character.languages"]).toBe("Common, Elvish");
   });
 });
