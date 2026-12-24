@@ -444,8 +444,8 @@ body.epic-select-active {
 }
 
 // Shared top-anchored backdrop for Identity and Statistics: opaque champion
-// artwork fading into the dossier, with the localized tab title on top and a
-// vertical drag handle to reframe the image per champion.
+// artwork fading into the dossier, with the localized tab title on top and an
+// on-hover framing button / vertical drag to reframe it per champion.
 .esc-backdrop {
   position: relative;
   display: flex;
@@ -488,6 +488,90 @@ body.epic-select-active {
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95), 0 6px 26px rgba(0, 0, 0, 0.9);
     pointer-events: none;
   }
+
+  // Appears only while pointing at the artwork (or while framing).
+  &__frame-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid rgba(232, 196, 122, 0.65);
+    border-radius: 8px;
+    background: rgba(10, 10, 16, 0.88);
+    color: $esc-gold-soft;
+    font-size: 0.76rem;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease, background 150ms ease;
+    z-index: 3;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(232, 196, 122, 0.22);
+    }
+  }
+
+  &__controls {
+    position: absolute;
+    top: 46px;
+    right: 10px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid rgba(232, 196, 122, 0.45);
+    border-radius: 10px;
+    background: rgba(10, 10, 16, 0.94);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    z-index: 3;
+  }
+
+  &__axis {
+    color: $esc-muted;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__range {
+    writing-mode: vertical-lr;
+    direction: ltr;
+    width: 22px;
+    height: 118px;
+    accent-color: $esc-gold;
+    cursor: ns-resize;
+  }
+
+  &__done {
+    padding: 4px 10px;
+    border: 1px solid $esc-gold;
+    border-radius: 7px;
+    background: rgba(232, 196, 122, 0.18);
+    color: $esc-gold-soft;
+    font-size: 0.74rem;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(232, 196, 122, 0.32);
+    }
+  }
+}
+
+.esc-backdrop:hover .esc-backdrop__frame-btn,
+.esc-backdrop:focus-within .esc-backdrop__frame-btn,
+.esc-backdrop.is-framing .esc-backdrop__frame-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.esc-backdrop.is-framing .esc-backdrop__controls {
+  display: flex;
 }
 
 .esc-identity {
@@ -531,9 +615,10 @@ body.epic-select-active {
     line-height: 1.4;
   }
 
+  // Every Identity block spans the full width of the dossier.
   &__info {
     display: grid;
-    grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.15fr);
+    grid-template-columns: 1fr;
     gap: 12px;
     align-items: start;
     min-width: 0;
@@ -545,12 +630,6 @@ body.epic-select-active {
     font-size: 0.92rem;
     line-height: 1.6;
     white-space: pre-line;
-  }
-}
-
-@container (max-width: 640px) {
-  .esc-identity__info {
-    grid-template-columns: 1fr;
   }
 }
 

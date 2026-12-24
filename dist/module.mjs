@@ -5,8 +5,7 @@ const TEMPLATES = {
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
   magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
-  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`,
-  backdrop: `modules/${MODULE_ID}/templates/parts/backdrop.hbs`
+  inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`
 };
 const ASSETS = {
   background: `modules/${MODULE_ID}/assets/background.svg`,
@@ -637,6 +636,64 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
     inventory: getInventory(actor, resolve)
   };
 }
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      default:
+        return "&#39;";
+    }
+  });
+}
+function clampBackdropY(value) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_Y;
+}
+function renderBackdrop(data) {
+  const y = clampBackdropY(data.y);
+  const image = cssUrl(data.img);
+  const title = escapeHtml(data.title);
+  const hint = escapeHtml(data.hint);
+  const frameLabel = escapeHtml(data.frameLabel);
+  const doneLabel = escapeHtml(data.doneLabel);
+  const upLabel = escapeHtml(data.upLabel);
+  const downLabel = escapeHtml(data.downLabel);
+  return `
+    <div class="esc-backdrop">
+      <div class="esc-backdrop__image" style="background-image: ${image}; background-position: center ${y}%;"></div>
+      <h2>${title}</h2>
+      <button
+        type="button"
+        class="esc-backdrop__frame-btn"
+        data-action="frame-backdrop"
+        title="${hint}"
+        aria-label="${hint}"
+      ><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> ${frameLabel}</button>
+      <div class="esc-backdrop__controls" aria-label="${hint}">
+        <span class="esc-backdrop__axis">${upLabel}</span>
+        <input
+          type="range"
+          class="esc-backdrop__range"
+          min="0"
+          max="100"
+          step="1"
+          value="${y}"
+          data-action="backdrop-range"
+          title="${hint}"
+          aria-label="${hint}"
+        />
+        <span class="esc-backdrop__axis">${downLabel}</span>
+        <button type="button" class="esc-backdrop__done" data-action="frame-backdrop-done">${doneLabel}</button>
+      </div>
+    </div>
+  `;
+}
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DETAIL_TABS = [
   { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
@@ -719,13 +776,28 @@ class SelectionApp extends BaseApp {
       drag.element.releasePointerCapture(event.pointerId);
     }
     if (drag.position === drag.startPosition) return;
-    this.#backdropOffsets.set(drag.championId, drag.position);
+    this.#saveBackdropY(drag.position, drag.championId);
+  };
+  /** Updates the range preview and persists on release. */
+  #onBackdropRange = (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches(".esc-backdrop__range")) return;
+    const banner = input.closest(".esc-backdrop");
+    const image = banner?.querySelector(".esc-backdrop__image");
+    if (!image) return;
+    const y = clampBackdropY(Number(input.value));
+    image.style.backgroundPositionY = `${y}%`;
+    if (event.type === "change") this.#saveBackdropY(y);
+  };
+  #saveBackdropY(y, championId = this.#selectedId) {
+    if (!championId) return;
+    this.#backdropOffsets.set(championId, y);
     const config = getConfig();
     const champions = config.champions.map(
-      (entry) => entry.actorId === drag.championId ? { ...entry, artworkY: drag.position } : entry
+      (entry) => entry.actorId === championId ? { ...entry, artworkY: y } : entry
     );
     void setConfig({ ...config, champions });
-  };
+  }
   _canRender() {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
   }
@@ -746,6 +818,8 @@ class SelectionApp extends BaseApp {
     this.element?.removeEventListener("pointermove", this.#onBackdropPointerMove);
     this.element?.removeEventListener("pointerup", this.#onBackdropPointerUp);
     this.element?.removeEventListener("pointercancel", this.#onBackdropPointerUp);
+    this.element?.removeEventListener("input", this.#onBackdropRange);
+    this.element?.removeEventListener("change", this.#onBackdropRange);
     delete this.element?.dataset.escDiamondsBound;
     delete this.element?.dataset.escBackdropBound;
     if (this.#diamondTimer !== null) {
@@ -772,6 +846,8 @@ class SelectionApp extends BaseApp {
       this.element.addEventListener("pointermove", this.#onBackdropPointerMove);
       this.element.addEventListener("pointerup", this.#onBackdropPointerUp);
       this.element.addEventListener("pointercancel", this.#onBackdropPointerUp);
+      this.element.addEventListener("input", this.#onBackdropRange);
+      this.element.addEventListener("change", this.#onBackdropRange);
       this.element.dataset.escBackdropBound = "true";
     }
     if (this.element.dataset.escDiamondsBound !== "true") {
@@ -793,10 +869,19 @@ class SelectionApp extends BaseApp {
     const champion = champions.find((entry) => entry.id === this.#selectedId) ?? null;
     const actor = champion ? actors.find((entry) => entry.id === champion.id) : void 0;
     const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
+    const backdrop = detail ? renderBackdrop({
+      img: detail.img,
+      y: (champion && this.#backdropOffsets.get(champion.id)) ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
+      title: this.#tab === "identity" ? t("EPIC_SELECT.tabs.identity") : t("EPIC_SELECT.stats.title"),
+      hint: t("EPIC_SELECT.selection.backdropHint"),
+      frameLabel: t("EPIC_SELECT.selection.backdropFrame"),
+      doneLabel: t("EPIC_SELECT.selection.backdropDone"),
+      upLabel: t("EPIC_SELECT.selection.backdropUp"),
+      downLabel: t("EPIC_SELECT.selection.backdropDown")
+    }) : "";
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
-      detailBackdrop: detail ? cssUrl(detail.img) : "",
-      detailBackdropY: (champion && this.#backdropOffsets.get(champion.id)) ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
+      backdrop,
       filters: FILTERS.map((filter) => ({
         ...filter,
         label: t(filter.labelKey),
@@ -842,8 +927,7 @@ class SelectionApp extends BaseApp {
         equipped: t("EPIC_SELECT.inventory.equipped"),
         quantity: t("EPIC_SELECT.inventory.quantity"),
         weight: t("EPIC_SELECT.inventory.weight"),
-        none: t("EPIC_SELECT.common.none"),
-        backdropHint: t("EPIC_SELECT.selection.backdropHint")
+        none: t("EPIC_SELECT.common.none")
       },
       title: t("EPIC_SELECT.selection.title"),
       subtitle: t("EPIC_SELECT.selection.subtitle"),
@@ -879,6 +963,14 @@ class SelectionApp extends BaseApp {
         this.#tab = tab;
         this.#revealDiamonds();
         await this.render({ force: true });
+        return;
+      }
+      case "frame-backdrop": {
+        target.closest(".esc-backdrop")?.classList.toggle("is-framing");
+        return;
+      }
+      case "frame-backdrop-done": {
+        target.closest(".esc-backdrop")?.classList.remove("is-framing");
         return;
       }
       case "create": {

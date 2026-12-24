@@ -1,6 +1,6 @@
 # AGENT.md — Guía del agente de desarrollo
 
-> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.5**.
+> Documento vivo. Define arquitectura y convenciones del módulo **Epic Select Champion** para Foundry VTT v14. Versión: **0.3.6**.
 
 ---
 
@@ -30,7 +30,7 @@ Ingeniero principal de `epic-select-champion`. Responsabilidades:
 
 - **TypeScript** (ES2022) compilado con Vite a `dist/module.mjs`. El bundle se commitea para que el manifest de `main` sea instalable sin CI.
 - **SCSS** compilado con Sass a `styles/epic-select-champion.css`. Prefijo CSS: `esc-`.
-- **Handlebars**: `loadTemplates()` en `init` precarga `Object.values(TEMPLATES)`; las plantillas viven en `templates/`, `templates/tabs/` y `templates/parts/` (partial compartido `backdrop.hbs`), y se referencian desde `PARTS[].template` o como partials.
+- **Handlebars**: `loadTemplates()` en `init` precarga `Object.values(TEMPLATES)`; las plantillas viven en `templates/` y `templates/tabs/`. La cabecera con arte compartida por Identity y Statistics la genera `renderBackdrop()` en `src/data/backdrop.ts` y se inyecta con `{{{backdrop}}}` (evita partials anidados con hash).
 - **UI:** `HandlebarsApplicationMixin(ApplicationV2)`, eventos `data-action` vía `_onClickAction`.
 - **Persistencia:** un único setting `world` (`epic-select-champion.config`) con la lista de actores, rol, arte opcional y fondo.
 - **Tests:** Vitest sobre helpers puros (`src/data/*`), sin globals de Foundry.
@@ -112,4 +112,4 @@ Disponible en `ready` como `game.modules.get("epic-select-champion").api` y vía
 - `openConfig()` — abre la configuración del GM.
 - `SelectionApp` / `SelectionConfigApp` — clases para extensiones.
 
-_Última actualización: 0.3.5 (cabecera de arte compartida por Identity y Statistics, reorganización de Identity y ajuste vertical por arrastre guardado por campeón en `artworkY`)._
+_Última actualización: 0.3.6 (cabecera generada desde `src/data/backdrop.ts`, botón «Cuadrar imagen» al pasar el mouse con control vertical + arrastre, e Identity a ancho completo)._
