@@ -234,8 +234,8 @@ describe("buildActorDetail", () => {
     );
     const feats = detail.featureGroups.find((g) => g.key === "feat");
     expect(feats?.items.map((i) => ({ name: i.name, subtitle: i.subtitle }))).toEqual([
-      { name: "Ability Score Improvement", subtitle: "General Feat · Level 4" },
-      { name: "Alert", subtitle: "Origin Feat" },
+      { name: "Ability Score Improvement", subtitle: "Dote general · Nivel 4" },
+      { name: "Alert", subtitle: "Dote de origen" },
       { name: "Great Weapon Mastery", subtitle: "Weapon Mastery" },
     ]);
   });

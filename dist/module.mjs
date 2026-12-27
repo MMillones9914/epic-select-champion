@@ -757,11 +757,12 @@ function featProvenance(item) {
   const subtypeRaw = asText(type.subtype);
   const subtype = subtypeRaw.toLowerCase().replace(/[\s_-]+/g, "");
   const subtypeLabels = {
-    origin: "Origin Feat",
-    general: "General Feat",
-    fightingstyle: "Fighting Style",
-    epicboon: "Epic Boon",
-    boon: "Epic Boon"
+    origin: "Dote de origen",
+    general: "Dote general",
+    fightingstyle: "Estilo de combate",
+    epicboon: "Don épico",
+    boon: "Don épico",
+    weaponmastery: "Maestría con armas"
   };
   const parts = [];
   if (subtype) {
@@ -772,11 +773,12 @@ function featProvenance(item) {
     parts.push(requirements);
   } else {
     const prereqLevel = numeric(record$1(system.prerequisites).level, 0);
-    if (prereqLevel > 0) parts.push(`Level ${prereqLevel}`);
+    if (prereqLevel > 0) parts.push(`Nivel ${prereqLevel}`);
   }
-  const typeValue = asText(type.value).toLowerCase();
+  const typeValueRaw = asText(type.value);
+  const typeValue = typeValueRaw.toLowerCase().replace(/[\s_-]+/g, "");
   if (typeValue && typeValue !== "feat" && !subtype) {
-    parts.unshift(prettyLabel(asText(type.value)));
+    parts.unshift(subtypeLabels[typeValue] ?? prettyLabel(typeValueRaw));
   }
   return parts.filter(Boolean).join(" · ");
 }
