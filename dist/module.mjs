@@ -1,6 +1,8 @@
 const MODULE_ID = "epic-select-champion";
 const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
+  configSelection: `modules/${MODULE_ID}/templates/config-selection.hbs`,
+  configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
@@ -32,16 +34,16 @@ function cssUrl(value) {
 function isRoleId(value) {
   return typeof value === "string" && ROLE_IDS.includes(value);
 }
-function asRecord(value) {
+function asRecord$1(value) {
   return value && typeof value === "object" ? value : {};
 }
 function normalizeConfig(raw) {
-  const source = asRecord(raw);
+  const source = asRecord$1(raw);
   const champions = [];
   const seen = /* @__PURE__ */ new Set();
   if (Array.isArray(source.champions)) {
     for (const candidate of source.champions) {
-      const entry = asRecord(candidate);
+      const entry = asRecord$1(candidate);
       const actorId = typeof entry.actorId === "string" ? entry.actorId.trim() : "";
       if (!actorId || seen.has(actorId)) continue;
       seen.add(actorId);
@@ -83,6 +85,163 @@ function removeChampion(config, index) {
     ...config,
     champions: config.champions.filter((_, position) => position !== index)
   });
+}
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      default:
+        return "&#39;";
+    }
+  });
+}
+function clampBackdropY(value) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_Y;
+}
+function clampBackdropOpacity(value) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_OPACITY;
+}
+function renderBackdrop(data) {
+  const y = clampBackdropY(data.y);
+  const opacity = clampBackdropOpacity(data.opacity);
+  const image = cssUrl(data.img);
+  const title = escapeHtml(data.title);
+  const hint = escapeHtml(data.hint);
+  const frameLabel = escapeHtml(data.frameLabel);
+  const doneLabel = escapeHtml(data.doneLabel);
+  const upLabel = escapeHtml(data.upLabel);
+  const downLabel = escapeHtml(data.downLabel);
+  const opacityLabel = escapeHtml(data.opacityLabel);
+  return `
+    <div class="esc-backdrop">
+      <div
+        class="esc-backdrop__image"
+        style="background-image: ${image}; background-position: center ${y}%; opacity: ${opacity}%;"
+      ></div>
+      <h2>${title}</h2>
+      <button
+        type="button"
+        class="esc-backdrop__frame-btn"
+        data-action="frame-backdrop"
+        title="${hint}"
+        aria-label="${hint}"
+      ><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> ${frameLabel}</button>
+      <div class="esc-backdrop__controls" aria-label="${hint}">
+        <div class="esc-backdrop__control">
+          <span class="esc-backdrop__axis">${upLabel}</span>
+          <input
+            type="range"
+            class="esc-backdrop__range"
+            min="0"
+            max="100"
+            step="1"
+            value="${y}"
+            data-action="backdrop-range"
+            title="${hint}"
+            aria-label="${hint}"
+          />
+          <span class="esc-backdrop__axis">${downLabel}</span>
+        </div>
+        <div class="esc-backdrop__control">
+          <span class="esc-backdrop__axis">${opacityLabel} <output class="esc-backdrop__opacity-value">${opacity}%</output></span>
+          <input
+            type="range"
+            class="esc-backdrop__opacity"
+            min="0"
+            max="100"
+            step="1"
+            value="${opacity}"
+            data-action="backdrop-opacity"
+            title="${opacityLabel}"
+            aria-label="${opacityLabel}"
+          />
+          <button type="button" class="esc-backdrop__done" data-action="frame-backdrop-done">${doneLabel}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+const ABILITY_METHODS = ["standardArray", "pointBuy27", "roll4d6"];
+const ABILITY_ADJUSTMENTS = ["twoAndOne", "allThree"];
+const CREATION_BACKDROP_KEYS = ["faction", "species", "class", "stats", "equipment"];
+function defaultBackdrop() {
+  return { path: "", y: DEFAULT_ARTWORK_Y, opacity: DEFAULT_ARTWORK_OPACITY };
+}
+function defaultBackdrops() {
+  return {
+    faction: defaultBackdrop(),
+    species: defaultBackdrop(),
+    class: defaultBackdrop(),
+    stats: defaultBackdrop(),
+    equipment: defaultBackdrop()
+  };
+}
+const DEFAULT_CREATION_CONFIG = Object.freeze({
+  startingLevel: 1,
+  abilityMethod: "standardArray",
+  abilityAdjustment: "twoAndOne",
+  factionsEnabled: false,
+  sources: [],
+  backdrops: defaultBackdrops()
+});
+const PACK_NAME$1 = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
+function asRecord(value) {
+  return value && typeof value === "object" ? value : {};
+}
+function getCreationConfigLabelKeys(key) {
+  switch (key) {
+    case "faction":
+      return { labelKey: "EPIC_SELECT.configCreation.backdrop.faction", icon: "fa-solid fa-banner" };
+    case "species":
+      return { labelKey: "EPIC_SELECT.configCreation.backdrop.species", icon: "fa-solid fa-dna" };
+    case "class":
+      return { labelKey: "EPIC_SELECT.configCreation.backdrop.class", icon: "fa-solid fa-shield-halved" };
+    case "stats":
+      return { labelKey: "EPIC_SELECT.configCreation.backdrop.stats", icon: "fa-solid fa-dumbbell" };
+    case "equipment":
+      return { labelKey: "EPIC_SELECT.configCreation.backdrop.equipment", icon: "fa-solid fa-backpack" };
+  }
+}
+function normalizeCreationConfig(raw) {
+  const source = asRecord(raw);
+  const level = Number(source.startingLevel);
+  const sources = [];
+  const seen = /* @__PURE__ */ new Set();
+  if (Array.isArray(source.sources)) {
+    for (const candidate of source.sources) {
+      if (typeof candidate !== "string") continue;
+      const name = candidate.trim();
+      if (!PACK_NAME$1.test(name) || seen.has(name)) continue;
+      seen.add(name);
+      sources.push(name);
+    }
+  }
+  const rawBackdrops = asRecord(source.backdrops);
+  const backdrops = Object.fromEntries(
+    CREATION_BACKDROP_KEYS.map((key) => {
+      const entry = asRecord(rawBackdrops[key]);
+      return [key, {
+        path: cleanPath(entry.path),
+        y: clampBackdropY(Number(entry.y)),
+        opacity: clampBackdropOpacity(Number(entry.opacity))
+      }];
+    })
+  );
+  return {
+    startingLevel: Number.isFinite(level) ? Math.min(20, Math.max(1, Math.round(level))) : 1,
+    abilityMethod: ABILITY_METHODS.includes(source.abilityMethod) ? source.abilityMethod : "standardArray",
+    abilityAdjustment: ABILITY_ADJUSTMENTS.includes(source.abilityAdjustment) ? source.abilityAdjustment : "twoAndOne",
+    factionsEnabled: source.factionsEnabled === true,
+    sources,
+    backdrops
+  };
 }
 const ROLES = [
   { id: "tank", labelKey: "EPIC_SELECT.roles.tank", icon: "fa-solid fa-shield-halved" },
@@ -126,6 +285,7 @@ function availableActors(config, actors) {
   return actors.filter((actor) => !used.has(actor.id));
 }
 const CONFIG_KEY = "config";
+const CREATION_CONFIG_KEY = "creationConfig";
 function registerSettings() {
   game.settings.register(MODULE_ID, CONFIG_KEY, {
     name: "EPIC_SELECT.settings.config.name",
@@ -135,12 +295,26 @@ function registerSettings() {
     type: Object,
     default: DEFAULT_CONFIG
   });
+  game.settings.register(MODULE_ID, CREATION_CONFIG_KEY, {
+    name: "EPIC_SELECT.settings.creationConfig.name",
+    hint: "EPIC_SELECT.settings.creationConfig.hint",
+    scope: "world",
+    config: false,
+    type: Object,
+    default: DEFAULT_CREATION_CONFIG
+  });
 }
 function getConfig() {
   return normalizeConfig(game.settings.get(MODULE_ID, CONFIG_KEY));
 }
 async function setConfig(config) {
   await game.settings.set(MODULE_ID, CONFIG_KEY, normalizeConfig(config));
+}
+function getCreationConfig() {
+  return normalizeCreationConfig(game.settings.get(MODULE_ID, CREATION_CONFIG_KEY));
+}
+async function setCreationConfig(config) {
+  await game.settings.set(MODULE_ID, CREATION_CONFIG_KEY, normalizeCreationConfig(config));
 }
 function t(key, data) {
   const localized2 = game.i18n.localize(key);
@@ -152,6 +326,7 @@ function t(key, data) {
 }
 const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
+const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 class SelectionConfigApp extends BaseApp$1 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-config`,
@@ -162,18 +337,33 @@ class SelectionConfigApp extends BaseApp$1 {
       icon: "fa-solid fa-crown",
       resizable: true
     },
-    position: { width: 760, height: 640 }
+    position: { width: 780, height: 680 }
+  };
+  static TABS = {
+    primary: {
+      initial: "selection",
+      labelPrefix: "EPIC_SELECT.config.tabs",
+      tabs: [
+        { id: "selection", icon: "fa-solid fa-users" },
+        { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" }
+      ]
+    }
   };
   static PARTS = {
-    main: { template: TEMPLATES.config, scrollable: [".esc-config__rows"] }
+    main: {
+      template: TEMPLATES.config,
+      scrollable: [".esc-config__rows", ".esc-config__tabpanel--creation"]
+    }
   };
   /** Unsaved edits live here so add/remove never discards form changes. */
   draft = getConfig();
+  creationDraft = getCreationConfig();
   drop = null;
   _canRender() {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
   }
-  async _prepareContext() {
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
     const actors = [...game.actors];
     const rows = this.draft.champions.map((entry, index) => {
       const actor = actors.find((candidate) => candidate.id === entry.actorId);
@@ -184,7 +374,19 @@ class SelectionConfigApp extends BaseApp$1 {
         missing: !actor
       };
     });
+    const sources = new Set(this.creationDraft.sources);
+    const availablePacks = [...game.packs].map((pack) => String(pack.metadata?.id ?? pack.collection ?? "").trim()).filter((name) => PACK_NAME.test(name) && !sources.has(name)).sort((a, b) => a.localeCompare(b));
+    const creationBackdrops = CREATION_BACKDROP_KEYS.map((key) => {
+      const info = getCreationConfigLabelKeys(key);
+      return {
+        key,
+        icon: info.icon,
+        label: t(info.labelKey),
+        ...this.creationDraft.backdrops[key]
+      };
+    });
     return {
+      ...context,
       background: this.draft.background,
       rows,
       actors,
@@ -192,7 +394,12 @@ class SelectionConfigApp extends BaseApp$1 {
       hasRows: rows.length > 0,
       hasActors: actors.length > 0,
       dropTitle: t("EPIC_SELECT.config.dropTitle"),
-      dropHint: t("EPIC_SELECT.config.dropHint")
+      dropHint: t("EPIC_SELECT.config.dropHint"),
+      creation: this.creationDraft,
+      abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
+      abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
+      availablePacks,
+      creationBackdrops
     };
   }
   /** Binds the actor drop zone once per rendered DOM element. */
@@ -218,19 +425,21 @@ class SelectionConfigApp extends BaseApp$1 {
   async _onClickAction(_event, target) {
     switch (target.dataset.action) {
       case "add": {
-        const draft = this.#readForm();
-        const nextId = availableActors(draft, [...game.actors])[0]?.id ?? "";
-        this.draft = addChampion(draft, nextId);
+        this.#syncDrafts();
+        const nextId = availableActors(this.draft, [...game.actors])[0]?.id ?? "";
+        this.draft = addChampion(this.draft, nextId);
         await this.render({ force: true });
         return;
       }
       case "remove": {
+        this.#syncDrafts();
         const index = Number(target.closest("[data-index]")?.dataset.index);
-        this.draft = removeChampion(this.#readForm(), index);
+        this.draft = removeChampion(this.draft, index);
         await this.render({ force: true });
         return;
       }
       case "pickImage": {
+        this.#syncDrafts();
         const input = this.#form()?.elements.namedItem("background");
         new foundry.applications.apps.FilePicker({
           type: "image",
@@ -243,8 +452,64 @@ class SelectionConfigApp extends BaseApp$1 {
         }).render(true);
         return;
       }
+      case "addSource": {
+        this.#syncDrafts();
+        const form = this.#form();
+        const data = form ? new FormData(form) : null;
+        const custom = typeof data?.get("newSourceCustom") === "string" ? String(data.get("newSourceCustom")).trim() : "";
+        const selected = typeof data?.get("newSourcePack") === "string" ? String(data.get("newSourcePack")).trim() : "";
+        const candidate = custom || selected;
+        if (!PACK_NAME.test(candidate)) {
+          ui.notifications.warn(t("EPIC_SELECT.configCreation.invalidSource"));
+          return;
+        }
+        if (this.creationDraft.sources.includes(candidate)) {
+          ui.notifications.info(t("EPIC_SELECT.configCreation.sourceExists", { name: candidate }));
+          return;
+        }
+        this.creationDraft = {
+          ...this.creationDraft,
+          sources: [...this.creationDraft.sources, candidate].sort((a, b) => a.localeCompare(b))
+        };
+        await this.render({ force: true });
+        return;
+      }
+      case "removeSource": {
+        this.#syncDrafts();
+        const source = target.dataset.source ?? "";
+        this.creationDraft = {
+          ...this.creationDraft,
+          sources: this.creationDraft.sources.filter((candidate) => candidate !== source)
+        };
+        await this.render({ force: true });
+        return;
+      }
+      case "pickCreationImage": {
+        this.#syncDrafts();
+        const key = target.dataset.key;
+        if (!key || !CREATION_BACKDROP_KEYS.includes(key)) return;
+        const input = this.#form()?.elements.namedItem(`backdrops.${key}.path`);
+        new foundry.applications.apps.FilePicker({
+          type: "image",
+          callback: (path) => {
+            const value = cleanPath(path);
+            if (!value || !input) return;
+            input.value = value;
+            this.creationDraft = {
+              ...this.creationDraft,
+              backdrops: {
+                ...this.creationDraft.backdrops,
+                [key]: { ...this.creationDraft.backdrops[key], path: value }
+              }
+            };
+          }
+        }).render(true);
+        return;
+      }
       case "save": {
-        await setConfig(this.#readForm());
+        this.#syncDrafts();
+        await setConfig(this.draft);
+        await setCreationConfig(this.creationDraft);
         ui.notifications.info(t("EPIC_SELECT.config.saved"));
         await this.close();
         return;
@@ -268,9 +533,9 @@ class SelectionConfigApp extends BaseApp$1 {
       ui.notifications.warn(t("EPIC_SELECT.config.onlyWorldActors"));
       return;
     }
-    const draft = this.#readForm();
-    const updated = addChampion(draft, actor.id);
-    if (updated === draft) {
+    this.#syncDrafts();
+    const updated = addChampion(this.draft, actor.id);
+    if (updated === this.draft) {
       ui.notifications.info(t("EPIC_SELECT.config.alreadyAdded", { name: actor.name }));
       return;
     }
@@ -283,8 +548,13 @@ class SelectionConfigApp extends BaseApp$1 {
     const target = fromEvent instanceof HTMLElement && fromEvent.matches(DROP_SELECTOR) ? fromEvent : this.element?.querySelector(DROP_SELECTOR);
     target?.classList.toggle("is-drop-target", active);
   }
-  /** Reads the current DOM state into the normalized config shape. */
-  #readForm() {
+  /** Reads both tab sections into the drafts before any action or save. */
+  #syncDrafts() {
+    this.draft = this.#readSelectionForm();
+    this.creationDraft = this.#readCreationForm();
+  }
+  /** Reads the selection tab DOM into the normalized config shape. */
+  #readSelectionForm() {
     const form = this.#form();
     if (!form) return normalizeConfig(this.draft);
     const data = new FormData(form);
@@ -304,6 +574,28 @@ class SelectionConfigApp extends BaseApp$1 {
       };
     });
     return normalizeConfig({ background: value("background"), champions });
+  }
+  /** Reads the creation tab DOM into the normalized creation config shape. */
+  #readCreationForm() {
+    const form = this.#form();
+    if (!form) return normalizeCreationConfig(this.creationDraft);
+    const data = new FormData(form);
+    const value = (key) => data.get(key) ?? "";
+    const backdrops = Object.fromEntries(
+      CREATION_BACKDROP_KEYS.map((key) => [key, {
+        path: value(`backdrops.${key}.path`),
+        y: value(`backdrops.${key}.y`),
+        opacity: value(`backdrops.${key}.opacity`)
+      }])
+    );
+    return normalizeCreationConfig({
+      ...this.creationDraft,
+      startingLevel: value("startingLevel"),
+      abilityMethod: value("abilityMethod"),
+      abilityAdjustment: value("abilityAdjustment"),
+      factionsEnabled: data.has("factionsEnabled"),
+      backdrops
+    });
   }
   #form() {
     return this.element?.querySelector("form") ?? null;
@@ -962,88 +1254,6 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
     inventoryGroups: inventoryData.inventoryGroups,
     isMagical
   };
-}
-function escapeHtml(value) {
-  return value.replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case "&":
-        return "&amp;";
-      case "<":
-        return "&lt;";
-      case ">":
-        return "&gt;";
-      case '"':
-        return "&quot;";
-      default:
-        return "&#39;";
-    }
-  });
-}
-function clampBackdropY(value) {
-  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_Y;
-}
-function clampBackdropOpacity(value) {
-  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_OPACITY;
-}
-function renderBackdrop(data) {
-  const y = clampBackdropY(data.y);
-  const opacity = clampBackdropOpacity(data.opacity);
-  const image = cssUrl(data.img);
-  const title = escapeHtml(data.title);
-  const hint = escapeHtml(data.hint);
-  const frameLabel = escapeHtml(data.frameLabel);
-  const doneLabel = escapeHtml(data.doneLabel);
-  const upLabel = escapeHtml(data.upLabel);
-  const downLabel = escapeHtml(data.downLabel);
-  const opacityLabel = escapeHtml(data.opacityLabel);
-  return `
-    <div class="esc-backdrop">
-      <div
-        class="esc-backdrop__image"
-        style="background-image: ${image}; background-position: center ${y}%; opacity: ${opacity}%;"
-      ></div>
-      <h2>${title}</h2>
-      <button
-        type="button"
-        class="esc-backdrop__frame-btn"
-        data-action="frame-backdrop"
-        title="${hint}"
-        aria-label="${hint}"
-      ><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> ${frameLabel}</button>
-      <div class="esc-backdrop__controls" aria-label="${hint}">
-        <div class="esc-backdrop__control">
-          <span class="esc-backdrop__axis">${upLabel}</span>
-          <input
-            type="range"
-            class="esc-backdrop__range"
-            min="0"
-            max="100"
-            step="1"
-            value="${y}"
-            data-action="backdrop-range"
-            title="${hint}"
-            aria-label="${hint}"
-          />
-          <span class="esc-backdrop__axis">${downLabel}</span>
-        </div>
-        <div class="esc-backdrop__control">
-          <span class="esc-backdrop__axis">${opacityLabel} <output class="esc-backdrop__opacity-value">${opacity}%</output></span>
-          <input
-            type="range"
-            class="esc-backdrop__opacity"
-            min="0"
-            max="100"
-            step="1"
-            value="${opacity}"
-            data-action="backdrop-opacity"
-            title="${opacityLabel}"
-            aria-label="${opacityLabel}"
-          />
-          <button type="button" class="esc-backdrop__done" data-action="frame-backdrop-done">${doneLabel}</button>
-        </div>
-      </div>
-    </div>
-  `;
 }
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DETAIL_TABS = [

@@ -5,6 +5,8 @@ export const MODULE_TITLE = "Epic Select Champion";
 /** Templates are loaded once at `init` and referenced by `PARTS.template` or as partials. */
 export const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
+  configSelection: `modules/${MODULE_ID}/templates/config-selection.hbs`,
+  configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,

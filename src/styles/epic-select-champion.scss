@@ -991,12 +991,64 @@ body.epic-select-active {
 }
 
 .esc-config {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
   height: 100%;
   padding: 20px 22px;
   font-family: var(--font-primary, "Signika", sans-serif);
+
+  &__tabs {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    border-bottom: 1px solid $esc-line;
+  }
+
+  &__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    color: $esc-muted;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: $esc-gold-soft;
+    }
+
+    &.active {
+      border-color: $esc-line;
+      background: rgba(232, 196, 122, 0.1);
+      color: $esc-gold-soft;
+    }
+  }
+
+  &__tabpanel {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+
+    &.active {
+      display: flex;
+    }
+
+    &--creation {
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+  }
 
   &__intro,
   &__hint {
@@ -1012,6 +1064,7 @@ body.epic-select-active {
 
   &__section--roster {
     display: grid;
+    flex: 1;
     grid-template-rows: auto auto auto minmax(0, 1fr);
     min-height: 0;
 
@@ -1170,8 +1223,134 @@ body.epic-select-active {
     font-style: italic;
   }
 
+  &__creation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin-top: 10px;
+
+    label:not(.esc-config__toggle) {
+      display: grid;
+      gap: 4px;
+      color: $esc-muted;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    input,
+    select {
+      width: 100%;
+      color: $esc-text;
+    }
+  }
+
+  &__sources-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-top: 10px;
+
+    input,
+    select {
+      width: 100%;
+      min-width: 0;
+      color: $esc-text;
+    }
+  }
+
+  &__sources {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+
+    i {
+      color: $esc-gold;
+    }
+
+    span {
+      flex: 1;
+      font-size: 0.85rem;
+    }
+  }
+
+  &__backdrops {
+    display: grid;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  &__backdrop {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+
+    > input {
+      width: 100%;
+      color: $esc-text;
+    }
+  }
+
+  &__backdrop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      color: $esc-gold-soft;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .esc-config__button {
+      min-height: 28px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+    }
+  }
+
+  &__framing {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    label {
+      display: grid;
+      gap: 4px;
+      color: $esc-muted;
+      font-size: 0.72rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: $esc-gold;
+    }
+  }
+
   &__footer {
     display: flex;
+    flex: none;
     justify-content: flex-end;
     gap: 10px;
     padding-top: 12px;

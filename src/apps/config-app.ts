@@ -6,15 +6,25 @@ import {
   removeChampion,
   type SelectionConfig,
 } from "../data/config.js";
+import {
+  ABILITY_ADJUSTMENTS,
+  ABILITY_METHODS,
+  CREATION_BACKDROP_KEYS,
+  getCreationConfigLabelKeys,
+  normalizeCreationConfig,
+  type CreationBackdropKey,
+  type CreationConfig,
+} from "../data/creation-config.js";
 import { ROLES } from "../data/roles.js";
 import { availableActors } from "../data/roster.js";
-import { getConfig, setConfig } from "../settings.js";
+import { getConfig, getCreationConfig, setConfig, setCreationConfig } from "../settings.js";
 import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
+const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 
-/** GM window that edits every step of the selection flow. */
+/** GM window with two tabs: champion selection and hero-creation rules. */
 export class SelectionConfigApp extends BaseApp {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-config`,
@@ -25,22 +35,38 @@ export class SelectionConfigApp extends BaseApp {
       icon: "fa-solid fa-crown",
       resizable: true,
     },
-    position: { width: 760, height: 640 },
+    position: { width: 780, height: 680 },
+  };
+
+  static TABS = {
+    primary: {
+      initial: "selection",
+      labelPrefix: "EPIC_SELECT.config.tabs",
+      tabs: [
+        { id: "selection", icon: "fa-solid fa-users" },
+        { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" },
+      ],
+    },
   };
 
   static PARTS = {
-    main: { template: TEMPLATES.config, scrollable: [".esc-config__rows"] },
+    main: {
+      template: TEMPLATES.config,
+      scrollable: [".esc-config__rows", ".esc-config__tabpanel--creation"],
+    },
   };
 
   /** Unsaved edits live here so add/remove never discards form changes. */
   private draft: SelectionConfig = getConfig();
+  private creationDraft: CreationConfig = getCreationConfig();
   private drop: FoundryApi.DragDropController | null = null;
 
   protected _canRender(): false | void {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
   }
 
-  protected async _prepareContext(): Promise<Record<string, unknown>> {
+  protected async _prepareContext(options?: unknown): Promise<Record<string, unknown>> {
+    const context = await super._prepareContext(options);
     const actors = [...game.actors];
     const rows = this.draft.champions.map((entry, index) => {
       const actor = actors.find((candidate) => candidate.id === entry.actorId);
@@ -52,7 +78,24 @@ export class SelectionConfigApp extends BaseApp {
       };
     });
 
+    const sources = new Set(this.creationDraft.sources);
+    const availablePacks = [...game.packs]
+      .map((pack) => String(pack.metadata?.id ?? pack.collection ?? "").trim())
+      .filter((name) => PACK_NAME.test(name) && !sources.has(name))
+      .sort((a, b) => a.localeCompare(b));
+
+    const creationBackdrops = CREATION_BACKDROP_KEYS.map((key) => {
+      const info = getCreationConfigLabelKeys(key);
+      return {
+        key,
+        icon: info.icon,
+        label: t(info.labelKey),
+        ...this.creationDraft.backdrops[key],
+      };
+    });
+
     return {
+      ...context,
       background: this.draft.background,
       rows,
       actors,
@@ -61,6 +104,11 @@ export class SelectionConfigApp extends BaseApp {
       hasActors: actors.length > 0,
       dropTitle: t("EPIC_SELECT.config.dropTitle"),
       dropHint: t("EPIC_SELECT.config.dropHint"),
+      creation: this.creationDraft,
+      abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
+      abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
+      availablePacks,
+      creationBackdrops,
     };
   }
 
@@ -89,19 +137,21 @@ export class SelectionConfigApp extends BaseApp {
   protected async _onClickAction(_event: PointerEvent, target: HTMLElement): Promise<void> {
     switch (target.dataset.action) {
       case "add": {
-        const draft = this.#readForm();
-        const nextId = availableActors(draft, [...game.actors])[0]?.id ?? "";
-        this.draft = addChampion(draft, nextId);
+        this.#syncDrafts();
+        const nextId = availableActors(this.draft, [...game.actors])[0]?.id ?? "";
+        this.draft = addChampion(this.draft, nextId);
         await this.render({ force: true });
         return;
       }
       case "remove": {
+        this.#syncDrafts();
         const index = Number(target.closest<HTMLElement>("[data-index]")?.dataset.index);
-        this.draft = removeChampion(this.#readForm(), index);
+        this.draft = removeChampion(this.draft, index);
         await this.render({ force: true });
         return;
       }
       case "pickImage": {
+        this.#syncDrafts();
         const input = this.#form()?.elements.namedItem("background") as HTMLInputElement | null;
         new foundry.applications.apps.FilePicker({
           type: "image",
@@ -114,8 +164,68 @@ export class SelectionConfigApp extends BaseApp {
         }).render(true);
         return;
       }
+      case "addSource": {
+        this.#syncDrafts();
+        const form = this.#form();
+        const data = form ? new FormData(form) : null;
+        const custom = typeof data?.get("newSourceCustom") === "string"
+          ? String(data.get("newSourceCustom")).trim()
+          : "";
+        const selected = typeof data?.get("newSourcePack") === "string"
+          ? String(data.get("newSourcePack")).trim()
+          : "";
+        const candidate = custom || selected;
+        if (!PACK_NAME.test(candidate)) {
+          ui.notifications.warn(t("EPIC_SELECT.configCreation.invalidSource"));
+          return;
+        }
+        if (this.creationDraft.sources.includes(candidate)) {
+          ui.notifications.info(t("EPIC_SELECT.configCreation.sourceExists", { name: candidate }));
+          return;
+        }
+        this.creationDraft = {
+          ...this.creationDraft,
+          sources: [...this.creationDraft.sources, candidate].sort((a, b) => a.localeCompare(b)),
+        };
+        await this.render({ force: true });
+        return;
+      }
+      case "removeSource": {
+        this.#syncDrafts();
+        const source = target.dataset.source ?? "";
+        this.creationDraft = {
+          ...this.creationDraft,
+          sources: this.creationDraft.sources.filter((candidate) => candidate !== source),
+        };
+        await this.render({ force: true });
+        return;
+      }
+      case "pickCreationImage": {
+        this.#syncDrafts();
+        const key = target.dataset.key as CreationBackdropKey | undefined;
+        if (!key || !CREATION_BACKDROP_KEYS.includes(key)) return;
+        const input = this.#form()?.elements.namedItem(`backdrops.${key}.path`) as HTMLInputElement | null;
+        new foundry.applications.apps.FilePicker({
+          type: "image",
+          callback: (path: unknown) => {
+            const value = cleanPath(path);
+            if (!value || !input) return;
+            input.value = value;
+            this.creationDraft = {
+              ...this.creationDraft,
+              backdrops: {
+                ...this.creationDraft.backdrops,
+                [key]: { ...this.creationDraft.backdrops[key], path: value },
+              },
+            };
+          },
+        }).render(true);
+        return;
+      }
       case "save": {
-        await setConfig(this.#readForm());
+        this.#syncDrafts();
+        await setConfig(this.draft);
+        await setCreationConfig(this.creationDraft);
         ui.notifications.info(t("EPIC_SELECT.config.saved"));
         await this.close();
         return;
@@ -143,9 +253,9 @@ export class SelectionConfigApp extends BaseApp {
       return;
     }
 
-    const draft = this.#readForm();
-    const updated = addChampion(draft, actor.id);
-    if (updated === draft) {
+    this.#syncDrafts();
+    const updated = addChampion(this.draft, actor.id);
+    if (updated === this.draft) {
       ui.notifications.info(t("EPIC_SELECT.config.alreadyAdded", { name: actor.name }));
       return;
     }
@@ -163,8 +273,14 @@ export class SelectionConfigApp extends BaseApp {
     target?.classList.toggle("is-drop-target", active);
   }
 
-  /** Reads the current DOM state into the normalized config shape. */
-  #readForm(): SelectionConfig {
+  /** Reads both tab sections into the drafts before any action or save. */
+  #syncDrafts(): void {
+    this.draft = this.#readSelectionForm();
+    this.creationDraft = this.#readCreationForm();
+  }
+
+  /** Reads the selection tab DOM into the normalized config shape. */
+  #readSelectionForm(): SelectionConfig {
     const form = this.#form();
     if (!form) return normalizeConfig(this.draft);
     const data = new FormData(form);
@@ -187,6 +303,30 @@ export class SelectionConfigApp extends BaseApp {
     });
 
     return normalizeConfig({ background: value("background"), champions });
+  }
+
+  /** Reads the creation tab DOM into the normalized creation config shape. */
+  #readCreationForm(): CreationConfig {
+    const form = this.#form();
+    if (!form) return normalizeCreationConfig(this.creationDraft);
+    const data = new FormData(form);
+    const value = (key: string): unknown => data.get(key) ?? "";
+    const backdrops = Object.fromEntries(
+      CREATION_BACKDROP_KEYS.map((key) => [key, {
+        path: value(`backdrops.${key}.path`),
+        y: value(`backdrops.${key}.y`),
+        opacity: value(`backdrops.${key}.opacity`),
+      }]),
+    );
+
+    return normalizeCreationConfig({
+      ...this.creationDraft,
+      startingLevel: value("startingLevel"),
+      abilityMethod: value("abilityMethod"),
+      abilityAdjustment: value("abilityAdjustment"),
+      factionsEnabled: data.has("factionsEnabled"),
+      backdrops,
+    });
   }
 
   #form(): HTMLFormElement | null {

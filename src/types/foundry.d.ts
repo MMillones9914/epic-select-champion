@@ -6,6 +6,7 @@
 declare class ApplicationV2Base {
   static DEFAULT_OPTIONS: Record<string, unknown>;
   static PARTS: Record<string, { template: string; root?: boolean; scrollable?: string[] }>;
+  static TABS: Record<string, unknown>;
   readonly element: HTMLElement;
   readonly form: HTMLFormElement | null;
 
@@ -129,6 +130,13 @@ declare const Hooks: {
 declare const game: {
   user: { isGM: boolean };
   i18n: { localize(key: string): string };
+  packs: {
+    [Symbol.iterator](): IterableIterator<{
+      metadata?: { id?: string; package?: string; name?: string };
+      collection?: string;
+      documentName?: string;
+    }>;
+  };
   actors: {
     [Symbol.iterator](): IterableIterator<FoundryActor>;
     get(id: string): FoundryActor | undefined;

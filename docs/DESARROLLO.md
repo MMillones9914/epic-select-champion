@@ -273,11 +273,63 @@ Cada pestaña es un partial cargado en `init` y renderizado condicionalmente des
 
 ---
 
-## Paso 14 — Próximos hitos (no incluidos en 0.3.9)
+## Paso 14 — Investigación de creación de personajes (D&D 2024 + Foundry/dnd5e v5)
 
-1. **M5 — Creación real:** formulario Handlebars, `Actor.create` con permisos y retorno al overlay con el nuevo campeón seleccionado.
-2. **M6 — Multijugador:** sincronizar la elección por socket y bloquear las tarjetas ya tomadas.
-3. **M7 — Pulido:** temas claros/oscuros y tests de integración con un mundo de prueba.
+Antes de tocar código se verificaron las fuentes oficiales:
+
+| Tema | Hallazgo | Fuente |
+|---|---|---|
+| Orden canónico 2024 | 1) Clase, 2) Origen (trasfondo + especie + idiomas), 3) Puntuaciones (array estándar / 4d6 descartando el menor / 27 puntos + ajustes del trasfondo, máx. 20), 4) Alineamiento, 5) Detalles (PG, CA, iniciativa, salvaciones, habilidades, Percepción pasiva, CD/espacios de conjuro, equipo) | [D&D Beyond — Creating a Character (BR 2024)](https://www.dndbeyond.com/sources/dnd/br-2024/creating-a-character) |
+| Compendiums 2024 | `dnd5e.classes24`, `dnd5e.origins24` (backgrounds + species), `dnd5e.feats24`, `dnd5e.spells24`, `dnd5e.equipment24`, `dnd5e.content24`, `dnd5e.subclasses`; la especie sigue siendo un ítem `race` | [dnd5e `release-5.3.3`](https://github.com/foundryvtt/dnd5e/tree/release-5.3.3), `system.json` (`compatibility.verified: "14"`) |
+| Avances | `AdvancementManager.forNewItem()` / `forLevelChange()` aplica las decisiones de los ítems oficiales (competencias, herramientas, idiomas, dote, ajustes `AbilityScoreImprovement`, PG, maestrías, conjuros) sobre un clon del Actor | `module/applications/advancement/advancement-manager.mjs` |
+| Equipo inicial | Clases y trasfondos traen `system.startingEquipment` como árbol (`AND`/`OR`), aunque el GM podrá definir listas manuales por clase y trasfondo | `packs/_source/classes24/fighter/fighter.yml`, `packs/_source/origins24/backgrounds/acolyte.yml` |
+| Tabpanel v14 | `ApplicationV2.TABS` con `labelPrefix`, `changeTab`, `_prepareTabs` y `nav[data-group]` + `section.tab[data-tab]` | [ApplicationV2](https://foundryvtt.com/api/v14/classes/foundry.applications.api.ApplicationV2.html), [ApplicationTabsConfiguration](https://foundryvtt.com/api/v14/interfaces/foundry.applications.types.ApplicationTabsConfiguration.html) |
+
+**Decisión de arquitectura:** el asistente recoge las decisiones en un borrador con el **orden visual inmersivo** elegido por el usuario (Facción → Especie → Clase → Subclase → Magias → Trasfondo → Dotes → Estadísticas → Equipo) y las aplica internamente en el **orden canónico de dnd5e**, creando un Actor real con ítems de los compendiums y delegando los cálculos derivados en `AdvancementManager`. Nunca se calculan PG, CA, iniciativa ni CD a mano.
+
+**Verificación:** sin cambios de código en este paso; decisiones confirmadas con el usuario antes de editar.
+
+---
+
+## Paso 15 — Parte 1: tabpanel Selección/Creación y modelo `CreationConfig`
+
+Objetivo: abrir la puerta a la creación sin tocar el comportamiento de la selección de campeones.
+
+1. **Modelo separado** (`src/data/creation-config.ts`): `CreationConfig` vive en su propio setting de mundo (`epic-select-champion.creationConfig`) para no alterar `SelectionConfig`. Guarda:
+   - `startingLevel` (1–20, por defecto 1): decide si se piden subclase y dotes.
+   - `abilityMethod`: `standardArray`, `pointBuy27`, `roll4d6`.
+   - `abilityAdjustment`: `twoAndOne` (+2/+1 o +1/+1/+1) o `allThree`.
+   - `factionsEnabled`: interruptor del GM; si está desactivado, el jugador puede elegir cualquier especie.
+   - `sources`: lista de compendiums en formato `ámbito.paquete`, validada y sin duplicados.
+   - `backdrops`: fondo a pantalla completa por paso (`faction`, `species`, `class`, `stats`, `equipment`), con `path` saneado por `cleanPath`, encuadre vertical `y` y `opacity` (0–100 %), reutilizando `clampBackdropY`/`clampBackdropOpacity`/`cssUrl`.
+   - `normalizeCreationConfig()` defiende el setting contra entradas corruptas; `creationBackdropStyle()` construye el CSS inline seguro; `getCreationConfigLabelKeys()` da etiquetas e iconos por paso.
+2. **Settings** (`src/settings.ts`): `registerSettings()` registra el nuevo setting de mundo y se añaden `getCreationConfig()` / `setCreationConfig()`.
+3. **Tabpanel** (`src/apps/config-app.ts`, `templates/config.hbs`, `templates/config-selection.hbs`, `templates/config-creation.hbs`):
+   - `static TABS = { primary: { initial: "selection", labelPrefix: "EPIC_SELECT.config.tabs", tabs: [...] } }`. `_prepareContext()` llama a `super._prepareContext(options)` para conservar `tabs` y añade el contexto de ambas pestañas.
+   - El formulario envuelve los dos `section.tab` y el `footer` compartido; los partials se registran en `TEMPLATES` y se cargan en `init`.
+   - Se conserva el `draft` de selección y se añade `creationDraft`. Antes de cualquier acción (`add`, `remove`, `addSource`, `removeSource`, `pickImage`, `pickCreationImage`) o `save`, `#syncDrafts()` lee **ambas** pestañas del DOM para no perder cambios al cambiar de tab.
+   - La pestaña de creación permite elegir nivel, método y ajuste, activar facciones, añadir/quitar compendiums instalados o escritos a mano y configurar el fondo, encuadre vertical y opacidad de cada paso (con `FilePicker`).
+4. **Estilos** (`src/styles/epic-select-champion.scss`): `.esc-config` pasa a columna flexible; `.esc-config__tabs`, `.esc-config__tab`, `.esc-config__tabpanel` y los bloques `__creation-grid`, `__sources*`, `__backdrops`, `__backdrop*`, `__framing` mantienen la estética dorada del selector. El footer queda fijo abajo y el panel de creación tiene scroll propio.
+5. **i18n** (`lang/es.json`, `lang/en.json`): claves nuevas para las pestañas, reglas, métodos, fuentes y fondos (171 claves en cada idioma).
+6. **Pruebas** (`tests/creation-config.test.ts`): valida defaults, rangos, deduplicación de compendiums, saneado de fondos y claves de etiquetas.
+
+**Verificación dentro de Foundry:** abrir *Configuración del módulo → Configurar selección y creación*; comprobar que la pestaña **Selección de campeones** conserva fondo, roster, arrastre de actores y encuadre/opacidad por campeón; en **Creación de héroes**, cambiar nivel/método/ajuste/facciones, añadir y quitar fuentes, elegir fondos con `FilePicker` y mover los deslizadores; guardar, recargar y confirmar que todo persiste y que cambiar de pestaña no descarta ediciones. Comando local: `npm run check && npm test && npm run build` (30/30 pruebas).
+
+---
+
+## Paso 16 — Próximos hitos (creación del héroe, por partes)
+
+Orden visual del jugador: **Facción → Especie → Clase → Subclase → Magias → Trasfondo → Dotes → Estadísticas → Equipo → Revisión** (los pasos que no apliquen según nivel/clase/facción se omiten).
+
+1. **Parte 2 — Motor `CreationDraft`:** estado por paso, navegación y adaptador del orden visual al orden canónico de dnd5e.
+2. **Parte 3 — Paso Facción** (opcional): fondo propio, info editable y filtro de especies.
+3. **Parte 4 — Paso Especie:** fondo distinto por especie, ficha editable, identidad completa (nombre, género, edad, altura, peso, apariencia, personalidad, fe, ojos, cabello, piel, trasfondo/alineamiento) y cuadrícula de alineamiento de 2 ejes (1 por eje, máx. 2 marcas → alineamiento canónico).
+4. **Parte 5 — Paso Clase y Subclase:** filtro Especie×Clase y fondos propios.
+5. **Parte 6 — Paso Magias/Trucos, Trasfondo y Dotes:** apartado propio para clases mágicas justo tras la clase.
+6. **Parte 7 — Paso Estadísticas:** método fijado por el GM + ajustes del trasfondo y fondo propio.
+7. **Parte 8 — Paso Equipo inicial:** listas manuales del GM por clase y por trasfondo, con casilla *«Asignar equipamiento inicial a los 2»*, y revisión final.
+8. **Parte 9 — Creación real:** `Actor.create` + `AdvancementManager`, `ownership` por jugador y visibilidad/edición en el selector (cada jugador edita solo sus héroes y ve el resto de la party en solo lectura; el GM edita todo).
+9. **Parte 10 — i18n, SCSS, documentación, pruebas y release.**
 
 ---
 
