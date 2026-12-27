@@ -455,7 +455,7 @@ body.epic-select-active {
   min-height: clamp(240px, 32vh, 340px);
   margin: calc(-1 * clamp(14px, 1.6vw, 22px)) calc(-1 * clamp(14px, 1.6vw, 22px)) 6px;
   padding: clamp(14px, 1.6vw, 22px);
-  // Let hits reach the negative-z-index image and the high-z-index controls.
+  // Let the content blocks (pulled up over the fade) receive clicks/scroll.
   pointer-events: none;
 
   &__image {
@@ -465,6 +465,7 @@ body.epic-select-active {
     background-repeat: no-repeat;
     opacity: 1;
     z-index: -1;
+    pointer-events: auto;
     // Long, gradual dissolve: crisp at the top and completely transparent
     // before the bottom edge, so the artwork never ends on a hard cut.
     -webkit-mask-image: linear-gradient(
@@ -487,7 +488,6 @@ body.epic-select-active {
     );
     cursor: ns-resize;
     touch-action: none;
-    pointer-events: auto;
 
     // While dragging, reveal more of the art so centering is easier to judge.
     &.is-dragging {
@@ -510,7 +510,7 @@ body.epic-select-active {
     pointer-events: none;
   }
 
-  // Appears only while pointing at the artwork (or while framing).
+  // Visible control for reframing/opacity; stays above the overlapping content.
   &__frame-btn {
     position: absolute;
     top: 10px;
@@ -525,14 +525,15 @@ body.epic-select-active {
     color: $esc-gold-soft;
     font-size: 0.76rem;
     cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
+    opacity: 0.72;
+    pointer-events: auto;
     transition: opacity 150ms ease, background 150ms ease;
     z-index: 20;
 
     &:hover,
     &:focus-visible {
       background: rgba(232, 196, 122, 0.22);
+      opacity: 1;
     }
   }
 
@@ -541,9 +542,9 @@ body.epic-select-active {
     top: 42px;
     right: 10px;
     display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
     padding: 8px 10px;
     border: 1px solid rgba(232, 196, 122, 0.45);
     border-radius: 10px;
@@ -553,11 +554,24 @@ body.epic-select-active {
     z-index: 20;
   }
 
+  &__control {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
   &__axis {
     color: $esc-muted;
     font-size: 0.68rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  &__opacity-value {
+    color: $esc-gold-soft;
+    font-variant-numeric: tabular-nums;
   }
 
   &__range {
@@ -567,6 +581,12 @@ body.epic-select-active {
     height: 104px;
     accent-color: $esc-gold;
     cursor: ns-resize;
+  }
+
+  &__opacity {
+    width: 92px;
+    accent-color: $esc-gold;
+    cursor: pointer;
   }
 
   &__done {
@@ -585,7 +605,8 @@ body.epic-select-active {
   }
 }
 
-.esc-backdrop:hover .esc-backdrop__frame-btn,
+.esc-backdrop__image:hover ~ .esc-backdrop__frame-btn,
+.esc-backdrop__frame-btn:hover,
 .esc-backdrop:focus-within .esc-backdrop__frame-btn,
 .esc-backdrop.is-framing .esc-backdrop__frame-btn {
   opacity: 1;
@@ -602,7 +623,7 @@ body.epic-select-active {
 .esc-stats > .esc-backdrop + * {
   position: relative;
   z-index: 1;
-  margin-top: clamp(-140px, -12vh, -80px);
+  margin-top: clamp(-190px, -17vh, -130px);
   background: rgba(12, 12, 20, 0.72);
 }
 

@@ -20,13 +20,13 @@ const config = normalizeConfig({
 describe("buildChampions", () => {
   it("uses the artwork override and skips disabled, missing and duplicate entries", () => {
     const framed = normalizeConfig({
-      champions: [{ actorId: "a", role: "tank", artwork: "custom/a.webp", artworkY: 40 }],
+      champions: [{ actorId: "a", role: "tank", artwork: "custom/a.webp", artworkY: 40, artworkOpacity: 70 }],
     });
     const cards = buildChampions(config, actors, "all");
     expect(cards.map((card) => card.id)).toEqual(["a", "c"]);
     expect(cards[0].img).toBe("custom/a.webp");
     expect(cards[1].img).toBe("icons/c.webp");
-    expect(buildChampions(framed, actors, "all")[0].artworkY).toBe(40);
+    expect(buildChampions(framed, actors, "all")[0]).toMatchObject({ artworkY: 40, artworkOpacity: 70 });
   });
 
   it("filters by role without mutating the configuration", () => {

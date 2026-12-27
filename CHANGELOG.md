@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.9] - 2026-12-26
+
+### Changed
+
+- Raised the dossier content higher over the backdrop fade (`margin-top: clamp(-190px, -17vh, -130px)`) so the artwork reads more as a background behind Identity/Statistics content.
+
+### Fixed
+
+- Restored the hover **"Cuadrar imagen" / "Frame image"** button by making the backdrop container click-through while keeping the image and controls interactive; the button now also appears when hovering the image area itself.
+
+### Added
+
+- Per-champion backdrop **opacity** control (0–100%, saved as `artworkOpacity`) in the same framing panel as vertical positioning, with live preview.
+
+[0.3.9]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.3.9
+
 ## [0.3.8] - 2026-12-24
 
 ### Changed

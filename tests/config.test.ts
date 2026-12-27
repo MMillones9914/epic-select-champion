@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addChampion, cleanPath, cssUrl, DEFAULT_ARTWORK_Y, normalizeConfig, removeChampion } from "../src/data/config.js";
+import {
+  addChampion,
+  cleanPath,
+  cssUrl,
+  DEFAULT_ARTWORK_OPACITY,
+  DEFAULT_ARTWORK_Y,
+  normalizeConfig,
+  removeChampion,
+} from "../src/data/config.js";
 
 describe("normalizeConfig", () => {
   it("drops duplicates, invalid roles and unsafe paths", () => {
@@ -16,21 +24,36 @@ describe("normalizeConfig", () => {
 
     expect(result.background).toBe("");
     expect(result.champions).toEqual([
-      { actorId: "a", role: "tank", artwork: "icons/a.webp", artworkY: DEFAULT_ARTWORK_Y, enabled: false },
-      { actorId: "b", role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true },
+      {
+        actorId: "a",
+        role: "tank",
+        artwork: "icons/a.webp",
+        artworkY: DEFAULT_ARTWORK_Y,
+        artworkOpacity: DEFAULT_ARTWORK_OPACITY,
+        enabled: false,
+      },
+      {
+        actorId: "b",
+        role: "unassigned",
+        artwork: "",
+        artworkY: DEFAULT_ARTWORK_Y,
+        artworkOpacity: DEFAULT_ARTWORK_OPACITY,
+        enabled: true,
+      },
     ]);
   });
 
-  it("preserves and clamps the per-champion vertical backdrop framing", () => {
+  it("preserves and clamps the per-champion vertical backdrop framing and opacity", () => {
     const result = normalizeConfig({
       champions: [
-        { actorId: "a", artworkY: 62.4 },
-        { actorId: "b", artworkY: -15 },
-        { actorId: "c", artworkY: 250 },
-        { actorId: "d", artworkY: "bad" },
+        { actorId: "a", artworkY: 62.4, artworkOpacity: 70.2 },
+        { actorId: "b", artworkY: -15, artworkOpacity: -1 },
+        { actorId: "c", artworkY: 250, artworkOpacity: 999 },
+        { actorId: "d", artworkY: "bad", artworkOpacity: "bad" },
       ],
     });
     expect(result.champions.map((entry) => entry.artworkY)).toEqual([62, 0, 100, DEFAULT_ARTWORK_Y]);
+    expect(result.champions.map((entry) => entry.artworkOpacity)).toEqual([70, 0, 100, DEFAULT_ARTWORK_OPACITY]);
   });
 });
 

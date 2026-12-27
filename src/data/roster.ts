@@ -6,6 +6,7 @@ export interface ChampionView {
   name: string;
   img: string;
   artworkY: number;
+  artworkOpacity: number;
   roleLabelKey: string;
   roleIcon: string;
 }
@@ -34,6 +35,7 @@ export function buildChampions(
       name: actor.name,
       img: cleanPath(entry.artwork) || actor.img,
       artworkY: entry.artworkY,
+      artworkOpacity: entry.artworkOpacity,
       roleLabelKey: meta.labelKey,
       roleIcon: meta.icon,
     });

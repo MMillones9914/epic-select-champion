@@ -5,6 +5,8 @@ export type RoleId = (typeof ROLE_IDS)[number];
 
 /** Default vertical framing of a champion's backdrop (percentage). */
 export const DEFAULT_ARTWORK_Y = 25;
+/** Default opacity of a champion's backdrop (percentage). */
+export const DEFAULT_ARTWORK_OPACITY = 100;
 
 export interface ChampionEntry {
   actorId: string;
@@ -13,6 +15,8 @@ export interface ChampionEntry {
   artwork: string;
   /** Per-champion vertical framing of the backdrop, 0–100%. */
   artworkY: number;
+  /** Per-champion opacity of the backdrop artwork, 0–100%. */
+  artworkOpacity: number;
   enabled: boolean;
 }
 
@@ -67,11 +71,13 @@ export function normalizeConfig(raw: unknown): SelectionConfig {
       seen.add(actorId);
 
       const y = Number(entry.artworkY);
+      const opacity = entry.artworkOpacity === undefined ? DEFAULT_ARTWORK_OPACITY : Number(entry.artworkOpacity);
       champions.push({
         actorId,
         role: isRoleId(entry.role) ? entry.role : "unassigned",
         artwork: cleanPath(entry.artwork),
         artworkY: Number.isFinite(y) ? Math.min(100, Math.max(0, Math.round(y))) : DEFAULT_ARTWORK_Y,
+        artworkOpacity: Number.isFinite(opacity) ? Math.min(100, Math.max(0, Math.round(opacity))) : DEFAULT_ARTWORK_OPACITY,
         enabled: entry.enabled !== false,
       });
     }
@@ -87,7 +93,14 @@ export function addChampion(config: SelectionConfig, actorId: string): Selection
     ...config,
     champions: [
       ...config.champions,
-      { actorId: id, role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true },
+      {
+        actorId: id,
+        role: "unassigned",
+        artwork: "",
+        artworkY: DEFAULT_ARTWORK_Y,
+        artworkOpacity: DEFAULT_ARTWORK_OPACITY,
+        enabled: true,
+      },
     ],
   });
 }

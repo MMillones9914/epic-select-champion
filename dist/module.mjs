@@ -13,6 +13,7 @@ const ASSETS = {
 };
 const ROLE_IDS = ["tank", "melee", "ranged", "healer", "unassigned"];
 const DEFAULT_ARTWORK_Y = 25;
+const DEFAULT_ARTWORK_OPACITY = 100;
 const DEFAULT_CONFIG = Object.freeze({
   background: "",
   champions: []
@@ -44,11 +45,13 @@ function normalizeConfig(raw) {
       if (!actorId || seen.has(actorId)) continue;
       seen.add(actorId);
       const y = Number(entry.artworkY);
+      const opacity = entry.artworkOpacity === void 0 ? DEFAULT_ARTWORK_OPACITY : Number(entry.artworkOpacity);
       champions.push({
         actorId,
         role: isRoleId(entry.role) ? entry.role : "unassigned",
         artwork: cleanPath(entry.artwork),
         artworkY: Number.isFinite(y) ? Math.min(100, Math.max(0, Math.round(y))) : DEFAULT_ARTWORK_Y,
+        artworkOpacity: Number.isFinite(opacity) ? Math.min(100, Math.max(0, Math.round(opacity))) : DEFAULT_ARTWORK_OPACITY,
         enabled: entry.enabled !== false
       });
     }
@@ -62,7 +65,14 @@ function addChampion(config, actorId) {
     ...config,
     champions: [
       ...config.champions,
-      { actorId: id, role: "unassigned", artwork: "", artworkY: DEFAULT_ARTWORK_Y, enabled: true }
+      {
+        actorId: id,
+        role: "unassigned",
+        artwork: "",
+        artworkY: DEFAULT_ARTWORK_Y,
+        artworkOpacity: DEFAULT_ARTWORK_OPACITY,
+        enabled: true
+      }
     ]
   });
 }
@@ -103,6 +113,7 @@ function buildChampions(config, actors, filter) {
       name: actor.name,
       img: cleanPath(entry.artwork) || actor.img,
       artworkY: entry.artworkY,
+      artworkOpacity: entry.artworkOpacity,
       roleLabelKey: meta.labelKey,
       roleIcon: meta.icon
     });
@@ -277,14 +288,17 @@ class SelectionConfigApp extends BaseApp$1 {
     if (!form) return normalizeConfig(this.draft);
     const data = new FormData(form);
     const value = (key) => data.get(key) ?? "";
-    const framing = new Map(this.draft.champions.map((entry) => [entry.actorId, entry.artworkY]));
+    const framing = new Map(
+      this.draft.champions.map((entry) => [entry.actorId, entry])
+    );
     const champions = this.draft.champions.map((_, index) => {
       const actorId = String(value(`champions.${index}.actorId`)).trim();
       return {
         actorId,
         role: value(`champions.${index}.role`),
         artwork: value(`champions.${index}.artwork`),
-        artworkY: framing.get(actorId),
+        artworkY: framing.get(actorId)?.artworkY,
+        artworkOpacity: framing.get(actorId)?.artworkOpacity,
         enabled: data.has(`champions.${index}.enabled`)
       };
     });
@@ -765,8 +779,12 @@ function escapeHtml(value) {
 function clampBackdropY(value) {
   return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_Y;
 }
+function clampBackdropOpacity(value) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_ARTWORK_OPACITY;
+}
 function renderBackdrop(data) {
   const y = clampBackdropY(data.y);
+  const opacity = clampBackdropOpacity(data.opacity);
   const image = cssUrl(data.img);
   const title = escapeHtml(data.title);
   const hint = escapeHtml(data.hint);
@@ -774,9 +792,13 @@ function renderBackdrop(data) {
   const doneLabel = escapeHtml(data.doneLabel);
   const upLabel = escapeHtml(data.upLabel);
   const downLabel = escapeHtml(data.downLabel);
+  const opacityLabel = escapeHtml(data.opacityLabel);
   return `
     <div class="esc-backdrop">
-      <div class="esc-backdrop__image" style="background-image: ${image}; background-position: center ${y}%;"></div>
+      <div
+        class="esc-backdrop__image"
+        style="background-image: ${image}; background-position: center ${y}%; opacity: ${opacity}%;"
+      ></div>
       <h2>${title}</h2>
       <button
         type="button"
@@ -786,20 +808,36 @@ function renderBackdrop(data) {
         aria-label="${hint}"
       ><i class="fa-solid fa-arrows-up-down" aria-hidden="true"></i> ${frameLabel}</button>
       <div class="esc-backdrop__controls" aria-label="${hint}">
-        <span class="esc-backdrop__axis">${upLabel}</span>
-        <input
-          type="range"
-          class="esc-backdrop__range"
-          min="0"
-          max="100"
-          step="1"
-          value="${y}"
-          data-action="backdrop-range"
-          title="${hint}"
-          aria-label="${hint}"
-        />
-        <span class="esc-backdrop__axis">${downLabel}</span>
-        <button type="button" class="esc-backdrop__done" data-action="frame-backdrop-done">${doneLabel}</button>
+        <div class="esc-backdrop__control">
+          <span class="esc-backdrop__axis">${upLabel}</span>
+          <input
+            type="range"
+            class="esc-backdrop__range"
+            min="0"
+            max="100"
+            step="1"
+            value="${y}"
+            data-action="backdrop-range"
+            title="${hint}"
+            aria-label="${hint}"
+          />
+          <span class="esc-backdrop__axis">${downLabel}</span>
+        </div>
+        <div class="esc-backdrop__control">
+          <span class="esc-backdrop__axis">${opacityLabel} <output class="esc-backdrop__opacity-value">${opacity}%</output></span>
+          <input
+            type="range"
+            class="esc-backdrop__opacity"
+            min="0"
+            max="100"
+            step="1"
+            value="${opacity}"
+            data-action="backdrop-opacity"
+            title="${opacityLabel}"
+            aria-label="${opacityLabel}"
+          />
+          <button type="button" class="esc-backdrop__done" data-action="frame-backdrop-done">${doneLabel}</button>
+        </div>
       </div>
     </div>
   `;
@@ -860,7 +898,7 @@ class SelectionApp extends BaseApp {
   #diamondTimer = null;
   #backdropDrag = null;
   /** Immediately applied framing while the world setting write is in flight. */
-  #backdropOffsets = /* @__PURE__ */ new Map();
+  #backdropFraming = /* @__PURE__ */ new Map();
   #onKeyDown = (event) => {
     if (event.key === "Escape" && !this.#dialogOpen) void this.close();
   };
@@ -875,8 +913,10 @@ class SelectionApp extends BaseApp {
   /** Starts a vertical-only drag when the pointer goes down on the backdrop. */
   #onBackdropPointerDown = (event) => {
     if (event.button !== 0 || !this.#selectedId) return;
-    const image = event.target instanceof Element ? event.target.closest(".esc-backdrop__image") : null;
-    if (!image) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const banner = target?.closest(".esc-backdrop");
+    const image = banner?.querySelector(".esc-backdrop__image");
+    if (!banner || !image || target?.closest(".esc-backdrop__frame-btn, .esc-backdrop__controls")) return;
     const current = Number.parseFloat(image.style.backgroundPositionY);
     const startPosition = Number.isFinite(current) ? current : DEFAULT_ARTWORK_Y;
     event.preventDefault();
@@ -910,25 +950,42 @@ class SelectionApp extends BaseApp {
       drag.element.releasePointerCapture(event.pointerId);
     }
     if (drag.position === drag.startPosition) return;
-    this.#saveBackdropY(drag.position, drag.championId);
+    this.#saveBackdropFraming({ y: drag.position }, drag.championId);
   };
-  /** Updates the range preview and persists on release. */
+  /** Updates the vertical or opacity preview and persists on release. */
   #onBackdropRange = (event) => {
     const input = event.target;
-    if (!(input instanceof HTMLInputElement) || !input.matches(".esc-backdrop__range")) return;
+    if (!(input instanceof HTMLInputElement)) return;
+    const isPosition = input.matches(".esc-backdrop__range");
+    const isOpacity = input.matches(".esc-backdrop__opacity");
+    if (!isPosition && !isOpacity) return;
     const banner = input.closest(".esc-backdrop");
     const image = banner?.querySelector(".esc-backdrop__image");
-    if (!image) return;
-    const y = clampBackdropY(Number(input.value));
-    image.style.backgroundPositionY = `${y}%`;
-    if (event.type === "change") this.#saveBackdropY(y);
+    if (!banner || !image) return;
+    if (isPosition) {
+      const y = clampBackdropY(Number(input.value));
+      image.style.backgroundPositionY = `${y}%`;
+      if (event.type === "change") this.#saveBackdropFraming({ y });
+    } else {
+      const opacity = clampBackdropOpacity(Number(input.value));
+      image.style.opacity = `${opacity}%`;
+      const output = banner.querySelector(".esc-backdrop__opacity-value");
+      if (output) output.textContent = `${opacity}%`;
+      if (event.type === "change") this.#saveBackdropFraming({ opacity });
+    }
   };
-  #saveBackdropY(y, championId = this.#selectedId) {
+  #saveBackdropFraming(change, championId = this.#selectedId) {
     if (!championId) return;
-    this.#backdropOffsets.set(championId, y);
     const config = getConfig();
+    const entry = config.champions.find((candidate) => candidate.actorId === championId);
+    const current = this.#backdropFraming.get(championId) ?? {
+      y: entry?.artworkY ?? DEFAULT_ARTWORK_Y,
+      opacity: entry?.artworkOpacity ?? DEFAULT_ARTWORK_OPACITY
+    };
+    const next = { y: change.y ?? current.y, opacity: change.opacity ?? current.opacity };
+    this.#backdropFraming.set(championId, next);
     const champions = config.champions.map(
-      (entry) => entry.actorId === championId ? { ...entry, artworkY: y } : entry
+      (candidate) => candidate.actorId === championId ? { ...candidate, artworkY: next.y, artworkOpacity: next.opacity } : candidate
     );
     void setConfig({ ...config, champions });
   }
@@ -1003,15 +1060,18 @@ class SelectionApp extends BaseApp {
     const champion = champions.find((entry) => entry.id === this.#selectedId) ?? null;
     const actor = champion ? actors.find((entry) => entry.id === champion.id) : void 0;
     const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
+    const framing = champion && this.#backdropFraming.get(champion.id);
     const backdrop = detail ? renderBackdrop({
       img: detail.img,
-      y: (champion && this.#backdropOffsets.get(champion.id)) ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
+      y: framing?.y ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
+      opacity: framing?.opacity ?? champion?.artworkOpacity ?? DEFAULT_ARTWORK_OPACITY,
       title: this.#tab === "identity" ? t("EPIC_SELECT.tabs.identity") : t("EPIC_SELECT.stats.title"),
       hint: t("EPIC_SELECT.selection.backdropHint"),
       frameLabel: t("EPIC_SELECT.selection.backdropFrame"),
       doneLabel: t("EPIC_SELECT.selection.backdropDone"),
       upLabel: t("EPIC_SELECT.selection.backdropUp"),
-      downLabel: t("EPIC_SELECT.selection.backdropDown")
+      downLabel: t("EPIC_SELECT.selection.backdropDown"),
+      opacityLabel: t("EPIC_SELECT.selection.backdropOpacity")
     }) : "";
     return {
       backgroundStyle: cssUrl(config.background || ASSETS.background),
