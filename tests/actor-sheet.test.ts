@@ -192,10 +192,10 @@ describe("buildActorDetail", () => {
       },
       options,
     );
-    expect(grouped.featureGroups.map((g) => g.labelKey)).toEqual([
-      "EPIC_SELECT.features.race",
-      "EPIC_SELECT.features.class",
-      "EPIC_SELECT.features.background",
+    expect(grouped.featureGroups.map((g) => ({ label: g.label, labelKey: g.labelKey }))).toEqual([
+      { label: "Elf", labelKey: "" },
+      { label: "Fighter", labelKey: "" },
+      { label: "Soldier", labelKey: "" },
     ]);
     expect(grouped.featureGroups[1].items[0].name).toBe("Action Surge");
     expect(grouped.inventoryGroups.map((g) => g.labelKey)).toEqual([
@@ -218,6 +218,26 @@ describe("buildActorDetail", () => {
       options,
     );
     expect(casterByClass.isMagical).toBe(true);
+  });
+
+  it("shows feat provenance (origin/level/weapon mastery) under feat descriptions", () => {
+    const detail = buildActorDetail(
+      {
+        ...actor,
+        items: [
+          { id: "f1", name: "Alert", type: "feat", system: { type: { value: "feat", subtype: "origin" }, description: { value: "<p>Init bonus.</p>" } } },
+          { id: "f2", name: "Ability Score Improvement", type: "feat", system: { type: { value: "feat", subtype: "general" }, prerequisites: { level: 4 } } },
+          { id: "f3", name: "Great Weapon Mastery", type: "feat", system: { type: { value: "feat" }, requirements: "Weapon Mastery" } },
+        ],
+      },
+      options,
+    );
+    const feats = detail.featureGroups.find((g) => g.key === "feat");
+    expect(feats?.items.map((i) => ({ name: i.name, subtitle: i.subtitle }))).toEqual([
+      { name: "Ability Score Improvement", subtitle: "General Feat · Level 4" },
+      { name: "Alert", subtitle: "Origin Feat" },
+      { name: "Great Weapon Mastery", subtitle: "Weapon Mastery" },
+    ]);
   });
 
   it("translates @-codes inside item descriptions", () => {

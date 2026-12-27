@@ -727,13 +727,74 @@ function featureCategory(item) {
   if (itemType === "class" || itemType === "subclass") return itemType;
   return "other";
 }
+function actorItemName(actor, types) {
+  for (const type of types) {
+    const found = itemList(actor).find((item) => (item.type ?? "").toLowerCase() === type);
+    const name = found?.name?.trim();
+    if (name) return name;
+  }
+  return "";
+}
+function featureGroupLabel(actor, key) {
+  const system = record$1(record$1(actor).system);
+  const details = record$1(system.details);
+  switch (key) {
+    case "race":
+      return actorItemName(actor, ["race", "species"]) || asText(details.species) || asText(details.race);
+    case "class":
+      return actorItemName(actor, ["class"]) || asText(details.class);
+    case "subclass":
+      return actorItemName(actor, ["subclass"]) || asText(details.subclass);
+    case "background":
+      return actorItemName(actor, ["background"]) || asText(details.background);
+    default:
+      return "";
+  }
+}
+function featProvenance(item) {
+  const system = record$1(item.system);
+  const type = record$1(system.type);
+  const subtypeRaw = asText(type.subtype);
+  const subtype = subtypeRaw.toLowerCase().replace(/[\s_-]+/g, "");
+  const subtypeLabels = {
+    origin: "Origin Feat",
+    general: "General Feat",
+    fightingstyle: "Fighting Style",
+    epicboon: "Epic Boon",
+    boon: "Epic Boon"
+  };
+  const parts = [];
+  if (subtype) {
+    parts.push(subtypeLabels[subtype] ?? prettyLabel(subtypeRaw));
+  }
+  const requirements = asText(system.requirements) || asText(system.prerequisite);
+  if (requirements) {
+    parts.push(requirements);
+  } else {
+    const prereqLevel = numeric(record$1(system.prerequisites).level, 0);
+    if (prereqLevel > 0) parts.push(`Level ${prereqLevel}`);
+  }
+  const typeValue = asText(type.value).toLowerCase();
+  if (typeValue && typeValue !== "feat" && !subtype) {
+    parts.unshift(prettyLabel(asText(type.value)));
+  }
+  return parts.filter(Boolean).join(" · ");
+}
+function featureSubtitle(actor, item, category) {
+  if (category === "feat") return featProvenance(item);
+  const req = asText(record$1(item.system).requirements) || asText(record$1(record$1(item.system).prerequisites).level ? `Nivel ${numeric(record$1(record$1(item.system).prerequisites).level)}` : "");
+  return req;
+}
 function getFeatures(actor, resolve) {
   const items = itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()));
-  const features = items.map((item) => itemView(item, prettyLabel(asText(record$1(record$1(item.system).type).value) || item.type || "feature"), resolve)).sort((a, b) => a.name.localeCompare(b.name));
+  const features = items.map((item) => {
+    const category = featureCategory(item);
+    return itemView(item, featureSubtitle(actor, item, category) || prettyLabel(asText(record$1(record$1(item.system).type).value) || item.type || "feature"), resolve);
+  }).sort((a, b) => a.name.localeCompare(b.name));
   const grouped = /* @__PURE__ */ new Map();
   for (const item of items) {
     const key = featureCategory(item);
-    const view = itemView(item, "", resolve);
+    const view = itemView(item, featureSubtitle(actor, item, key), resolve);
     const bucket = grouped.get(key) ?? [];
     bucket.push(view);
     grouped.set(key, bucket);
@@ -742,10 +803,11 @@ function getFeatures(actor, resolve) {
   for (const key of FEATURE_CATEGORY_ORDER) {
     const bucket = grouped.get(key);
     if (!bucket?.length) continue;
+    const named = featureGroupLabel(actor, key);
     featureGroups.push({
       key,
-      labelKey: FEATURE_CATEGORY_LABELS[key] ?? FEATURE_CATEGORY_LABELS.other,
-      label: "",
+      labelKey: named ? "" : FEATURE_CATEGORY_LABELS[key] ?? FEATURE_CATEGORY_LABELS.other,
+      label: named || "",
       items: bucket.sort((a, b) => a.name.localeCompare(b.name))
     });
   }
