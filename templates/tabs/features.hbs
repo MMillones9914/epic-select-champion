@@ -1,0 +1,27 @@
+<div class="esc-features">
+  {{{backdrop}}}
+
+  {{#if detail.sheet.featureGroups.length}}
+    {{#each detail.sheet.featureGroups}}
+      <section class="esc-block">
+        <h3><i class="fa-solid fa-star"></i> {{#if label}}{{label}}{{else}}{{localize labelKey}}{{/if}}</h3>
+        <ul class="esc-items">
+          {{#each items}}
+            <li class="esc-item">
+              {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+              <div>
+                <strong>{{name}}</strong>
+                {{#if subtitle}}<small>{{subtitle}}</small>{{/if}}
+                {{#if description}}<p>{{description}}</p>{{/if}}
+              </div>
+            </li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/each}}
+  {{else}}
+    <section class="esc-block">
+      <p class="esc-muted">{{labels.emptyFeatures}}</p>
+    </section>
+  {{/if}}
+</div>

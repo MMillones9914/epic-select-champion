@@ -119,5 +119,22 @@
   "EPIC_SELECT.selection.custom.dialogContent": "Custom character creation will be enabled in the next milestone. The card is ready and wired to this dialog.",
   "EPIC_SELECT.selection.custom.ok": "Understood",
   "EPIC_SELECT.errors.gmOnly": "Only the GM can use champion selection.",
-  "EPIC_SELECT.errors.noChampions": "Configure at least one champion before starting the selection."
+  "EPIC_SELECT.errors.noChampions": "Configure at least one champion before starting the selection.",
+  "EPIC_SELECT.tabs.features": "Features",
+  "EPIC_SELECT.tabs.spells": "Spells",
+  "EPIC_SELECT.features.empty": "No features recorded.",
+  "EPIC_SELECT.features.race": "Race Features",
+  "EPIC_SELECT.features.class": "Class Features",
+  "EPIC_SELECT.features.subclass": "Subclass Features",
+  "EPIC_SELECT.features.background": "Background Features",
+  "EPIC_SELECT.features.feat": "Feats",
+  "EPIC_SELECT.features.other": "Other Features",
+  "EPIC_SELECT.spells.empty": "No spells recorded.",
+  "EPIC_SELECT.inventory.weapons": "Weapons",
+  "EPIC_SELECT.inventory.equipment": "Armor & Equipment",
+  "EPIC_SELECT.inventory.consumables": "Consumables",
+  "EPIC_SELECT.inventory.tools": "Tools",
+  "EPIC_SELECT.inventory.containers": "Containers",
+  "EPIC_SELECT.inventory.loot": "Loot",
+  "EPIC_SELECT.inventory.other": "Other Items"
 }

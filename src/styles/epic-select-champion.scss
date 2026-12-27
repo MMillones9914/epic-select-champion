@@ -620,7 +620,10 @@ body.epic-select-active {
 // The first dossier block rides over the lower, faded part of the backdrop so
 // the artwork behaves like a background instead of pushing all content down.
 .esc-identity > .esc-backdrop + *,
-.esc-stats > .esc-backdrop + * {
+.esc-stats > .esc-backdrop + *,
+.esc-features > .esc-backdrop + *,
+.esc-spells > .esc-backdrop + *,
+.esc-inventory > .esc-backdrop + * {
   position: relative;
   z-index: 1;
   margin-top: clamp(-190px, -17vh, -130px);
@@ -880,6 +883,8 @@ body.epic-select-active {
   }
 }
 
+.esc-features,
+.esc-spells,
 .esc-magic,
 .esc-inventory {
   display: grid;

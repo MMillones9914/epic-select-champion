@@ -1,0 +1,47 @@
+<div class="esc-spells">
+  {{{backdrop}}}
+
+  {{#if detail.sheet.cantrips.length}}
+    <section class="esc-block">
+      <h3><i class="fa-solid fa-bolt"></i> {{labels.cantrips}}</h3>
+      <ul class="esc-items">
+        {{#each detail.sheet.cantrips}}
+          <li class="esc-item">
+            {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+            <div>
+              <strong>{{name}}</strong>
+              {{#if description}}<p>{{description}}</p>{{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/if}}
+
+  {{#if detail.sheet.spells.length}}
+    {{#each detail.sheet.spells}}
+      <section class="esc-block">
+        <h3><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize labelKey level=level}}</h3>
+        <ul class="esc-items">
+          {{#each spells}}
+            <li class="esc-item">
+              {{#if img}}<img src="{{img}}" alt="" />{{/if}}
+              <div>
+                <strong>{{name}}</strong>
+                {{#if description}}<p>{{description}}</p>{{/if}}
+              </div>
+            </li>
+          {{/each}}
+        </ul>
+      </section>
+    {{/each}}
+  {{/if}}
+
+  {{#unless detail.sheet.cantrips.length}}
+    {{#unless detail.sheet.spells.length}}
+      <section class="esc-block">
+        <p class="esc-muted">{{labels.emptySpells}}</p>
+      </section>
+    {{/unless}}
+  {{/unless}}
+</div>

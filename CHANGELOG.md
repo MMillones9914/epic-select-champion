@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- Separate **Features** and **Spells** tabs (Spells diamond shown only for magical actors).
+- Backdrop/fading header applied to Features, Spells and Inventory (same as Identity/Stats).
+- Features grouped by category (race, class, subclass, background, feat, other).
+- Spells grouped into cantrips and per-level sections.
+- Inventory grouped by category (weapons, armor/equipment, consumables, tools, containers, loot).
+
+[0.4.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.4.0
+
 ## [0.3.9] - 2026-12-26
 
 ### Changed

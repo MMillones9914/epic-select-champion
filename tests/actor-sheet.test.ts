@@ -177,6 +177,49 @@ describe("buildActorDetail", () => {
     expect(detail.inventory[1].quantity).toBe(2);
   });
 
+  it("groups features by category and inventory by type, and detects magical actors", () => {
+    const grouped = buildActorDetail(
+      {
+        ...actor,
+        items: [
+          { id: "r1", name: "Darkvision", type: "feat", system: { type: { value: "race" } } },
+          { id: "c1", name: "Action Surge", type: "feat", system: { type: { value: "class" } } },
+          { id: "b1", name: "Alert", type: "feat", system: { type: { value: "background" } } },
+          { id: "s1", name: "Fire Bolt", type: "spell", system: { level: 0 } },
+          { id: "w1", name: "Sword", type: "weapon", system: { quantity: 1, weight: 3, equipped: true } },
+          { id: "p1", name: "Potion", type: "consumable", system: { quantity: 2, weight: 0.5 } },
+        ],
+      },
+      options,
+    );
+    expect(grouped.featureGroups.map((g) => g.labelKey)).toEqual([
+      "EPIC_SELECT.features.race",
+      "EPIC_SELECT.features.class",
+      "EPIC_SELECT.features.background",
+    ]);
+    expect(grouped.featureGroups[1].items[0].name).toBe("Action Surge");
+    expect(grouped.inventoryGroups.map((g) => g.labelKey)).toEqual([
+      "EPIC_SELECT.inventory.weapons",
+      "EPIC_SELECT.inventory.consumables",
+    ]);
+    expect(grouped.isMagical).toBe(true);
+
+    const martial = buildActorDetail(
+      { ...actor, items: [{ id: "c1", name: "Action Surge", type: "feat", system: { type: { value: "class" } } }] },
+      options,
+    );
+    expect(martial.isMagical).toBe(false);
+
+    const casterByClass = buildActorDetail(
+      {
+        ...actor,
+        items: [{ id: "cl1", name: "Wizard", type: "class", system: { spellcasting: { progression: "full" } } }],
+      },
+      options,
+    );
+    expect(casterByClass.isMagical).toBe(true);
+  });
+
   it("translates @-codes inside item descriptions", () => {
     const withRefs = buildActorDetail(
       {

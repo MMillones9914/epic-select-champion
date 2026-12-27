@@ -119,5 +119,22 @@
   "EPIC_SELECT.selection.custom.dialogContent": "La creación de personajes se activará en el siguiente hito. La tarjeta ya está creada y conectada a este diálogo.",
   "EPIC_SELECT.selection.custom.ok": "Entendido",
   "EPIC_SELECT.errors.gmOnly": "Solo el GM puede usar la selección de campeones.",
-  "EPIC_SELECT.errors.noChampions": "Configura al menos un campeón antes de iniciar la selección."
+  "EPIC_SELECT.errors.noChampions": "Configura al menos un campeón antes de iniciar la selección.",
+  "EPIC_SELECT.tabs.features": "Rasgos",
+  "EPIC_SELECT.tabs.spells": "Conjuros",
+  "EPIC_SELECT.features.empty": "No hay rasgos registrados.",
+  "EPIC_SELECT.features.race": "Rasgos de raza",
+  "EPIC_SELECT.features.class": "Rasgos de clase",
+  "EPIC_SELECT.features.subclass": "Rasgos de subclase",
+  "EPIC_SELECT.features.background": "Rasgos de trasfondo",
+  "EPIC_SELECT.features.feat": "Dotes",
+  "EPIC_SELECT.features.other": "Otros rasgos",
+  "EPIC_SELECT.spells.empty": "No hay conjuros registrados.",
+  "EPIC_SELECT.inventory.weapons": "Armas",
+  "EPIC_SELECT.inventory.equipment": "Armadura y equipo",
+  "EPIC_SELECT.inventory.consumables": "Consumibles",
+  "EPIC_SELECT.inventory.tools": "Herramientas",
+  "EPIC_SELECT.inventory.containers": "Contenedores",
+  "EPIC_SELECT.inventory.loot": "Botín",
+  "EPIC_SELECT.inventory.other": "Otros objetos"
 }

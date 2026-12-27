@@ -58,6 +58,20 @@ export interface SpellLevelView {
   spells: ItemView[];
 }
 
+export interface FeatureGroupView {
+  key: string;
+  labelKey: string;
+  label: string;
+  items: ItemView[];
+}
+
+export interface InventoryGroupView {
+  key: string;
+  labelKey: string;
+  label: string;
+  items: InventoryView[];
+}
+
 export interface ActorDetailView {
   description: string;
   summary: string[];
@@ -69,9 +83,13 @@ export interface ActorDetailView {
   skills: ProficiencyView[];
   tools: ProficiencyView[];
   features: ItemView[];
+  featureGroups: FeatureGroupView[];
   cantrips: ItemView[];
   spells: SpellLevelView[];
   inventory: InventoryView[];
+  inventoryGroups: InventoryGroupView[];
+  /** True when the actor has spellcasting (shows the Spells tab). */
+  isMagical: boolean;
 }
 
 export type DetailIconKind = "ability" | "save" | "skill" | "tool";
@@ -612,14 +630,72 @@ function getTraits(system: AnyRecord, resolveLabel: (value: string) => string): 
   return traits;
 }
 
+const FEATURE_CATEGORY_ORDER = ["race", "class", "subclass", "background", "feat", "other"] as const;
+const FEATURE_CATEGORY_LABELS: Record<string, string> = {
+  race: "EPIC_SELECT.features.race",
+  class: "EPIC_SELECT.features.class",
+  subclass: "EPIC_SELECT.features.subclass",
+  background: "EPIC_SELECT.features.background",
+  feat: "EPIC_SELECT.features.feat",
+  other: "EPIC_SELECT.features.other",
+};
+
+function featureCategory(item: FoundryItem): string {
+  const system = record(item.system);
+  const typeValue = asText(record(system.type).value).toLowerCase();
+  if (typeValue === "race" || typeValue === "species") return "race";
+  if (typeValue === "class") return "class";
+  if (typeValue === "subclass") return "subclass";
+  if (typeValue === "background" || typeValue === "origin") return "background";
+  if (typeValue === "feat") return "feat";
+  // Fall back to item type when subtype is missing.
+  const itemType = (item.type ?? "").toLowerCase();
+  if (itemType === "race" || itemType === "background") return itemType === "race" ? "race" : "background";
+  if (itemType === "class" || itemType === "subclass") return itemType;
+  return "other";
+}
+
 function getFeatures(
   actor: unknown,
   resolve?: (target: string, type: string) => string,
-): ItemView[] {
-  return itemList(actor)
-    .filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()))
-    .map((item) => itemView(item, prettyLabel(item.type ?? "feature"), resolve))
+): { features: ItemView[]; featureGroups: FeatureGroupView[] } {
+  const items = itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()));
+  const features = items
+    .map((item) => itemView(item, prettyLabel(asText(record(record(item.system).type).value) || item.type || "feature"), resolve))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+  const grouped = new Map<string, ItemView[]>();
+  for (const item of items) {
+    const key = featureCategory(item);
+    const view = itemView(item, "", resolve);
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(view);
+    grouped.set(key, bucket);
+  }
+
+  const featureGroups: FeatureGroupView[] = [];
+  for (const key of FEATURE_CATEGORY_ORDER) {
+    const bucket = grouped.get(key);
+    if (!bucket?.length) continue;
+    featureGroups.push({
+      key,
+      labelKey: FEATURE_CATEGORY_LABELS[key] ?? FEATURE_CATEGORY_LABELS.other,
+      label: "",
+      items: bucket.sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+  // Any unknown category keys.
+  for (const [key, bucket] of grouped.entries()) {
+    if ((FEATURE_CATEGORY_ORDER as readonly string[]).includes(key) || !bucket.length) continue;
+    featureGroups.push({
+      key,
+      labelKey: FEATURE_CATEGORY_LABELS.other,
+      label: prettyLabel(key),
+      items: bucket.sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+
+  return { features, featureGroups };
 }
 
 function getSpells(
@@ -653,23 +729,114 @@ function getSpells(
   return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
 }
 
+const INVENTORY_CATEGORY_ORDER = [
+  "weapon",
+  "equipment",
+  "consumable",
+  "tool",
+  "container",
+  "loot",
+] as const;
+const INVENTORY_CATEGORY_LABELS: Record<string, string> = {
+  weapon: "EPIC_SELECT.inventory.weapons",
+  equipment: "EPIC_SELECT.inventory.equipment",
+  consumable: "EPIC_SELECT.inventory.consumables",
+  tool: "EPIC_SELECT.inventory.tools",
+  container: "EPIC_SELECT.inventory.containers",
+  loot: "EPIC_SELECT.inventory.loot",
+};
+
+function inventoryCategory(item: FoundryItem): string {
+  const type = (item.type ?? "").toLowerCase();
+  if (type === "weapon") return "weapon";
+  // dnd5e uses "equipment" for armor/shields/gear; distinguish armor by subtype.
+  if (type === "equipment") {
+    const armorType = asText(record(record(item.system).type).value).toLowerCase();
+    if (["light", "medium", "heavy", "natural", "shield", "bonus", "trinket"].includes(armorType)) return "equipment";
+    // treat armor-like type field 'armor' too
+    if (armorType === "armor") return "equipment";
+    return "equipment";
+  }
+  if (type === "armor") return "equipment";
+  if (type === "consumable") return "consumable";
+  if (type === "tool") return "tool";
+  if (type === "backpack" || type === "container") return "container";
+  if (type === "loot" || type === "treasure") return "loot";
+  return "loot";
+}
+
 function getInventory(
   actor: unknown,
   resolve?: (target: string, type: string) => string,
-): InventoryView[] {
-  return itemList(actor)
-    .filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()))
-    .map((item) => {
-      const system = record(item.system);
-      const weightRaw = system.weight;
-      return {
-        ...itemView(item, prettyLabel(item.type ?? "item"), resolve),
-        quantity: Math.max(1, numeric(system.quantity, 1)),
-        weight: firstNumeric(weightRaw, record(weightRaw).value, 0),
-        equipped: Boolean(system.equipped),
-      };
-    })
+): { inventory: InventoryView[]; inventoryGroups: InventoryGroupView[] } {
+  const items = itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()));
+  const toView = (item: FoundryItem): InventoryView => {
+    const system = record(item.system);
+    const weightRaw = system.weight;
+    return {
+      ...itemView(item, prettyLabel(item.type ?? "item"), resolve),
+      quantity: Math.max(1, numeric(system.quantity, 1)),
+      weight: firstNumeric(weightRaw, record(weightRaw).value, 0),
+      equipped: Boolean(system.equipped),
+    };
+  };
+
+  const inventory = items
+    .map(toView)
     .sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
+
+  const grouped = new Map<string, InventoryView[]>();
+  for (const item of items) {
+    const key = inventoryCategory(item);
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(toView(item));
+    grouped.set(key, bucket);
+  }
+
+  const inventoryGroups: InventoryGroupView[] = [];
+  for (const key of INVENTORY_CATEGORY_ORDER) {
+    const bucket = grouped.get(key);
+    if (!bucket?.length) continue;
+    inventoryGroups.push({
+      key,
+      labelKey: INVENTORY_CATEGORY_LABELS[key] ?? "EPIC_SELECT.inventory.other",
+      label: "",
+      items: bucket.sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name)),
+    });
+  }
+  for (const [key, bucket] of grouped.entries()) {
+    if ((INVENTORY_CATEGORY_ORDER as readonly string[]).includes(key) || !bucket.length) continue;
+    inventoryGroups.push({
+      key,
+      labelKey: "EPIC_SELECT.inventory.other",
+      label: prettyLabel(key),
+      items: bucket.sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name)),
+    });
+  }
+
+  return { inventory, inventoryGroups };
+}
+
+/** Detects spellcasting from items or common system spellcasting fields. */
+function detectMagical(actor: unknown, cantrips: ItemView[], spells: SpellLevelView[]): boolean {
+  if (cantrips.length > 0 || spells.length > 0) return true;
+  const system = record(record(actor).system);
+  const spellcasting = asText(record(system.attributes).spellcasting);
+  if (spellcasting) return true;
+  const spellData = record(system.spells);
+  for (const value of Object.values(spellData)) {
+    const slot = record(value);
+    if (numeric(slot.max, 0) > 0 || numeric(slot.override, 0) > 0) return true;
+  }
+  // Detect spellcasting from class/subclass items (covers classes that are magical
+  // even before spells are added).
+  for (const item of itemList(actor)) {
+    const type = (item.type ?? "").toLowerCase();
+    if (type !== "class" && type !== "subclass") continue;
+    const progression = asText(record(record(item.system).spellcasting).progression).toLowerCase();
+    if (progression && progression !== "none") return true;
+  }
+  return false;
 }
 
 /** Builds every tab view model from a plain actor-like object. */
@@ -681,6 +848,9 @@ export function buildActorDetail(
   const system = record(record(actor).system);
   const resolve = options.resolveRef;
   const magic = getSpells(actor, resolve);
+  const featureData = getFeatures(actor, resolve);
+  const inventoryData = getInventory(actor, resolve);
+  const isMagical = detectMagical(actor, magic.cantrips, magic.spells);
 
   return {
     description: toPlainText(extractDescription(system), resolve),
@@ -691,9 +861,12 @@ export function buildActorDetail(
     saves: getSaves(system, options),
     skills: getSkills(system, options),
     tools: getTools(actor, options),
-    features: getFeatures(actor, resolve),
+    features: featureData.features,
+    featureGroups: featureData.featureGroups,
     cantrips: magic.cantrips,
     spells: magic.spells,
-    inventory: getInventory(actor, resolve),
+    inventory: inventoryData.inventory,
+    inventoryGroups: inventoryData.inventoryGroups,
+    isMagical,
   };
 }

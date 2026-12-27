@@ -4,7 +4,8 @@ const TEMPLATES = {
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
-  magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
+  features: `modules/${MODULE_ID}/templates/tabs/features.hbs`,
+  spells: `modules/${MODULE_ID}/templates/tabs/spells.hbs`,
   inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`
 };
 const ASSETS = {
@@ -704,8 +705,60 @@ function getTraits(system, resolveLabel) {
   }
   return traits;
 }
+const FEATURE_CATEGORY_ORDER = ["race", "class", "subclass", "background", "feat", "other"];
+const FEATURE_CATEGORY_LABELS = {
+  race: "EPIC_SELECT.features.race",
+  class: "EPIC_SELECT.features.class",
+  subclass: "EPIC_SELECT.features.subclass",
+  background: "EPIC_SELECT.features.background",
+  feat: "EPIC_SELECT.features.feat",
+  other: "EPIC_SELECT.features.other"
+};
+function featureCategory(item) {
+  const system = record$1(item.system);
+  const typeValue = asText(record$1(system.type).value).toLowerCase();
+  if (typeValue === "race" || typeValue === "species") return "race";
+  if (typeValue === "class") return "class";
+  if (typeValue === "subclass") return "subclass";
+  if (typeValue === "background" || typeValue === "origin") return "background";
+  if (typeValue === "feat") return "feat";
+  const itemType = (item.type ?? "").toLowerCase();
+  if (itemType === "race" || itemType === "background") return itemType === "race" ? "race" : "background";
+  if (itemType === "class" || itemType === "subclass") return itemType;
+  return "other";
+}
 function getFeatures(actor, resolve) {
-  return itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase())).map((item) => itemView(item, prettyLabel(item.type ?? "feature"), resolve)).sort((a, b) => a.name.localeCompare(b.name));
+  const items = itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()));
+  const features = items.map((item) => itemView(item, prettyLabel(asText(record$1(record$1(item.system).type).value) || item.type || "feature"), resolve)).sort((a, b) => a.name.localeCompare(b.name));
+  const grouped = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const key = featureCategory(item);
+    const view = itemView(item, "", resolve);
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(view);
+    grouped.set(key, bucket);
+  }
+  const featureGroups = [];
+  for (const key of FEATURE_CATEGORY_ORDER) {
+    const bucket = grouped.get(key);
+    if (!bucket?.length) continue;
+    featureGroups.push({
+      key,
+      labelKey: FEATURE_CATEGORY_LABELS[key] ?? FEATURE_CATEGORY_LABELS.other,
+      label: "",
+      items: bucket.sort((a, b) => a.name.localeCompare(b.name))
+    });
+  }
+  for (const [key, bucket] of grouped.entries()) {
+    if (FEATURE_CATEGORY_ORDER.includes(key) || !bucket.length) continue;
+    featureGroups.push({
+      key,
+      labelKey: FEATURE_CATEGORY_LABELS.other,
+      label: prettyLabel(key),
+      items: bucket.sort((a, b) => a.name.localeCompare(b.name))
+    });
+  }
+  return { features, featureGroups };
 }
 function getSpells(actor, resolve) {
   const spells = itemList(actor).filter((item) => (item.type ?? "").toLowerCase() === "spell");
@@ -729,8 +782,41 @@ function getSpells(actor, resolve) {
   }));
   return { cantrips: cantrips.sort((a, b) => a.name.localeCompare(b.name)), spells: levels };
 }
+const INVENTORY_CATEGORY_ORDER = [
+  "weapon",
+  "equipment",
+  "consumable",
+  "tool",
+  "container",
+  "loot"
+];
+const INVENTORY_CATEGORY_LABELS = {
+  weapon: "EPIC_SELECT.inventory.weapons",
+  equipment: "EPIC_SELECT.inventory.equipment",
+  consumable: "EPIC_SELECT.inventory.consumables",
+  tool: "EPIC_SELECT.inventory.tools",
+  container: "EPIC_SELECT.inventory.containers",
+  loot: "EPIC_SELECT.inventory.loot"
+};
+function inventoryCategory(item) {
+  const type = (item.type ?? "").toLowerCase();
+  if (type === "weapon") return "weapon";
+  if (type === "equipment") {
+    const armorType = asText(record$1(record$1(item.system).type).value).toLowerCase();
+    if (["light", "medium", "heavy", "natural", "shield", "bonus", "trinket"].includes(armorType)) return "equipment";
+    if (armorType === "armor") return "equipment";
+    return "equipment";
+  }
+  if (type === "armor") return "equipment";
+  if (type === "consumable") return "consumable";
+  if (type === "tool") return "tool";
+  if (type === "backpack" || type === "container") return "container";
+  if (type === "loot" || type === "treasure") return "loot";
+  return "loot";
+}
 function getInventory(actor, resolve) {
-  return itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase())).map((item) => {
+  const items = itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()));
+  const toView = (item) => {
     const system = record$1(item.system);
     const weightRaw = system.weight;
     return {
@@ -739,12 +825,62 @@ function getInventory(actor, resolve) {
       weight: firstNumeric(weightRaw, record$1(weightRaw).value, 0),
       equipped: Boolean(system.equipped)
     };
-  }).sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
+  };
+  const inventory = items.map(toView).sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
+  const grouped = /* @__PURE__ */ new Map();
+  for (const item of items) {
+    const key = inventoryCategory(item);
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(toView(item));
+    grouped.set(key, bucket);
+  }
+  const inventoryGroups = [];
+  for (const key of INVENTORY_CATEGORY_ORDER) {
+    const bucket = grouped.get(key);
+    if (!bucket?.length) continue;
+    inventoryGroups.push({
+      key,
+      labelKey: INVENTORY_CATEGORY_LABELS[key] ?? "EPIC_SELECT.inventory.other",
+      label: "",
+      items: bucket.sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name))
+    });
+  }
+  for (const [key, bucket] of grouped.entries()) {
+    if (INVENTORY_CATEGORY_ORDER.includes(key) || !bucket.length) continue;
+    inventoryGroups.push({
+      key,
+      labelKey: "EPIC_SELECT.inventory.other",
+      label: prettyLabel(key),
+      items: bucket.sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name))
+    });
+  }
+  return { inventory, inventoryGroups };
+}
+function detectMagical(actor, cantrips, spells) {
+  if (cantrips.length > 0 || spells.length > 0) return true;
+  const system = record$1(record$1(actor).system);
+  const spellcasting = asText(record$1(system.attributes).spellcasting);
+  if (spellcasting) return true;
+  const spellData = record$1(system.spells);
+  for (const value of Object.values(spellData)) {
+    const slot = record$1(value);
+    if (numeric(slot.max, 0) > 0 || numeric(slot.override, 0) > 0) return true;
+  }
+  for (const item of itemList(actor)) {
+    const type = (item.type ?? "").toLowerCase();
+    if (type !== "class" && type !== "subclass") continue;
+    const progression = asText(record$1(record$1(item.system).spellcasting).progression).toLowerCase();
+    if (progression && progression !== "none") return true;
+  }
+  return false;
 }
 function buildActorDetail(actor, options, resolveLabel = (value) => value) {
   const system = record$1(record$1(actor).system);
   const resolve = options.resolveRef;
   const magic = getSpells(actor, resolve);
+  const featureData = getFeatures(actor, resolve);
+  const inventoryData = getInventory(actor, resolve);
+  const isMagical = detectMagical(actor, magic.cantrips, magic.spells);
   return {
     description: toPlainText(extractDescription(system), resolve),
     summary: getSummary(actor, resolveLabel),
@@ -754,10 +890,13 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
     saves: getSaves(system, options),
     skills: getSkills(system, options),
     tools: getTools(actor, options),
-    features: getFeatures(actor, resolve),
+    features: featureData.features,
+    featureGroups: featureData.featureGroups,
     cantrips: magic.cantrips,
     spells: magic.spells,
-    inventory: getInventory(actor, resolve)
+    inventory: inventoryData.inventory,
+    inventoryGroups: inventoryData.inventoryGroups,
+    isMagical
   };
 }
 function escapeHtml(value) {
@@ -846,7 +985,8 @@ const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.appl
 const DETAIL_TABS = [
   { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
   { id: "stats", labelKey: "EPIC_SELECT.tabs.stats", icon: "fa-solid fa-dumbbell" },
-  { id: "magic", labelKey: "EPIC_SELECT.tabs.magic", icon: "fa-solid fa-wand-magic-sparkles" },
+  { id: "features", labelKey: "EPIC_SELECT.tabs.features", icon: "fa-solid fa-star" },
+  { id: "spells", labelKey: "EPIC_SELECT.tabs.spells", icon: "fa-solid fa-wand-magic-sparkles", magicalOnly: true },
   { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" }
 ];
 const UUID_TRAIT_KEYS = ["species", "race", "class", "subclass", "background", "alignment"];
@@ -1050,6 +1190,20 @@ class SelectionApp extends BaseApp {
     }
     if (this.#diamondTimer !== null) this.#revealDiamonds();
   }
+  #tabTitle() {
+    switch (this.#tab) {
+      case "identity":
+        return t("EPIC_SELECT.tabs.identity");
+      case "stats":
+        return t("EPIC_SELECT.stats.title");
+      case "features":
+        return t("EPIC_SELECT.tabs.features");
+      case "spells":
+        return t("EPIC_SELECT.tabs.spells");
+      case "inventory":
+        return t("EPIC_SELECT.inventory.title");
+    }
+  }
   async _prepareContext() {
     const config = getConfig();
     const actors = [...game.actors];
@@ -1060,12 +1214,14 @@ class SelectionApp extends BaseApp {
     const champion = champions.find((entry) => entry.id === this.#selectedId) ?? null;
     const actor = champion ? actors.find((entry) => entry.id === champion.id) : void 0;
     const detail = champion && actor ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) } : null;
+    const visibleTabs = DETAIL_TABS.filter((tab) => !tab.magicalOnly || detail?.sheet.isMagical);
+    if (!visibleTabs.some((tab) => tab.id === this.#tab)) this.#tab = "identity";
     const framing = champion && this.#backdropFraming.get(champion.id);
     const backdrop = detail ? renderBackdrop({
       img: detail.img,
       y: framing?.y ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
       opacity: framing?.opacity ?? champion?.artworkOpacity ?? DEFAULT_ARTWORK_OPACITY,
-      title: this.#tab === "identity" ? t("EPIC_SELECT.tabs.identity") : t("EPIC_SELECT.stats.title"),
+      title: this.#tabTitle(),
       hint: t("EPIC_SELECT.selection.backdropHint"),
       frameLabel: t("EPIC_SELECT.selection.backdropFrame"),
       doneLabel: t("EPIC_SELECT.selection.backdropDone"),
@@ -1086,7 +1242,7 @@ class SelectionApp extends BaseApp {
         roleLabel: t(entry.roleLabelKey),
         active: entry.id === this.#selectedId
       })),
-      tabs: DETAIL_TABS.map((tab) => ({
+      tabs: visibleTabs.map((tab) => ({
         ...tab,
         label: t(tab.labelKey),
         active: this.#tab === tab.id
@@ -1115,6 +1271,8 @@ class SelectionApp extends BaseApp {
         cantrips: t("EPIC_SELECT.magic.cantrips"),
         spells: t("EPIC_SELECT.magic.spells"),
         emptyMagic: t("EPIC_SELECT.magic.empty"),
+        emptyFeatures: t("EPIC_SELECT.features.empty"),
+        emptySpells: t("EPIC_SELECT.spells.empty"),
         inventory: t("EPIC_SELECT.inventory.title"),
         emptyInventory: t("EPIC_SELECT.inventory.empty"),
         equipped: t("EPIC_SELECT.inventory.equipped"),

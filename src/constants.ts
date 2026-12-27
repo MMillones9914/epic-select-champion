@@ -8,7 +8,8 @@ export const TEMPLATES = {
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
-  magic: `modules/${MODULE_ID}/templates/tabs/magic.hbs`,
+  features: `modules/${MODULE_ID}/templates/tabs/features.hbs`,
+  spells: `modules/${MODULE_ID}/templates/tabs/spells.hbs`,
   inventory: `modules/${MODULE_ID}/templates/tabs/inventory.hbs`,
 } as const;
 

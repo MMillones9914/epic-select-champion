@@ -18,12 +18,15 @@ import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 
-type DetailTab = "identity" | "stats" | "magic" | "inventory";
+type DetailTab = "identity" | "stats" | "features" | "spells" | "inventory";
 
-const DETAIL_TABS: ReadonlyArray<{ id: DetailTab; labelKey: string; icon: string }> = [
+interface DetailTabDef { id: DetailTab; labelKey: string; icon: string; magicalOnly?: boolean; }
+
+const DETAIL_TABS: ReadonlyArray<DetailTabDef> = [
   { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
   { id: "stats", labelKey: "EPIC_SELECT.tabs.stats", icon: "fa-solid fa-dumbbell" },
-  { id: "magic", labelKey: "EPIC_SELECT.tabs.magic", icon: "fa-solid fa-wand-magic-sparkles" },
+  { id: "features", labelKey: "EPIC_SELECT.tabs.features", icon: "fa-solid fa-star" },
+  { id: "spells", labelKey: "EPIC_SELECT.tabs.spells", icon: "fa-solid fa-wand-magic-sparkles", magicalOnly: true },
   { id: "inventory", labelKey: "EPIC_SELECT.tabs.inventory", icon: "fa-solid fa-backpack" },
 ];
 
@@ -269,6 +272,16 @@ export class SelectionApp extends BaseApp {
     if (this.#diamondTimer !== null) this.#revealDiamonds();
   }
 
+  #tabTitle(): string {
+    switch (this.#tab) {
+      case "identity": return t("EPIC_SELECT.tabs.identity");
+      case "stats": return t("EPIC_SELECT.stats.title");
+      case "features": return t("EPIC_SELECT.tabs.features");
+      case "spells": return t("EPIC_SELECT.tabs.spells");
+      case "inventory": return t("EPIC_SELECT.inventory.title");
+    }
+  }
+
   protected async _prepareContext(): Promise<Record<string, unknown>> {
     const config = getConfig();
     const actors = [...game.actors];
@@ -283,13 +296,16 @@ export class SelectionApp extends BaseApp {
       ? { ...champion, roleLabel: t(champion.roleLabelKey), sheet: await this.#prepareDetail(actor) }
       : null;
 
+    const visibleTabs = DETAIL_TABS.filter((tab) => !tab.magicalOnly || detail?.sheet.isMagical);
+    if (!visibleTabs.some((tab) => tab.id === this.#tab)) this.#tab = "identity";
+
     const framing = champion && this.#backdropFraming.get(champion.id);
     const backdrop = detail
       ? renderBackdrop({
           img: detail.img,
           y: framing?.y ?? champion?.artworkY ?? DEFAULT_ARTWORK_Y,
           opacity: framing?.opacity ?? champion?.artworkOpacity ?? DEFAULT_ARTWORK_OPACITY,
-          title: this.#tab === "identity" ? t("EPIC_SELECT.tabs.identity") : t("EPIC_SELECT.stats.title"),
+          title: this.#tabTitle(),
           hint: t("EPIC_SELECT.selection.backdropHint"),
           frameLabel: t("EPIC_SELECT.selection.backdropFrame"),
           doneLabel: t("EPIC_SELECT.selection.backdropDone"),
@@ -312,7 +328,7 @@ export class SelectionApp extends BaseApp {
         roleLabel: t(entry.roleLabelKey),
         active: entry.id === this.#selectedId,
       })),
-      tabs: DETAIL_TABS.map((tab) => ({
+      tabs: visibleTabs.map((tab) => ({
         ...tab,
         label: t(tab.labelKey),
         active: this.#tab === tab.id,
@@ -341,6 +357,8 @@ export class SelectionApp extends BaseApp {
         cantrips: t("EPIC_SELECT.magic.cantrips"),
         spells: t("EPIC_SELECT.magic.spells"),
         emptyMagic: t("EPIC_SELECT.magic.empty"),
+        emptyFeatures: t("EPIC_SELECT.features.empty"),
+        emptySpells: t("EPIC_SELECT.spells.empty"),
         inventory: t("EPIC_SELECT.inventory.title"),
         emptyInventory: t("EPIC_SELECT.inventory.empty"),
         equipped: t("EPIC_SELECT.inventory.equipped"),
