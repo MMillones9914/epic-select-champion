@@ -124,6 +124,7 @@
   "EPIC_SELECT.selection.custom.dialogContent": "La creación de personajes se activará en el siguiente hito. La tarjeta ya está creada y conectada a este diálogo.",
   "EPIC_SELECT.selection.custom.ok": "Entendido",
   "EPIC_SELECT.errors.gmOnly": "Solo el GM puede usar la selección de campeones.",
+  "EPIC_SELECT.errors.configOpenFailed": "No se pudo abrir la configuración: {error}",
   "EPIC_SELECT.errors.noChampions": "Configura al menos un campeón antes de iniciar la selección.",
   "EPIC_SELECT.tabs.features": "Rasgos",
   "EPIC_SELECT.tabs.spells": "Conjuros",

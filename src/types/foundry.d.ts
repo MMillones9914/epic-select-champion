@@ -7,6 +7,7 @@ declare class ApplicationV2Base {
   static DEFAULT_OPTIONS: Record<string, unknown>;
   static PARTS: Record<string, { template: string; root?: boolean; scrollable?: string[] }>;
   static TABS: Record<string, unknown>;
+  tabGroups: Record<string, string | null>;
   readonly element: HTMLElement;
   readonly form: HTMLFormElement | null;
 

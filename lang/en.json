@@ -124,6 +124,7 @@
   "EPIC_SELECT.selection.custom.dialogContent": "Custom character creation will be enabled in the next milestone. The card is ready and wired to this dialog.",
   "EPIC_SELECT.selection.custom.ok": "Understood",
   "EPIC_SELECT.errors.gmOnly": "Only the GM can use champion selection.",
+  "EPIC_SELECT.errors.configOpenFailed": "Could not open configuration: {error}",
   "EPIC_SELECT.errors.noChampions": "Configure at least one champion before starting the selection.",
   "EPIC_SELECT.tabs.features": "Features",
   "EPIC_SELECT.tabs.spells": "Spells",

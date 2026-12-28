@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-28
+
+### Fixed
+
+- Configuration window failed to open on v14: tabs are now prepared explicitly (`_prepareTabs`) with localized labels and an active panel, without relying on `labelPrefix` or `super._prepareContext`.
+- `openConfig()` now reports any rendering error through `ui.notifications` and the browser console instead of failing silently.
+
+[0.5.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.5.1
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

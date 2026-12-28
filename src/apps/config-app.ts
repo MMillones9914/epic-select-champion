@@ -43,8 +43,8 @@ export class SelectionConfigApp extends BaseApp {
       initial: "selection",
       labelPrefix: "EPIC_SELECT.config.tabs",
       tabs: [
-        { id: "selection", icon: "fa-solid fa-users" },
-        { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" },
+        { id: "selection", label: "EPIC_SELECT.config.tabs.selection", icon: "fa-solid fa-users" },
+        { id: "creation", label: "EPIC_SELECT.config.tabs.creation", icon: "fa-solid fa-wand-magic-sparkles" },
       ],
     },
   };
@@ -65,8 +65,26 @@ export class SelectionConfigApp extends BaseApp {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
   }
 
-  protected async _prepareContext(options?: unknown): Promise<Record<string, unknown>> {
-    const context = await super._prepareContext(options);
+  /** Builds the tab context directly instead of relying on `labelPrefix` internals. */
+  protected _prepareTabs(group: string): Record<string, unknown> {
+    if (group !== "primary") return {};
+    this.tabGroups ??= { primary: "selection" };
+    const active = this.tabGroups.primary ?? "selection";
+    return Object.fromEntries(
+      SelectionConfigApp.TABS.primary.tabs.map((entry) => [
+        entry.id,
+        {
+          id: entry.id,
+          label: t(entry.label),
+          icon: entry.icon,
+          active: entry.id === active,
+          cssClass: entry.id === active ? "active" : "",
+        },
+      ]),
+    );
+  }
+
+  protected async _prepareContext(): Promise<Record<string, unknown>> {
     const actors = [...game.actors];
     const rows = this.draft.champions.map((entry, index) => {
       const actor = actors.find((candidate) => candidate.id === entry.actorId);
@@ -79,7 +97,7 @@ export class SelectionConfigApp extends BaseApp {
     });
 
     const sources = new Set(this.creationDraft.sources);
-    const availablePacks = [...game.packs]
+    const availablePacks = (game.packs ? [...game.packs] : [])
       .map((pack) => String(pack.metadata?.id ?? pack.collection ?? "").trim())
       .filter((name) => PACK_NAME.test(name) && !sources.has(name))
       .sort((a, b) => a.localeCompare(b));
@@ -95,7 +113,7 @@ export class SelectionConfigApp extends BaseApp {
     });
 
     return {
-      ...context,
+      tabs: this._prepareTabs("primary"),
       background: this.draft.background,
       rows,
       actors,
@@ -342,8 +360,15 @@ export async function openConfig(): Promise<void> {
     ui.notifications.warn(t("EPIC_SELECT.errors.gmOnly"));
     return;
   }
-  app ??= new SelectionConfigApp();
-  await app.render({ force: true });
+  try {
+    app ??= new SelectionConfigApp();
+    await app.render({ force: true });
+  } catch (error) {
+    console.error(`${MODULE_ID} | Could not open configuration`, error);
+    ui.notifications.error(t("EPIC_SELECT.errors.configOpenFailed", {
+      error: error instanceof Error ? error.message : String(error),
+    }));
+  }
 }
 
 /** Used by the settings menu, which constructs its own instance. */
