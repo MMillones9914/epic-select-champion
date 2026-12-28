@@ -18,6 +18,12 @@ export interface CreationBackdrop {
   opacity: number;
 }
 
+export interface FactionDefinition {
+  id: string;
+  name: string;
+  description: string;
+}
+
 export interface CreationConfig {
   /** Starting character level chosen by the GM (1–20). */
   startingLevel: number;
@@ -25,8 +31,12 @@ export interface CreationConfig {
   abilityMethod: AbilityMethod;
   /** How background ability score adjustments are distributed. */
   abilityAdjustment: AbilityAdjustment;
-  /** Whether the GM enabled factions as the first creation step. */
+  /** Whether the faction step is active (true whenever at least one faction exists). */
   factionsEnabled: boolean;
+  /** Factions configured by the GM (0 by default). */
+  factions: FactionDefinition[];
+  /** Species UUID → faction id assignment, for filtering species by faction. */
+  speciesFactions: Record<string, string>;
   /** Manual/package scopes selected by the GM (e.g. "dnd5e"). */
   manuals: string[];
   /** Compendium pack names resolved from the selected manuals (e.g. "dnd5e.classes24"). */
@@ -54,11 +64,19 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   abilityMethod: "standardArray",
   abilityAdjustment: "twoAndOne",
   factionsEnabled: false,
+  factions: [],
+  speciesFactions: {},
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops(),
 });
 
+/** Safe identifiers for GM-created factions. */
+export const FACTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** Sentinel used when a species is explicitly excluded from every faction. */
+export const UNASSIGNED_FACTION = "none";
+/** Safe keys for compendium document UUIDs stored in the assignment map. */
+const SPECIES_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
 /** Foundry package scope: `dnd5e`, `my-module`, … */
 export const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
 /** Foundry compendium identifier: `scope.pack`. */
@@ -111,6 +129,8 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
   const seen = new Set<string>();
   const manuals: string[] = [];
   const seenManuals = new Set<string>();
+  const factions: FactionDefinition[] = [];
+  const seenFactions = new Set<string>();
 
   if (Array.isArray(source.sources)) {
     for (const candidate of source.sources) {
@@ -133,6 +153,24 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     }
   }
 
+  if (Array.isArray(source.factions)) {
+    for (const candidate of source.factions) {
+      const entry = asRecord(candidate);
+      const id = String(entry.id ?? "").trim();
+      const name = String(entry.name ?? "").trim();
+      if (!FACTION_ID.test(id) || !name || seenFactions.has(id)) continue;
+      seenFactions.add(id);
+      factions.push({ id, name, description: String(entry.description ?? "").trim() });
+    }
+  }
+
+  const speciesFactions: Record<string, string> = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesFactions))) {
+    const factionId = String(value ?? "").trim();
+    if (!SPECIES_KEY.test(key) || (factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId))) continue;
+    speciesFactions[key] = factionId;
+  }
+
   const rawBackdrops = asRecord(source.backdrops);
   const backdrops = Object.fromEntries(
     CREATION_BACKDROP_KEYS.map((key) => {
@@ -153,7 +191,9 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     abilityAdjustment: (ABILITY_ADJUSTMENTS as readonly string[]).includes(source.abilityAdjustment)
       ? source.abilityAdjustment as AbilityAdjustment
       : "twoAndOne",
-    factionsEnabled: source.factionsEnabled === true,
+    factionsEnabled: factions.length > 0,
+    factions,
+    speciesFactions,
     manuals,
     sources,
     backdrops,

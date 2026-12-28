@@ -29,7 +29,7 @@ describe("normalizeCreationConfig", () => {
     expect(result.startingLevel).toBe(20);
     expect(result.abilityMethod).toBe("pointBuy27");
     expect(result.abilityAdjustment).toBe("allThree");
-    expect(result.factionsEnabled).toBe(true);
+    expect(result.factionsEnabled).toBe(false);
     expect(result.sources).toEqual(["dnd5e.classes24", "dnd5e.origins24"]);
     expect(result.manuals).toEqual(["dnd5e"]);
   });
@@ -42,6 +42,34 @@ describe("normalizeCreationConfig", () => {
     expect(result.manuals).toEqual(["dnd5e", "my-manual"]);
     expect(deriveManualsFromSources(["dnd5e.classes", "phb.spells", "bad"]))
       .toEqual(["dnd5e", "phb"]);
+  });
+
+  it("normalizes factions and prunes invalid species assignments", () => {
+    const result = normalizeCreationConfig({
+      factions: [
+        { id: "fac-one", name: " Imperial ", description: " First " },
+        { id: "fac-two", name: "Rebels" },
+        { id: "fac-one", name: "Duplicate" },
+        { id: "../evil", name: "Bad id" },
+        { id: "fac-empty", name: "  " },
+      ],
+      speciesFactions: {
+        "Compendium.dnd5e.origins24.Item.dwarf": "fac-two",
+        "Compendium.dnd5e.origins24.Item.elf": "none",
+        "Compendium.dnd5e.origins24.Item.orc": "unknown",
+        "bad key": "fac-one",
+      },
+    });
+
+    expect(result.factions).toEqual([
+      { id: "fac-one", name: "Imperial", description: "First" },
+      { id: "fac-two", name: "Rebels", description: "" },
+    ]);
+    expect(result.factionsEnabled).toBe(true);
+    expect(result.speciesFactions).toEqual({
+      "Compendium.dnd5e.origins24.Item.dwarf": "fac-two",
+      "Compendium.dnd5e.origins24.Item.elf": "none",
+    });
   });
 
   it("normalizes every full-screen backdrop with framing and opacity", () => {

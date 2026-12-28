@@ -345,6 +345,18 @@ Primera pieza de las reglas de creación, solicitada antes de seguir con el rest
 
 ---
 
+## Paso 18 — Paso de facciones y asignación de especies (v0.7.0)
+
+Segunda pieza de las reglas de creación:
+
+1. **Reglas** (`templates/config-creation.hbs`): se elimina el check `factionsEnabled`; en su lugar aparece una breve descripción del paso de facciones y el botón **Configurar facciones** con el contador (0 por defecto).
+2. **Menú de facciones** (`src/apps/faction-config.ts`, `templates/faction-config.hbs`, `.esc-faction-config`): permite añadir/quitar facciones (nombre + descripción breve), con 0 facciones por defecto. Al existir al menos una, muestra automáticamente las **especies disponibles en los compendiums de los manuales elegidos**; con 2 o más facciones, cada especie tiene un selector para decidir a qué facción pertenece (o *Sin facción* para excluirla). Con una sola facción, todas se asignan a ella por defecto.
+3. **Descubrimiento de especies** (`src/data/factions.ts`): `getAvailableSpecies()` recorre `game.packs` filtrados por `CreationConfig.sources` y usa `pack.getIndex({ fields: ["type", "img"] })`, aceptando documentos `Item` de tipo `race` (dnd5e 2024/2014) o `species`; identifica cada especie por su UUID de compendium.
+4. **Persistencia** (`src/data/creation-config.ts`): `factions: FactionDefinition[]` y `speciesFactions: Record<uuid, factionId>` en `CreationConfig` (setting de mundo); `factionsEnabled` se deriva de `factions.length > 0`. `normalizeCreationConfig()` sanea ids/nombres y poda asignaciones huérfanas; `UNASSIGNED_FACTION = "none"` conserva exclusiones explícitas.
+5. **i18n y pruebas**: 187 claves por idioma; `tests/factions.test.ts` y `tests/creation-config.test.ts` cubren descubrimiento de especies, altas/bajas de facciones y asignaciones.
+
+---
+
 ## Apéndice A — Decisiones descartadas
 
 | Opción descartada | Motivo |

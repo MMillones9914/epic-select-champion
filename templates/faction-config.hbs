@@ -1,0 +1,103 @@
+<form class="esc-faction-config" autocomplete="off">
+  <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.factionMenu.hint"}}</p>
+
+  <section class="esc-config__section">
+    <div class="esc-config__heading-row">
+      <h2 class="esc-config__heading">
+        <i class="fa-solid fa-banner"></i>
+        <span>{{localize "EPIC_SELECT.configCreation.factionMenu.factions"}} <span class="esc-config__badge">{{factionCount}}</span></span>
+      </h2>
+      <button type="button" class="esc-config__button" data-action="addFaction">
+        <i class="fa-solid fa-plus"></i>
+        {{localize "EPIC_SELECT.configCreation.factionMenu.addFaction"}}
+      </button>
+    </div>
+
+    {{#if factions.length}}
+      <div class="esc-faction-config__factions">
+        {{#each factions}}
+          <div class="esc-faction-config__faction" data-id="{{id}}">
+            <div class="esc-faction-config__faction-head">
+              <input
+                type="text"
+                name="factions.{{id}}.name"
+                value="{{name}}"
+                placeholder="{{localize 'EPIC_SELECT.configCreation.factionMenu.factionName'}}"
+              />
+              <button type="button" class="esc-config__remove" data-action="removeFaction" data-id="{{id}}" title="{{localize 'EPIC_SELECT.config.remove'}}">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+            <input
+              type="text"
+              name="factions.{{id}}.description"
+              value="{{description}}"
+              placeholder="{{localize 'EPIC_SELECT.configCreation.factionMenu.factionDescription'}}"
+            />
+          </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <p class="esc-config__empty">
+        <i class="fa-solid fa-circle-info"></i>
+        {{localize "EPIC_SELECT.configCreation.factionMenu.noFactions"}}
+      </p>
+    {{/if}}
+  </section>
+
+  {{#if hasFactions}}
+    <section class="esc-config__section">
+      <div class="esc-config__heading-row">
+        <h2 class="esc-config__heading">
+          <i class="fa-solid fa-dna"></i>
+          <span>{{localize "EPIC_SELECT.configCreation.factionMenu.species"}} <span class="esc-config__badge">{{speciesCount}}</span></span>
+        </h2>
+      </div>
+      <p class="esc-config__hint">
+        {{#if multipleFactions}}
+          {{localize "EPIC_SELECT.configCreation.factionMenu.assignHint"}}
+        {{else}}
+          {{localize "EPIC_SELECT.configCreation.factionMenu.singleHint"}}
+        {{/if}}
+      </p>
+      {{#if species.length}}
+        <div class="esc-faction-config__species">
+          {{#each species}}
+            <div class="esc-faction-config__row">
+              <div class="esc-faction-config__species-info">
+                <span class="esc-faction-config__species-name">{{name}}</span>
+                <span class="esc-faction-config__species-pack">{{packTitle}}</span>
+              </div>
+              {{#if ../multipleFactions}}
+                <select name="speciesFactions.{{uuid}}" data-dtype="String">
+                  <option value="none" {{#if (eq faction "none")}}selected{{/if}}>{{localize "EPIC_SELECT.configCreation.factionMenu.unassigned"}}</option>
+                  {{#each ../factions}}
+                    <option value="{{id}}" {{#if (eq id ../faction)}}selected{{/if}}>{{name}}</option>
+                  {{/each}}
+                </select>
+              {{else}}
+                <span class="esc-faction-config__auto"><i class="fa-solid fa-banner"></i> {{factionName}}</span>
+              {{/if}}
+            </div>
+          {{/each}}
+        </div>
+      {{else}}
+        <p class="esc-config__empty">
+          <i class="fa-solid fa-circle-info"></i>
+          {{localize "EPIC_SELECT.configCreation.factionMenu.noSpecies"}}
+        </p>
+      {{/if}}
+    </section>
+  {{/if}}
+
+  <footer class="esc-config__footer">
+    <button type="button" class="esc-config__button" data-action="cancelFactions">
+      <i class="fa-solid fa-xmark"></i>
+      {{localize "EPIC_SELECT.config.cancel"}}
+    </button>
+    <button type="button" class="esc-config__button esc-config__button--primary" data-action="saveFactions">
+      <i class="fa-solid fa-floppy-disk"></i>
+      {{localize "EPIC_SELECT.configCreation.factionMenu.save"}}
+    </button>
+  </footer>
+</form>

@@ -55,10 +55,14 @@
           {{/each}}
         </select>
       </label>
-      <label class="esc-config__toggle">
-        <input type="checkbox" name="factionsEnabled" value="1" {{#if creation.factionsEnabled}}checked{{/if}} />
-        <span>{{localize "EPIC_SELECT.configCreation.factionsEnabled"}}</span>
-      </label>
+      <div class="esc-config__faction-step">
+        <p class="esc-config__faction-description">{{localize "EPIC_SELECT.configCreation.factionStepDescription"}}</p>
+        <button type="button" class="esc-config__button" data-action="openFactionMenu">
+          <i class="fa-solid fa-banner"></i>
+          {{localize "EPIC_SELECT.configCreation.configureFactions"}}
+          <span class="esc-config__badge">{{factionCount}}</span>
+        </button>
+      </div>
     </div>
     <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.rulesHint"}}</p>
   </section>

@@ -18,6 +18,7 @@ import {
 } from "../data/creation-config.js";
 import { manualTitle, resolveManualSources } from "../data/manuals.js";
 import { ManualPickerApp } from "./manual-picker.js";
+import { FactionConfigApp } from "./faction-config.js";
 import { ROLES } from "../data/roles.js";
 import { availableActors } from "../data/roster.js";
 import { getConfig, getCreationConfig, setConfig, setCreationConfig } from "../settings.js";
@@ -113,6 +114,7 @@ export class SelectionConfigApp extends BaseApp {
       abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
       manuals,
+      factionCount: this.creationDraft.factions.length,
       creationBackdrops,
     };
   }
@@ -189,6 +191,15 @@ export class SelectionConfigApp extends BaseApp {
             sources: resolveManualSources(manuals),
           });
           await setCreationConfig(this.creationDraft);
+          await this.render({ force: true });
+        }).render({ force: true });
+        return;
+      }
+      case "openFactionMenu": {
+        this.#syncDrafts();
+        new FactionConfigApp(this.creationDraft, async (config) => {
+          this.creationDraft = config;
+          await setCreationConfig(config);
           await this.render({ force: true });
         }).render({ force: true });
         return;
@@ -333,7 +344,6 @@ export class SelectionConfigApp extends BaseApp {
       startingLevel: value("startingLevel"),
       abilityMethod: value("abilityMethod"),
       abilityAdjustment: value("abilityAdjustment"),
-      factionsEnabled: data.has("factionsEnabled"),
       manuals,
       sources,
       backdrops,

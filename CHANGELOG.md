@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-28
+
+### Added
+
+- Faction step configuration: the creation rules now show a short description of the faction step and a **Configure factions** button (showing the faction count, `0` by default) instead of a checkbox.
+- New **Factions & species** menu (`FactionConfigApp`): define named factions (with optional description), and when at least one faction exists, automatically list every species found in the packs of the chosen manuals. With 2+ factions, each species can be assigned to a specific faction or excluded.
+- Selection is persisted in `CreationConfig` (`factions`, `speciesFactions`); `factionsEnabled` is derived from having at least one faction.
+
+[0.7.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.7.0
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

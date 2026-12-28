@@ -133,9 +133,17 @@ declare const game: {
   i18n: { localize(key: string): string };
   packs: {
     [Symbol.iterator](): IterableIterator<{
-      metadata?: { id?: string; package?: string; name?: string };
+      metadata?: { id?: string; package?: string; name?: string; type?: string; label?: string };
       collection?: string;
       documentName?: string;
+      title?: string;
+      getIndex?(options?: { fields?: string[] }): Promise<Iterable<{
+        _id?: string;
+        name?: string;
+        type?: string;
+        img?: string;
+      }>>;
+      getUuid?(id: string): string;
     }>;
   };
   actors: {

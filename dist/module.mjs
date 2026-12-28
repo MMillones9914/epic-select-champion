@@ -4,6 +4,7 @@ const TEMPLATES = {
   configSelection: `modules/${MODULE_ID}/templates/config-selection.hbs`,
   configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
   manualPicker: `modules/${MODULE_ID}/templates/manual-picker.hbs`,
+  factionConfig: `modules/${MODULE_ID}/templates/faction-config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
@@ -189,10 +190,15 @@ const DEFAULT_CREATION_CONFIG = Object.freeze({
   abilityMethod: "standardArray",
   abilityAdjustment: "twoAndOne",
   factionsEnabled: false,
+  factions: [],
+  speciesFactions: {},
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops()
 });
+const FACTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const UNASSIGNED_FACTION = "none";
+const SPECIES_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
 const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
 const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 function manualScope(packName) {
@@ -231,6 +237,8 @@ function normalizeCreationConfig(raw) {
   const seen = /* @__PURE__ */ new Set();
   const manuals = [];
   const seenManuals = /* @__PURE__ */ new Set();
+  const factions = [];
+  const seenFactions = /* @__PURE__ */ new Set();
   if (Array.isArray(source.sources)) {
     for (const candidate of source.sources) {
       if (typeof candidate !== "string") continue;
@@ -250,6 +258,22 @@ function normalizeCreationConfig(raw) {
       manuals.push(scope);
     }
   }
+  if (Array.isArray(source.factions)) {
+    for (const candidate of source.factions) {
+      const entry = asRecord(candidate);
+      const id = String(entry.id ?? "").trim();
+      const name = String(entry.name ?? "").trim();
+      if (!FACTION_ID.test(id) || !name || seenFactions.has(id)) continue;
+      seenFactions.add(id);
+      factions.push({ id, name, description: String(entry.description ?? "").trim() });
+    }
+  }
+  const speciesFactions = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesFactions))) {
+    const factionId = String(value ?? "").trim();
+    if (!SPECIES_KEY.test(key) || factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId)) continue;
+    speciesFactions[key] = factionId;
+  }
   const rawBackdrops = asRecord(source.backdrops);
   const backdrops = Object.fromEntries(
     CREATION_BACKDROP_KEYS.map((key) => {
@@ -265,7 +289,9 @@ function normalizeCreationConfig(raw) {
     startingLevel: Number.isFinite(level) ? Math.min(20, Math.max(1, Math.round(level))) : 1,
     abilityMethod: ABILITY_METHODS.includes(source.abilityMethod) ? source.abilityMethod : "standardArray",
     abilityAdjustment: ABILITY_ADJUSTMENTS.includes(source.abilityAdjustment) ? source.abilityAdjustment : "twoAndOne",
-    factionsEnabled: source.factionsEnabled === true,
+    factionsEnabled: factions.length > 0,
+    factions,
+    speciesFactions,
     manuals,
     sources,
     backdrops
@@ -307,8 +333,8 @@ function t(key, data) {
     (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
   );
 }
-const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class ManualPickerApp extends BaseApp$2 {
+const BaseApp$3 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class ManualPickerApp extends BaseApp$3 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-manual-picker`,
     classes: ["epic-select", "esc-manual-picker-app"],
@@ -361,6 +387,141 @@ class ManualPickerApp extends BaseApp$2 {
       if (MANUAL_SCOPE.test(scope)) manuals.push(scope);
     });
     return manuals;
+  }
+}
+const SPECIES_TYPES = /* @__PURE__ */ new Set(["race", "species"]);
+function newFactionId() {
+  return `fac-${Math.random().toString(36).slice(2, 10)}`;
+}
+async function getAvailableSpecies(sources) {
+  const allowed = new Set(sources);
+  const species = [];
+  for (const pack of game.packs ? [...game.packs] : []) {
+    const packName = String(pack.metadata?.id ?? pack.collection ?? "").trim();
+    if (!allowed.has(packName) || typeof pack.getIndex !== "function") continue;
+    if (pack.documentName && pack.documentName !== "Item") continue;
+    const index = await pack.getIndex({ fields: ["type", "img"] });
+    for (const entry of index) {
+      if (!SPECIES_TYPES.has(String(entry.type ?? ""))) continue;
+      const id = String(entry._id ?? "").trim();
+      const name = String(entry.name ?? "").trim();
+      if (!id || !name) continue;
+      const uuid = typeof pack.getUuid === "function" ? pack.getUuid(id) : `Compendium.${packName}.Item.${id}`;
+      species.push({ uuid, name, pack: packName, packTitle: pack.title || packName });
+    }
+  }
+  return species.sort((a, b) => a.name.localeCompare(b.name));
+}
+function withFaction(config, faction) {
+  return normalizeCreationConfig({ ...config, factions: [...config.factions, faction] });
+}
+function withoutFaction(config, id) {
+  const speciesFactions = Object.fromEntries(
+    Object.entries(config.speciesFactions).filter(([, factionId]) => factionId !== id)
+  );
+  return normalizeCreationConfig({
+    ...config,
+    factions: config.factions.filter((entry) => entry.id !== id),
+    speciesFactions
+  });
+}
+const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class FactionConfigApp extends BaseApp$2 {
+  static DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-faction-config`,
+    classes: ["epic-select", "esc-faction-config-app"],
+    tag: "div",
+    window: {
+      title: "EPIC_SELECT.configCreation.factionMenu.title",
+      icon: "fa-solid fa-banner",
+      resizable: true
+    },
+    position: { width: 700, height: 680 }
+  };
+  static PARTS = {
+    main: {
+      template: TEMPLATES.factionConfig
+    }
+  };
+  #draft;
+  #species = [];
+  #onSave;
+  constructor(config, onSave) {
+    super();
+    this.#draft = normalizeCreationConfig(config);
+    this.#onSave = onSave;
+  }
+  _canRender() {
+    if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
+  }
+  async _prepareContext() {
+    this.#species = await getAvailableSpecies(this.#draft.sources);
+    const defaultFaction = this.#draft.factions[0]?.id ?? "";
+    const species = this.#species.map((entry) => {
+      const assigned = Object.prototype.hasOwnProperty.call(this.#draft.speciesFactions, entry.uuid) ? this.#draft.speciesFactions[entry.uuid] : defaultFaction;
+      const faction = this.#draft.factions.some((item) => item.id === assigned) ? assigned : UNASSIGNED_FACTION;
+      const factionName = this.#draft.factions.find((item) => item.id === faction)?.name ?? "";
+      return { ...entry, faction, factionName };
+    });
+    return {
+      factions: this.#draft.factions,
+      factionCount: this.#draft.factions.length,
+      hasFactions: this.#draft.factions.length > 0,
+      multipleFactions: this.#draft.factions.length > 1,
+      species,
+      speciesCount: species.length
+    };
+  }
+  async _onClickAction(_event, target) {
+    switch (target.dataset.action) {
+      case "addFaction": {
+        this.#sync();
+        this.#draft = withFaction(this.#draft, {
+          id: newFactionId(),
+          name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
+          description: ""
+        });
+        await this.render({ force: true });
+        return;
+      }
+      case "removeFaction": {
+        this.#sync();
+        const id = target.dataset.id ?? "";
+        if (!id) return;
+        this.#draft = withoutFaction(this.#draft, id);
+        await this.render({ force: true });
+        return;
+      }
+      case "saveFactions": {
+        this.#sync();
+        await this.#onSave(this.#draft);
+        await this.close();
+        return;
+      }
+      case "cancelFactions":
+        await this.close();
+    }
+  }
+  /** Reads faction names/descriptions and species assignments before any action or save. */
+  #sync() {
+    const form = this.element?.querySelector("form");
+    if (!form) return;
+    const data = new FormData(form);
+    const factions = this.#draft.factions.map((faction) => {
+      const name = data.get(`factions.${faction.id}.name`);
+      const description = data.get(`factions.${faction.id}.description`);
+      return {
+        ...faction,
+        name: typeof name === "string" && name.trim() ? name.trim() : faction.name,
+        description: typeof description === "string" ? description.trim() : faction.description
+      };
+    });
+    const speciesFactions = { ...this.#draft.speciesFactions };
+    data.forEach((value, key) => {
+      if (!key.startsWith("speciesFactions.")) return;
+      speciesFactions[key.slice("speciesFactions.".length)] = String(value);
+    });
+    this.#draft = normalizeCreationConfig({ ...this.#draft, factions, speciesFactions });
   }
 }
 const ROLES = [
@@ -512,6 +673,7 @@ class SelectionConfigApp extends BaseApp$1 {
       abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
       manuals,
+      factionCount: this.creationDraft.factions.length,
       creationBackdrops
     };
   }
@@ -583,6 +745,15 @@ class SelectionConfigApp extends BaseApp$1 {
             sources: resolveManualSources(manuals)
           });
           await setCreationConfig(this.creationDraft);
+          await this.render({ force: true });
+        }).render({ force: true });
+        return;
+      }
+      case "openFactionMenu": {
+        this.#syncDrafts();
+        new FactionConfigApp(this.creationDraft, async (config) => {
+          this.creationDraft = config;
+          await setCreationConfig(config);
           await this.render({ force: true });
         }).render({ force: true });
         return;
@@ -710,7 +881,6 @@ class SelectionConfigApp extends BaseApp$1 {
       startingLevel: value("startingLevel"),
       abilityMethod: value("abilityMethod"),
       abilityAdjustment: value("abilityAdjustment"),
-      factionsEnabled: data.has("factionsEnabled"),
       manuals,
       sources,
       backdrops

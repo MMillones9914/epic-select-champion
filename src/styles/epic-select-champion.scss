@@ -1226,6 +1226,39 @@ body.epic-select-active {
     font-style: italic;
   }
 
+  &__faction-step {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  &__faction-description {
+    margin: 0;
+    color: $esc-muted;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    padding: 1px 6px;
+    border: 1px solid $esc-line;
+    border-radius: 999px;
+    background: rgba(232, 196, 122, 0.12);
+    color: $esc-gold-soft;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
   &__creation-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1427,6 +1460,89 @@ body.epic-select-active {
     span {
       flex: 1;
     }
+  }
+}
+
+.esc-faction-config {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 18px 20px;
+  font-family: var(--font-primary, "Signika", sans-serif);
+  overflow-y: auto;
+
+  &__factions,
+  &__species {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  &__faction {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+
+    input {
+      width: 100%;
+      color: $esc-text;
+    }
+  }
+
+  &__faction-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    input {
+      flex: 1;
+      font-weight: 600;
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+
+    select {
+      width: min(260px, 45%);
+      color: $esc-text;
+    }
+  }
+
+  &__species-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__species-name {
+    color: $esc-text;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  &__species-pack {
+    color: $esc-muted;
+    font-size: 0.72rem;
+  }
+
+  &__auto {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $esc-gold-soft;
+    font-size: 0.82rem;
   }
 }
 
