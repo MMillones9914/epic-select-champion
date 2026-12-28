@@ -1015,7 +1015,10 @@ body.epic-select-active {
     border: 1px solid transparent;
     border-bottom: 0;
     border-radius: 10px 10px 0 0;
+    background: transparent;
     color: $esc-muted;
+    font-family: inherit;
+    font-size: 0.9rem;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-decoration: none;

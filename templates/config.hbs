@@ -1,23 +1,32 @@
 <form class="esc-config" autocomplete="off">
-  <nav class="esc-config__tabs tabs" data-group="primary" aria-label="{{localize 'EPIC_SELECT.config.tabs.label'}}">
-    {{#each tabs as |tab|}}
-      <a
-        class="esc-config__tab item {{tab.cssClass}}"
-        data-tab="{{tab.id}}"
-        data-group="primary"
-        aria-selected="{{tab.active}}"
-      >
-        <i class="{{tab.icon}}"></i>
-        <span>{{tab.label}}</span>
-      </a>
-    {{/each}}
+  <nav class="esc-config__tabs" aria-label="{{localize 'EPIC_SELECT.config.tabs.label'}}">
+    <button
+      type="button"
+      class="esc-config__tab{{#if tabs.selection.active}} active{{/if}}"
+      data-action="switchConfigTab"
+      data-target="selection"
+      aria-pressed="{{tabs.selection.active}}"
+    >
+      <i class="{{tabs.selection.icon}}"></i>
+      <span>{{tabs.selection.label}}</span>
+    </button>
+    <button
+      type="button"
+      class="esc-config__tab{{#if tabs.creation.active}} active{{/if}}"
+      data-action="switchConfigTab"
+      data-target="creation"
+      aria-pressed="{{tabs.creation.active}}"
+    >
+      <i class="{{tabs.creation.icon}}"></i>
+      <span>{{tabs.creation.label}}</span>
+    </button>
   </nav>
 
-  <section class="esc-config__tabpanel tab {{tabs.selection.cssClass}}" data-tab="selection" data-group="primary">
+  <section class="esc-config__tabpanel{{#if tabs.selection.active}} active{{/if}}" data-tab="selection">
     {{> "modules/epic-select-champion/templates/config-selection.hbs"}}
   </section>
 
-  <section class="esc-config__tabpanel tab esc-config__tabpanel--creation {{tabs.creation.cssClass}}" data-tab="creation" data-group="primary">
+  <section class="esc-config__tabpanel esc-config__tabpanel--creation{{#if tabs.creation.active}} active{{/if}}" data-tab="creation">
     {{> "modules/epic-select-champion/templates/config-creation.hbs"}}
   </section>
 

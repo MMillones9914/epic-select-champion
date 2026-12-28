@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] - 2026-12-28
+
+### Fixed
+
+- Tab switching in the GM configuration window no longer depends on `ApplicationV2.TABS`/`changeTab` internals: explicit `switchConfigTab` action toggles nav buttons and panels, preserving form drafts on every switch.
+- Removed the `TABS` static config entirely so v14 tab initialization cannot interfere with rendering.
+
+[0.5.2]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.5.2
+
 ## [0.5.1] - 2026-12-28
 
 ### Fixed

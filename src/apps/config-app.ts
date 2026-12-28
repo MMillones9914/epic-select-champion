@@ -23,6 +23,11 @@ import { t } from "../utils/i18n.js";
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
 const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
+type ConfigTab = "selection" | "creation";
+const CONFIG_TABS: ReadonlyArray<{ id: ConfigTab; icon: string }> = [
+  { id: "selection", icon: "fa-solid fa-users" },
+  { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" },
+];
 
 /** GM window with two tabs: champion selection and hero-creation rules. */
 export class SelectionConfigApp extends BaseApp {
@@ -38,17 +43,6 @@ export class SelectionConfigApp extends BaseApp {
     position: { width: 780, height: 680 },
   };
 
-  static TABS = {
-    primary: {
-      initial: "selection",
-      labelPrefix: "EPIC_SELECT.config.tabs",
-      tabs: [
-        { id: "selection", label: "EPIC_SELECT.config.tabs.selection", icon: "fa-solid fa-users" },
-        { id: "creation", label: "EPIC_SELECT.config.tabs.creation", icon: "fa-solid fa-wand-magic-sparkles" },
-      ],
-    },
-  };
-
   static PARTS = {
     main: {
       template: TEMPLATES.config,
@@ -59,29 +53,11 @@ export class SelectionConfigApp extends BaseApp {
   /** Unsaved edits live here so add/remove never discards form changes. */
   private draft: SelectionConfig = getConfig();
   private creationDraft: CreationConfig = getCreationConfig();
+  private activeTab: ConfigTab = "selection";
   private drop: FoundryApi.DragDropController | null = null;
 
   protected _canRender(): false | void {
     if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
-  }
-
-  /** Builds the tab context directly instead of relying on `labelPrefix` internals. */
-  protected _prepareTabs(group: string): Record<string, unknown> {
-    if (group !== "primary") return {};
-    this.tabGroups ??= { primary: "selection" };
-    const active = this.tabGroups.primary ?? "selection";
-    return Object.fromEntries(
-      SelectionConfigApp.TABS.primary.tabs.map((entry) => [
-        entry.id,
-        {
-          id: entry.id,
-          label: t(entry.label),
-          icon: entry.icon,
-          active: entry.id === active,
-          cssClass: entry.id === active ? "active" : "",
-        },
-      ]),
-    );
   }
 
   protected async _prepareContext(): Promise<Record<string, unknown>> {
@@ -112,8 +88,17 @@ export class SelectionConfigApp extends BaseApp {
       };
     });
 
+    const tabs = Object.fromEntries(
+      CONFIG_TABS.map((entry) => [entry.id, {
+        id: entry.id,
+        label: t(`EPIC_SELECT.config.tabs.${entry.id}`),
+        icon: entry.icon,
+        active: this.activeTab === entry.id,
+      }]),
+    );
+
     return {
-      tabs: this._prepareTabs("primary"),
+      tabs,
       background: this.draft.background,
       rows,
       actors,
@@ -150,10 +135,18 @@ export class SelectionConfigApp extends BaseApp {
     });
     this.drop.bind(this.element);
     this.element.dataset.escDropBound = "true";
+    this.#activateTab(this.activeTab);
   }
 
   protected async _onClickAction(_event: PointerEvent, target: HTMLElement): Promise<void> {
     switch (target.dataset.action) {
+      case "switchConfigTab": {
+        const next = target.dataset.target;
+        if (next !== "selection" && next !== "creation") return;
+        this.#syncDrafts();
+        this.#activateTab(next);
+        return;
+      }
       case "add": {
         this.#syncDrafts();
         const nextId = availableActors(this.draft, [...game.actors])[0]?.id ?? "";
@@ -289,6 +282,19 @@ export class SelectionConfigApp extends BaseApp {
       ? fromEvent
       : this.element?.querySelector<HTMLElement>(DROP_SELECTOR);
     target?.classList.toggle("is-drop-target", active);
+  }
+
+  /** Switches panels directly, without relying on Foundry's tab click internals. */
+  #activateTab(tab: ConfigTab): void {
+    this.activeTab = tab;
+    this.element.querySelectorAll<HTMLElement>(".esc-config__tab[data-target]").forEach((button) => {
+      const isActive = button.dataset.target === tab;
+      button.classList.toggle("active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+    this.element.querySelectorAll<HTMLElement>(".esc-config__tabpanel[data-tab]").forEach((panel) => {
+      panel.classList.toggle("active", panel.dataset.tab === tab);
+    });
   }
 
   /** Reads both tab sections into the drafts before any action or save. */
