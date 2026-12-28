@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-27
+
+### Added
+
+- Hero creation **Part 1**: the GM configuration menu now has two tabs — **Selección de campeones** (unchanged) and **Creación de héroes**.
+- `CreationConfig` world setting: starting level, ability score method (standard array / 27-point buy / 4d6 drop lowest), background adjustment (+2/+1 or +1 to three), faction toggle, compendium source list, and full-screen backdrops with vertical framing and opacity per step.
+- Added/removed compendium sources via installed pack picker or manual `scope.pack` entry; `FilePicker` for creation step backdrops.
+- Spanish/English localization, documentation and unit tests for the new config model.
+
+[0.5.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.5.0
+
 ## [0.4.1] - 2026-12-26
 
 ### Changed
