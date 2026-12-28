@@ -3,6 +3,7 @@ const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
   configSelection: `modules/${MODULE_ID}/templates/config-selection.hbs`,
   configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
+  manualPicker: `modules/${MODULE_ID}/templates/manual-picker.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
@@ -188,10 +189,24 @@ const DEFAULT_CREATION_CONFIG = Object.freeze({
   abilityMethod: "standardArray",
   abilityAdjustment: "twoAndOne",
   factionsEnabled: false,
+  manuals: [],
   sources: [],
   backdrops: defaultBackdrops()
 });
-const PACK_NAME$1 = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
+const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
+const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
+function manualScope(packName) {
+  return packName.split(".")[0] ?? "";
+}
+function deriveManualsFromSources(sources) {
+  const scopes = /* @__PURE__ */ new Set();
+  for (const name of sources) {
+    if (!PACK_NAME.test(name)) continue;
+    const scope = manualScope(name);
+    if (MANUAL_SCOPE.test(scope)) scopes.add(scope);
+  }
+  return [...scopes].sort((a, b) => a.localeCompare(b));
+}
 function asRecord(value) {
   return value && typeof value === "object" ? value : {};
 }
@@ -214,13 +229,25 @@ function normalizeCreationConfig(raw) {
   const level = Number(source.startingLevel);
   const sources = [];
   const seen = /* @__PURE__ */ new Set();
+  const manuals = [];
+  const seenManuals = /* @__PURE__ */ new Set();
   if (Array.isArray(source.sources)) {
     for (const candidate of source.sources) {
       if (typeof candidate !== "string") continue;
       const name = candidate.trim();
-      if (!PACK_NAME$1.test(name) || seen.has(name)) continue;
+      if (!PACK_NAME.test(name) || seen.has(name)) continue;
       seen.add(name);
       sources.push(name);
+    }
+  }
+  const rawManuals = source.manuals ?? deriveManualsFromSources(sources);
+  if (Array.isArray(rawManuals)) {
+    for (const candidate of rawManuals) {
+      if (typeof candidate !== "string") continue;
+      const scope = candidate.trim();
+      if (!MANUAL_SCOPE.test(scope) || seenManuals.has(scope)) continue;
+      seenManuals.add(scope);
+      manuals.push(scope);
     }
   }
   const rawBackdrops = asRecord(source.backdrops);
@@ -239,9 +266,102 @@ function normalizeCreationConfig(raw) {
     abilityMethod: ABILITY_METHODS.includes(source.abilityMethod) ? source.abilityMethod : "standardArray",
     abilityAdjustment: ABILITY_ADJUSTMENTS.includes(source.abilityAdjustment) ? source.abilityAdjustment : "twoAndOne",
     factionsEnabled: source.factionsEnabled === true,
+    manuals,
     sources,
     backdrops
   };
+}
+function installedPacks() {
+  return (game.packs ? [...game.packs] : []).map((pack) => {
+    const name = String(pack.metadata?.id ?? pack.collection ?? "").trim();
+    return { name, scope: manualScope(name) };
+  }).filter((entry) => MANUAL_SCOPE.test(entry.scope) && entry.name.includes("."));
+}
+function manualTitle(scope) {
+  const system = game.system;
+  if (system?.id === scope && typeof system.title === "string" && system.title.trim()) {
+    return system.title.trim();
+  }
+  const mod = game.modules.get(scope);
+  if (mod && typeof mod.title === "string" && mod.title.trim()) return mod.title.trim();
+  return scope;
+}
+function getInstalledManuals(selected = []) {
+  const chosen = new Set(selected);
+  const scopes = new Set(installedPacks().map((entry) => entry.scope));
+  return [...scopes].map((id) => ({ id, title: manualTitle(id), selected: chosen.has(id) })).sort((a, b) => a.title.localeCompare(b.title));
+}
+function resolveManualSources(manuals) {
+  const chosen = new Set(manuals);
+  const sources = /* @__PURE__ */ new Set();
+  for (const pack of installedPacks()) {
+    if (chosen.has(pack.scope)) sources.add(pack.name);
+  }
+  return [...sources].sort((a, b) => a.localeCompare(b));
+}
+function t(key, data) {
+  const localized2 = game.i18n.localize(key);
+  if (!data) return localized2;
+  return localized2.replace(
+    /\{(\w+)\}/g,
+    (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
+  );
+}
+const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class ManualPickerApp extends BaseApp$2 {
+  static DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-manual-picker`,
+    classes: ["epic-select", "esc-manual-picker-app"],
+    tag: "div",
+    window: {
+      title: "EPIC_SELECT.configCreation.manualPicker.title",
+      icon: "fa-solid fa-book-open",
+      resizable: true
+    },
+    position: { width: 520, height: 600 }
+  };
+  static PARTS = {
+    main: {
+      template: TEMPLATES.manualPicker,
+      scrollable: [".esc-manual-picker__list"]
+    }
+  };
+  #selected;
+  #onConfirm;
+  constructor(selected, onConfirm) {
+    super();
+    this.#selected = [...selected];
+    this.#onConfirm = onConfirm;
+  }
+  _canRender() {
+    if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
+  }
+  async _prepareContext() {
+    return { manuals: getInstalledManuals(this.#selected) };
+  }
+  async _onClickAction(_event, target) {
+    switch (target.dataset.action) {
+      case "saveManuals": {
+        const form = this.element?.querySelector("form");
+        const data = form ? new FormData(form) : null;
+        const manuals = data ? this.#readCheckedManuals(data) : this.#selected;
+        await this.#onConfirm(manuals);
+        await this.close();
+        return;
+      }
+      case "cancelManuals":
+        await this.close();
+    }
+  }
+  #readCheckedManuals(data) {
+    const manuals = [];
+    data.forEach((_value, key) => {
+      if (!key.startsWith("manuals.")) return;
+      const scope = key.slice("manuals.".length);
+      if (MANUAL_SCOPE.test(scope)) manuals.push(scope);
+    });
+    return manuals;
+  }
 }
 const ROLES = [
   { id: "tank", labelKey: "EPIC_SELECT.roles.tank", icon: "fa-solid fa-shield-halved" },
@@ -316,17 +436,8 @@ function getCreationConfig() {
 async function setCreationConfig(config) {
   await game.settings.set(MODULE_ID, CREATION_CONFIG_KEY, normalizeCreationConfig(config));
 }
-function t(key, data) {
-  const localized2 = game.i18n.localize(key);
-  if (!data) return localized2;
-  return localized2.replace(
-    /\{(\w+)\}/g,
-    (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
-  );
-}
 const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
-const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 const CONFIG_TABS = [
   { id: "selection", icon: "fa-solid fa-users" },
   { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" }
@@ -368,8 +479,8 @@ class SelectionConfigApp extends BaseApp$1 {
         missing: !actor
       };
     });
-    const sources = new Set(this.creationDraft.sources);
-    const availablePacks = (game.packs ? [...game.packs] : []).map((pack) => String(pack.metadata?.id ?? pack.collection ?? "").trim()).filter((name) => PACK_NAME.test(name) && !sources.has(name)).sort((a, b) => a.localeCompare(b));
+    const selectedScopes = this.creationDraft.manuals.length ? this.creationDraft.manuals : deriveManualsFromSources(this.creationDraft.sources);
+    const manuals = selectedScopes.map((id) => ({ id, title: manualTitle(id) }));
     const creationBackdrops = CREATION_BACKDROP_KEYS.map((key) => {
       const info = getCreationConfigLabelKeys(key);
       return {
@@ -400,7 +511,7 @@ class SelectionConfigApp extends BaseApp$1 {
       creation: this.creationDraft,
       abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
-      availablePacks,
+      manuals,
       creationBackdrops
     };
   }
@@ -462,36 +573,18 @@ class SelectionConfigApp extends BaseApp$1 {
         }).render(true);
         return;
       }
-      case "addSource": {
+      case "openManualPicker": {
         this.#syncDrafts();
-        const form = this.#form();
-        const data = form ? new FormData(form) : null;
-        const custom = typeof data?.get("newSourceCustom") === "string" ? String(data.get("newSourceCustom")).trim() : "";
-        const selected = typeof data?.get("newSourcePack") === "string" ? String(data.get("newSourcePack")).trim() : "";
-        const candidate = custom || selected;
-        if (!PACK_NAME.test(candidate)) {
-          ui.notifications.warn(t("EPIC_SELECT.configCreation.invalidSource"));
-          return;
-        }
-        if (this.creationDraft.sources.includes(candidate)) {
-          ui.notifications.info(t("EPIC_SELECT.configCreation.sourceExists", { name: candidate }));
-          return;
-        }
-        this.creationDraft = {
-          ...this.creationDraft,
-          sources: [...this.creationDraft.sources, candidate].sort((a, b) => a.localeCompare(b))
-        };
-        await this.render({ force: true });
-        return;
-      }
-      case "removeSource": {
-        this.#syncDrafts();
-        const source = target.dataset.source ?? "";
-        this.creationDraft = {
-          ...this.creationDraft,
-          sources: this.creationDraft.sources.filter((candidate) => candidate !== source)
-        };
-        await this.render({ force: true });
+        const current = this.creationDraft.manuals.length ? this.creationDraft.manuals : deriveManualsFromSources(this.creationDraft.sources);
+        new ManualPickerApp(current, async (manuals) => {
+          this.creationDraft = normalizeCreationConfig({
+            ...this.creationDraft,
+            manuals,
+            sources: resolveManualSources(manuals)
+          });
+          await setCreationConfig(this.creationDraft);
+          await this.render({ force: true });
+        }).render({ force: true });
         return;
       }
       case "pickCreationImage": {
@@ -610,12 +703,16 @@ class SelectionConfigApp extends BaseApp$1 {
         opacity: value(`backdrops.${key}.opacity`)
       }])
     );
+    const manuals = this.creationDraft.manuals;
+    const sources = resolveManualSources(manuals);
     return normalizeCreationConfig({
       ...this.creationDraft,
       startingLevel: value("startingLevel"),
       abilityMethod: value("abilityMethod"),
       abilityAdjustment: value("abilityAdjustment"),
       factionsEnabled: data.has("factionsEnabled"),
+      manuals,
+      sources,
       backdrops
     });
   }

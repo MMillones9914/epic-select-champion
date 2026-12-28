@@ -7,6 +7,7 @@ export const TEMPLATES = {
   config: `modules/${MODULE_ID}/templates/config.hbs`,
   configSelection: `modules/${MODULE_ID}/templates/config-selection.hbs`,
   configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
+  manualPicker: `modules/${MODULE_ID}/templates/manual-picker.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,

@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Creation sources are now chosen as **complete manuals** in a dedicated picker (`ManualPickerApp`): one entry per installed package shown by its main name, automatically including every compendium inside that manual.
+- Selected manuals are persisted in world configuration (`CreationConfig.manuals`), with `sources` resolved from all packs of those manuals.
+
+### Changed
+
+- The manuals section is now the first section of the hero-creation tab; segmented `scope.pack` inputs were removed.
+
+[0.6.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.6.0
+
 ## [0.5.2] - 2026-12-28
 
 ### Fixed

@@ -148,7 +148,8 @@ declare const game: {
     get(namespace: string, key: string): unknown;
     set(namespace: string, key: string, value: unknown): Promise<unknown>;
   };
-  modules: { get(id: string): { api?: unknown } | undefined };
+  modules: { get(id: string): { title?: string; api?: unknown } | undefined };
+  system: { id?: string; title?: string };
 };
 
 declare const ui: {

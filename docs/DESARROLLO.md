@@ -333,6 +333,18 @@ Orden visual del jugador: **Facción → Especie → Clase → Subclase → Magi
 
 ---
 
+## Paso 17 — Fuentes por manual completo (v0.6.0)
+
+Primera pieza de las reglas de creación, solicitada antes de seguir con el resto de pasos:
+
+1. **Menú dedicado** (`src/apps/manual-picker.ts`, `templates/manual-picker.hbs`, `.esc-manual-picker` en SCSS): `ManualPickerApp` lista una sola vez cada **paquete/manual instalado** por su nombre principal (`game.system.title` / `game.modules.get(scope).title`, con `scope` como respaldo), sin mostrar compendiums segmentados ni formatos `ámbito.paquete`.
+2. **Todo el contenido de cada manual** (`src/data/manuals.ts`): `getInstalledManuals()` agrupa `game.packs` por ámbito; `resolveManualSources(manuals)` devuelve **todos** los compendiums pertenecientes a los ámbitos marcados. `CreationConfig` guarda `manuals` (ámbitos elegidos) y `sources` (compendiums resueltos) en el setting de mundo `epic-select-champion.creationConfig`.
+3. **Persistencia inmediata**: al confirmar el menú se guarda con `setCreationConfig()` y se refresca la configuración; el botón *Guardar* principal también conserva `manuals` y recalcula `sources`. `normalizeCreationConfig()` sigue validando ambos campos y `deriveManualsFromSources()` migra configuraciones antiguas basadas en `sources`.
+4. **Orden**: la sección de manuales va **primera** en la pestaña *Creación de héroes*, antes de las reglas; muestra solo los nombres principales de los manuales elegidos y el botón *Elegir manuales*.
+5. **i18n y pruebas**: claves `EPIC_SELECT.configCreation.manuals*` y `manualPicker.*` (172 por idioma); `tests/manuals.test.ts` verifica agrupación por manual y resolución completa de compendiums.
+
+---
+
 ## Apéndice A — Decisiones descartadas
 
 | Opción descartada | Motivo |

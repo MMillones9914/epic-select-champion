@@ -1,0 +1,27 @@
+<form class="esc-manual-picker" autocomplete="off">
+  <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.manualPicker.hint"}}</p>
+  <div class="esc-manual-picker__list">
+    {{#each manuals}}
+      <label class="esc-manual-picker__item{{#if selected}} is-selected{{/if}}">
+        <input type="checkbox" name="manuals.{{id}}" value="1" {{#if selected}}checked{{/if}} />
+        <i class="fa-solid fa-book"></i>
+        <span>{{title}}</span>
+      </label>
+    {{else}}
+      <p class="esc-config__empty">
+        <i class="fa-solid fa-circle-info"></i>
+        {{localize "EPIC_SELECT.configCreation.manualPicker.empty"}}
+      </p>
+    {{/each}}
+  </div>
+  <footer class="esc-config__footer">
+    <button type="button" class="esc-config__button" data-action="cancelManuals">
+      <i class="fa-solid fa-xmark"></i>
+      {{localize "EPIC_SELECT.config.cancel"}}
+    </button>
+    <button type="button" class="esc-config__button esc-config__button--primary" data-action="saveManuals">
+      <i class="fa-solid fa-floppy-disk"></i>
+      {{localize "EPIC_SELECT.configCreation.manualPicker.save"}}
+    </button>
+  </footer>
+</form>

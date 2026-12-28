@@ -10,11 +10,14 @@ import {
   ABILITY_ADJUSTMENTS,
   ABILITY_METHODS,
   CREATION_BACKDROP_KEYS,
+  deriveManualsFromSources,
   getCreationConfigLabelKeys,
   normalizeCreationConfig,
   type CreationBackdropKey,
   type CreationConfig,
 } from "../data/creation-config.js";
+import { manualTitle, resolveManualSources } from "../data/manuals.js";
+import { ManualPickerApp } from "./manual-picker.js";
 import { ROLES } from "../data/roles.js";
 import { availableActors } from "../data/roster.js";
 import { getConfig, getCreationConfig, setConfig, setCreationConfig } from "../settings.js";
@@ -22,8 +25,8 @@ import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
-const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 type ConfigTab = "selection" | "creation";
+
 const CONFIG_TABS: ReadonlyArray<{ id: ConfigTab; icon: string }> = [
   { id: "selection", icon: "fa-solid fa-users" },
   { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" },
@@ -72,11 +75,10 @@ export class SelectionConfigApp extends BaseApp {
       };
     });
 
-    const sources = new Set(this.creationDraft.sources);
-    const availablePacks = (game.packs ? [...game.packs] : [])
-      .map((pack) => String(pack.metadata?.id ?? pack.collection ?? "").trim())
-      .filter((name) => PACK_NAME.test(name) && !sources.has(name))
-      .sort((a, b) => a.localeCompare(b));
+    const selectedScopes = this.creationDraft.manuals.length
+      ? this.creationDraft.manuals
+      : deriveManualsFromSources(this.creationDraft.sources);
+    const manuals = selectedScopes.map((id) => ({ id, title: manualTitle(id) }));
 
     const creationBackdrops = CREATION_BACKDROP_KEYS.map((key) => {
       const info = getCreationConfigLabelKeys(key);
@@ -110,7 +112,7 @@ export class SelectionConfigApp extends BaseApp {
       creation: this.creationDraft,
       abilityMethods: ABILITY_METHODS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.method.${id}`) })),
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
-      availablePacks,
+      manuals,
       creationBackdrops,
     };
   }
@@ -175,40 +177,20 @@ export class SelectionConfigApp extends BaseApp {
         }).render(true);
         return;
       }
-      case "addSource": {
+      case "openManualPicker": {
         this.#syncDrafts();
-        const form = this.#form();
-        const data = form ? new FormData(form) : null;
-        const custom = typeof data?.get("newSourceCustom") === "string"
-          ? String(data.get("newSourceCustom")).trim()
-          : "";
-        const selected = typeof data?.get("newSourcePack") === "string"
-          ? String(data.get("newSourcePack")).trim()
-          : "";
-        const candidate = custom || selected;
-        if (!PACK_NAME.test(candidate)) {
-          ui.notifications.warn(t("EPIC_SELECT.configCreation.invalidSource"));
-          return;
-        }
-        if (this.creationDraft.sources.includes(candidate)) {
-          ui.notifications.info(t("EPIC_SELECT.configCreation.sourceExists", { name: candidate }));
-          return;
-        }
-        this.creationDraft = {
-          ...this.creationDraft,
-          sources: [...this.creationDraft.sources, candidate].sort((a, b) => a.localeCompare(b)),
-        };
-        await this.render({ force: true });
-        return;
-      }
-      case "removeSource": {
-        this.#syncDrafts();
-        const source = target.dataset.source ?? "";
-        this.creationDraft = {
-          ...this.creationDraft,
-          sources: this.creationDraft.sources.filter((candidate) => candidate !== source),
-        };
-        await this.render({ force: true });
+        const current = this.creationDraft.manuals.length
+          ? this.creationDraft.manuals
+          : deriveManualsFromSources(this.creationDraft.sources);
+        new ManualPickerApp(current, async (manuals) => {
+          this.creationDraft = normalizeCreationConfig({
+            ...this.creationDraft,
+            manuals,
+            sources: resolveManualSources(manuals),
+          });
+          await setCreationConfig(this.creationDraft);
+          await this.render({ force: true });
+        }).render({ force: true });
         return;
       }
       case "pickCreationImage": {
@@ -343,12 +325,17 @@ export class SelectionConfigApp extends BaseApp {
       }]),
     );
 
+    const manuals = this.creationDraft.manuals;
+    const sources = resolveManualSources(manuals);
+
     return normalizeCreationConfig({
       ...this.creationDraft,
       startingLevel: value("startingLevel"),
       abilityMethod: value("abilityMethod"),
       abilityAdjustment: value("abilityAdjustment"),
       factionsEnabled: data.has("factionsEnabled"),
+      manuals,
+      sources,
       backdrops,
     });
   }

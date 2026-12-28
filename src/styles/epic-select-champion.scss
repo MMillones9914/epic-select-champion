@@ -1248,20 +1248,6 @@ body.epic-select-active {
     }
   }
 
-  &__sources-add {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-    gap: 8px;
-    margin-top: 10px;
-
-    input,
-    select {
-      width: 100%;
-      min-width: 0;
-      color: $esc-text;
-    }
-  }
-
   &__sources {
     display: grid;
     gap: 6px;
@@ -1390,6 +1376,56 @@ body.epic-select-active {
       border-color: $esc-gold;
       color: #1a1509;
       font-weight: 700;
+    }
+  }
+}
+
+.esc-manual-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 18px 20px;
+  font-family: var(--font-primary, "Signika", sans-serif);
+
+  &__list {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    color: $esc-text;
+    font-size: 0.9rem;
+    cursor: pointer;
+
+    &:hover,
+    &.is-selected {
+      border-color: $esc-line;
+      background: rgba(232, 196, 122, 0.08);
+    }
+
+    input {
+      width: auto;
+      accent-color: $esc-gold;
+    }
+
+    i {
+      color: $esc-gold;
+    }
+
+    span {
+      flex: 1;
     }
   }
 }

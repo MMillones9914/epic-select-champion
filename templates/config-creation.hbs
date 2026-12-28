@@ -1,6 +1,35 @@
   <p class="esc-config__intro">{{localize "EPIC_SELECT.configCreation.subtitle"}}</p>
 
   <section class="esc-config__section">
+    <div class="esc-config__heading-row">
+      <h2 class="esc-config__heading">
+        <i class="fa-solid fa-book-open"></i>
+        <span>{{localize "EPIC_SELECT.configCreation.manuals"}}</span>
+      </h2>
+      <button type="button" class="esc-config__button" data-action="openManualPicker">
+        <i class="fa-solid fa-book"></i>
+        {{localize "EPIC_SELECT.configCreation.chooseManuals"}}
+      </button>
+    </div>
+    <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.manualsHint"}}</p>
+    {{#if manuals.length}}
+      <ul class="esc-config__sources">
+        {{#each manuals}}
+          <li class="esc-config__source">
+            <i class="fa-solid fa-book"></i>
+            <span>{{title}}</span>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="esc-config__empty">
+        <i class="fa-solid fa-circle-info"></i>
+        {{localize "EPIC_SELECT.configCreation.manualsEmpty"}}
+      </p>
+    {{/if}}
+  </section>
+
+  <section class="esc-config__section">
     <h2 class="esc-config__heading">
       <i class="fa-solid fa-sliders"></i>
       <span>{{localize "EPIC_SELECT.configCreation.rules"}}</span>
@@ -32,47 +61,6 @@
       </label>
     </div>
     <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.rulesHint"}}</p>
-  </section>
-
-  <section class="esc-config__section">
-    <div class="esc-config__heading-row">
-      <h2 class="esc-config__heading">
-        <i class="fa-solid fa-book-open"></i>
-        <span>{{localize "EPIC_SELECT.configCreation.sources"}}</span>
-      </h2>
-    </div>
-    <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.sourcesHint"}}</p>
-    <div class="esc-config__sources-add">
-      <select name="newSourcePack" aria-label="{{localize 'EPIC_SELECT.configCreation.sourcePack'}}">
-        <option value="">{{localize "EPIC_SELECT.configCreation.sourcePack"}}</option>
-        {{#each availablePacks}}
-          <option value="{{this}}">{{this}}</option>
-        {{/each}}
-      </select>
-      <input type="text" name="newSourceCustom" placeholder="{{localize 'EPIC_SELECT.configCreation.sourceCustom'}}" />
-      <button type="button" class="esc-config__button" data-action="addSource">
-        <i class="fa-solid fa-plus"></i>
-        {{localize "EPIC_SELECT.configCreation.addSource"}}
-      </button>
-    </div>
-    {{#if creation.sources.length}}
-      <ul class="esc-config__sources">
-        {{#each creation.sources}}
-          <li class="esc-config__source">
-            <i class="fa-solid fa-book"></i>
-            <span>{{this}}</span>
-            <button type="button" class="esc-config__remove" data-action="removeSource" data-source="{{this}}" title="{{localize 'EPIC_SELECT.config.remove'}}">
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </li>
-        {{/each}}
-      </ul>
-    {{else}}
-      <p class="esc-config__empty">
-        <i class="fa-solid fa-circle-info"></i>
-        {{localize "EPIC_SELECT.configCreation.sourcesEmpty"}}
-      </p>
-    {{/if}}
   </section>
 
   <section class="esc-config__section">

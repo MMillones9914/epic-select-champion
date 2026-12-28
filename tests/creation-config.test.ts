@@ -5,6 +5,7 @@ import {
   CREATION_BACKDROP_KEYS,
   creationBackdropStyle,
   DEFAULT_CREATION_CONFIG,
+  deriveManualsFromSources,
   getCreationConfigLabelKeys,
   normalizeCreationConfig,
 } from "../src/data/creation-config.js";
@@ -30,6 +31,17 @@ describe("normalizeCreationConfig", () => {
     expect(result.abilityAdjustment).toBe("allThree");
     expect(result.factionsEnabled).toBe(true);
     expect(result.sources).toEqual(["dnd5e.classes24", "dnd5e.origins24"]);
+    expect(result.manuals).toEqual(["dnd5e"]);
+  });
+
+  it("stores whole manuals and rejects invalid or duplicate scopes", () => {
+    const result = normalizeCreationConfig({
+      manuals: ["dnd5e", " my-manual ", "dnd5e", "../evil", 7],
+    });
+
+    expect(result.manuals).toEqual(["dnd5e", "my-manual"]);
+    expect(deriveManualsFromSources(["dnd5e.classes", "phb.spells", "bad"]))
+      .toEqual(["dnd5e", "phb"]);
   });
 
   it("normalizes every full-screen backdrop with framing and opacity", () => {

@@ -27,7 +27,9 @@ export interface CreationConfig {
   abilityAdjustment: AbilityAdjustment;
   /** Whether the GM enabled factions as the first creation step. */
   factionsEnabled: boolean;
-  /** Compendium pack names authorized as content sources (e.g. "dnd5e.classes24"). */
+  /** Manual/package scopes selected by the GM (e.g. "dnd5e"). */
+  manuals: string[];
+  /** Compendium pack names resolved from the selected manuals (e.g. "dnd5e.classes24"). */
   sources: string[];
   /** Full-screen backdrop path, vertical framing and opacity per step. */
   backdrops: Record<CreationBackdropKey, CreationBackdrop>;
@@ -52,12 +54,31 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   abilityMethod: "standardArray",
   abilityAdjustment: "twoAndOne",
   factionsEnabled: false,
+  manuals: [],
   sources: [],
   backdrops: defaultBackdrops(),
 });
 
+/** Foundry package scope: `dnd5e`, `my-module`, … */
+export const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
 /** Foundry compendium identifier: `scope.pack`. */
 const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
+
+/** Returns the manual/package scope that owns a compendium pack. */
+export function manualScope(packName: string): string {
+  return packName.split(".")[0] ?? "";
+}
+
+/** Infers selected manuals from legacy pack-based configurations. */
+export function deriveManualsFromSources(sources: readonly string[]): string[] {
+  const scopes = new Set<string>();
+  for (const name of sources) {
+    if (!PACK_NAME.test(name)) continue;
+    const scope = manualScope(name);
+    if (MANUAL_SCOPE.test(scope)) scopes.add(scope);
+  }
+  return [...scopes].sort((a, b) => a.localeCompare(b));
+}
 
 function asRecord(value: unknown): Record<string, any> {
   return value && typeof value === "object" ? (value as Record<string, any>) : {};
@@ -88,6 +109,8 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
   const level = Number(source.startingLevel);
   const sources: string[] = [];
   const seen = new Set<string>();
+  const manuals: string[] = [];
+  const seenManuals = new Set<string>();
 
   if (Array.isArray(source.sources)) {
     for (const candidate of source.sources) {
@@ -96,6 +119,17 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
       if (!PACK_NAME.test(name) || seen.has(name)) continue;
       seen.add(name);
       sources.push(name);
+    }
+  }
+
+  const rawManuals = source.manuals ?? deriveManualsFromSources(sources);
+  if (Array.isArray(rawManuals)) {
+    for (const candidate of rawManuals) {
+      if (typeof candidate !== "string") continue;
+      const scope = candidate.trim();
+      if (!MANUAL_SCOPE.test(scope) || seenManuals.has(scope)) continue;
+      seenManuals.add(scope);
+      manuals.push(scope);
     }
   }
 
@@ -120,6 +154,7 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
       ? source.abilityAdjustment as AbilityAdjustment
       : "twoAndOne",
     factionsEnabled: source.factionsEnabled === true,
+    manuals,
     sources,
     backdrops,
   };
