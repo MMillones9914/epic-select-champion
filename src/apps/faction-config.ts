@@ -1,5 +1,6 @@
-/** GM menu for faction definitions and per-species faction assignment. */
+/** GM menu for faction definitions, images and per-species faction assignment. */
 import { MODULE_ID, TEMPLATES } from "../constants.js";
+import { cleanPath, cssUrl } from "../data/config.js";
 import { normalizeCreationConfig, UNASSIGNED_FACTION, type CreationConfig } from "../data/creation-config.js";
 import { getAvailableSpecies, newFactionId, withoutFaction, withFaction, type SpeciesOption } from "../data/factions.js";
 import { t } from "../utils/i18n.js";
@@ -16,7 +17,7 @@ export class FactionConfigApp extends BaseApp {
       icon: "fa-solid fa-banner",
       resizable: true,
     },
-    position: { width: 700, height: 680 },
+    position: { width: 740, height: 680 },
   };
 
   static PARTS = {
@@ -27,6 +28,8 @@ export class FactionConfigApp extends BaseApp {
 
   #draft: CreationConfig;
   #species: SpeciesOption[] = [];
+  #speciesKey = "";
+  #queue: Promise<void> = Promise.resolve();
   #onSave: (config: CreationConfig) => void | Promise<void>;
 
   constructor(config: CreationConfig, onSave: (config: CreationConfig) => void | Promise<void>) {
@@ -40,7 +43,13 @@ export class FactionConfigApp extends BaseApp {
   }
 
   protected async _prepareContext(): Promise<Record<string, unknown>> {
-    this.#species = await getAvailableSpecies(this.#draft.sources);
+    // Cache by source set so adding/removing factions never waits on compendium indexes.
+    const key = this.#draft.sources.join("|");
+    if (key !== this.#speciesKey) {
+      this.#species = await getAvailableSpecies(this.#draft.sources);
+      this.#speciesKey = key;
+    }
+
     const defaultFaction = this.#draft.factions[0]?.id ?? "";
     const species = this.#species.map((entry) => {
       const assigned = Object.prototype.hasOwnProperty.call(this.#draft.speciesFactions, entry.uuid)
@@ -54,7 +63,10 @@ export class FactionConfigApp extends BaseApp {
     });
 
     return {
-      factions: this.#draft.factions,
+      factions: this.#draft.factions.map((faction) => ({
+        ...faction,
+        backdropCss: cssUrl(faction.backdrop),
+      })),
       factionCount: this.#draft.factions.length,
       hasFactions: this.#draft.factions.length > 0,
       multipleFactions: this.#draft.factions.length > 1,
@@ -63,38 +75,81 @@ export class FactionConfigApp extends BaseApp {
     };
   }
 
-  protected async _onClickAction(_event: PointerEvent, target: HTMLElement): Promise<void> {
-    switch (target.dataset.action) {
-      case "addFaction": {
-        this.#sync();
-        this.#draft = withFaction(this.#draft, {
-          id: newFactionId(),
-          name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
-          description: "",
-        });
-        await this.render({ force: true });
-        return;
+  /** Serializes actions and renders so rapid clicks always see the previous render's DOM. */
+  protected _onClickAction(_event: PointerEvent, target: HTMLElement): void {
+    const action = target.dataset.action;
+    if (!action) return;
+    const id = target.dataset.id ?? "";
+    this.#enqueue(async () => {
+      switch (action) {
+        case "addFaction": {
+          this.#sync();
+          this.#draft = withFaction(this.#draft, {
+            id: newFactionId(),
+            name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
+            description: "",
+            logo: "",
+            backdrop: "",
+          });
+          await this.#refresh();
+          return;
+        }
+        case "removeFaction": {
+          this.#sync();
+          if (!id) return;
+          this.#draft = withoutFaction(this.#draft, id);
+          await this.#refresh();
+          return;
+        }
+        case "pickFactionLogo":
+        case "pickFactionBackdrop": {
+          this.#sync();
+          if (!id) return;
+          const field = action === "pickFactionLogo" ? "logo" : "backdrop";
+          const input = this.element?.querySelector<HTMLInputElement>(`input[name="factions.${id}.${field}"]`);
+          new foundry.applications.apps.FilePicker({
+            type: "image",
+            callback: (path: unknown) => {
+              const value = cleanPath(path);
+              if (!value) return;
+              if (input) input.value = value;
+              this.#enqueue(async () => {
+                this.#sync();
+                this.#draft = normalizeCreationConfig({
+                  ...this.#draft,
+                  factions: this.#draft.factions.map((entry) =>
+                    entry.id === id ? { ...entry, [field]: value } : entry
+                  ),
+                });
+                await this.#refresh();
+              });
+            },
+          }).render(true);
+          return;
+        }
+        case "saveFactions": {
+          this.#sync();
+          await this.#onSave(this.#draft);
+          await this.close();
+          return;
+        }
+        case "cancelFactions":
+          await this.close();
       }
-      case "removeFaction": {
-        this.#sync();
-        const id = target.dataset.id ?? "";
-        if (!id) return;
-        this.#draft = withoutFaction(this.#draft, id);
-        await this.render({ force: true });
-        return;
-      }
-      case "saveFactions": {
-        this.#sync();
-        await this.#onSave(this.#draft);
-        await this.close();
-        return;
-      }
-      case "cancelFactions":
-        await this.close();
-    }
+    });
   }
 
-  /** Reads faction names/descriptions and species assignments before any action or save. */
+  #enqueue(task: () => Promise<void>): void {
+    this.#queue = this.#queue.then(task).catch((error) => {
+      console.error(`${MODULE_ID} | Faction configuration error`, error);
+    });
+  }
+
+  #refresh(): Promise<void> {
+    return this.render({ force: true }).then(() => undefined);
+  }
+
+  /** Reads faction names, descriptions, image paths and species assignments. */
   #sync(): void {
     const form = this.element?.querySelector("form");
     if (!form) return;
@@ -102,10 +157,14 @@ export class FactionConfigApp extends BaseApp {
     const factions = this.#draft.factions.map((faction) => {
       const name = data.get(`factions.${faction.id}.name`);
       const description = data.get(`factions.${faction.id}.description`);
+      const logo = data.get(`factions.${faction.id}.logo`);
+      const backdrop = data.get(`factions.${faction.id}.backdrop`);
       return {
         ...faction,
         name: typeof name === "string" && name.trim() ? name.trim() : faction.name,
         description: typeof description === "string" ? description.trim() : faction.description,
+        logo: cleanPath(logo),
+        backdrop: cleanPath(backdrop),
       };
     });
 

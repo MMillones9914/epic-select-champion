@@ -1504,6 +1504,61 @@ body.epic-select-active {
     }
   }
 
+  &__images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  &__image-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+
+    label {
+      color: $esc-muted;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__image-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      color: $esc-text;
+    }
+
+    .esc-config__button {
+      min-height: 30px;
+      padding: 4px 10px;
+    }
+  }
+
+  &__logo-preview {
+    width: 48px;
+    height: 48px;
+    padding: 3px;
+    border: 1px solid $esc-line;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    object-fit: contain;
+  }
+
+  &__backdrop-preview {
+    height: 56px;
+    border: 1px solid $esc-line;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.04);
+    background-position: center;
+    background-size: cover;
+  }
+
   &__row {
     display: flex;
     align-items: center;

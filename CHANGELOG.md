@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-28
+
+### Added
+
+- Each faction now has a **logo/icon** and a **general backdrop** field with `FilePicker`, inline path input and image preview, persisted in `FactionDefinition` (`logo`, `backdrop`).
+
+### Fixed
+
+- Adding several factions in a row no longer left the previous faction hidden until the next click: faction actions/render passes are serialized through a queue and the species index is cached per source set, so every new faction appears immediately.
+
+[0.7.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.7.1
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

@@ -158,6 +158,8 @@
   "EPIC_SELECT.configCreation.factionMenu.noFactions": "0 facciones. Añade al menos una para ver las especies disponibles de los manuales elegidos.",
   "EPIC_SELECT.configCreation.factionMenu.factionName": "Nombre de la facción",
   "EPIC_SELECT.configCreation.factionMenu.factionDescription": "Breve descripción (opcional)",
+  "EPIC_SELECT.configCreation.factionMenu.factionLogo": "Logo o icono de la facción",
+  "EPIC_SELECT.configCreation.factionMenu.factionBackdrop": "Fondo general de la facción",
   "EPIC_SELECT.configCreation.factionMenu.species": "Especies disponibles",
   "EPIC_SELECT.configCreation.factionMenu.assignHint": "Con varias facciones, elige a cuál pertenece cada especie. Las especies sin facción no estarán disponibles.",
   "EPIC_SELECT.configCreation.factionMenu.singleHint": "Con una sola facción, todas las especies disponibles se asignan automáticamente a ella.",

@@ -59,10 +59,12 @@ describe("faction assignments", () => {
   const base = normalizeCreationConfig({});
 
   it("adds/removes factions and prunes orphan species assignments", () => {
-    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "" }), {
+    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "", backdrop: "" }), {
       id: "fac-b",
       name: "B",
       description: "",
+      logo: "",
+      backdrop: "",
     });
     const assigned = withSpeciesAssignment(withTwo, "Compendium.dnd5e.origins24.Item.dwarf", "fac-b");
     expect(assigned.factionsEnabled).toBe(true);

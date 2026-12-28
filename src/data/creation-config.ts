@@ -22,6 +22,10 @@ export interface FactionDefinition {
   id: string;
   name: string;
   description: string;
+  /** Sanitized path to the faction logo/icon image. */
+  logo: string;
+  /** Sanitized path to the faction's general backdrop image. */
+  backdrop: string;
 }
 
 export interface CreationConfig {
@@ -160,7 +164,13 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
       const name = String(entry.name ?? "").trim();
       if (!FACTION_ID.test(id) || !name || seenFactions.has(id)) continue;
       seenFactions.add(id);
-      factions.push({ id, name, description: String(entry.description ?? "").trim() });
+      factions.push({
+        id,
+        name,
+        description: String(entry.description ?? "").trim(),
+        logo: cleanPath(entry.logo),
+        backdrop: cleanPath(entry.backdrop),
+      });
     }
   }
 

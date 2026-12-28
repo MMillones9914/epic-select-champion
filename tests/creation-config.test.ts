@@ -47,8 +47,8 @@ describe("normalizeCreationConfig", () => {
   it("normalizes factions and prunes invalid species assignments", () => {
     const result = normalizeCreationConfig({
       factions: [
-        { id: "fac-one", name: " Imperial ", description: " First " },
-        { id: "fac-two", name: "Rebels" },
+        { id: "fac-one", name: " Imperial ", description: " First ", logo: "assets/one.webp", backdrop: "assets/faction.jpg" },
+        { id: "fac-two", name: "Rebels", logo: "bad'path", backdrop: "evil' onerror='x" },
         { id: "fac-one", name: "Duplicate" },
         { id: "../evil", name: "Bad id" },
         { id: "fac-empty", name: "  " },
@@ -62,8 +62,8 @@ describe("normalizeCreationConfig", () => {
     });
 
     expect(result.factions).toEqual([
-      { id: "fac-one", name: "Imperial", description: "First" },
-      { id: "fac-two", name: "Rebels", description: "" },
+      { id: "fac-one", name: "Imperial", description: "First", logo: "assets/one.webp", backdrop: "assets/faction.jpg" },
+      { id: "fac-two", name: "Rebels", description: "", logo: "", backdrop: "" },
     ]);
     expect(result.factionsEnabled).toBe(true);
     expect(result.speciesFactions).toEqual({
