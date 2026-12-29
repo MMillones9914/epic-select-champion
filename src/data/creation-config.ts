@@ -22,10 +22,8 @@ export interface FactionDefinition {
   id: string;
   name: string;
   description: string;
-  /** Sanitized path to the faction logo/icon image. */
+  /** Sanitized path to the faction icon image. */
   logo: string;
-  /** Sanitized path to the faction's general backdrop image. */
-  backdrop: string;
 }
 
 export interface CreationConfig {
@@ -41,6 +39,8 @@ export interface CreationConfig {
   factions: FactionDefinition[];
   /** Species UUID → faction id assignment, for filtering species by faction. */
   speciesFactions: Record<string, string>;
+  /** When true, species explicitly marked as "no faction" remain available in the player list. */
+  showUnassignedSpecies: boolean;
   /** Manual/package scopes selected by the GM (e.g. "dnd5e"). */
   manuals: string[];
   /** Compendium pack names resolved from the selected manuals (e.g. "dnd5e.classes24"). */
@@ -70,6 +70,7 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   factionsEnabled: false,
   factions: [],
   speciesFactions: {},
+  showUnassignedSpecies: false,
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops(),
@@ -169,7 +170,6 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
         name,
         description: String(entry.description ?? "").trim(),
         logo: cleanPath(entry.logo),
-        backdrop: cleanPath(entry.backdrop),
       });
     }
   }
@@ -204,6 +204,7 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     factionsEnabled: factions.length > 0,
     factions,
     speciesFactions,
+    showUnassignedSpecies: source.showUnassignedSpecies === true,
     manuals,
     sources,
     backdrops,

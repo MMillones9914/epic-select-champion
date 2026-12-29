@@ -34,41 +34,22 @@
               value="{{description}}"
               placeholder="{{localize 'EPIC_SELECT.configCreation.factionMenu.factionDescription'}}"
             />
-            <div class="esc-faction-config__images">
-              <div class="esc-faction-config__image-field">
-                <label>{{localize "EPIC_SELECT.configCreation.factionMenu.factionLogo"}}</label>
-                <div class="esc-faction-config__image-row">
-                  <input
-                    type="text"
-                    name="factions.{{id}}.logo"
-                    value="{{logo}}"
-                    placeholder="modules/.../logo.webp"
-                  />
-                  <button type="button" class="esc-config__button" data-action="pickFactionLogo" data-id="{{id}}">
-                    <i class="fa-solid fa-folder-open"></i>
-                  </button>
-                </div>
-                {{#if logo}}
-                  <img class="esc-faction-config__logo-preview" src="{{logo}}" alt="{{name}}" />
-                {{/if}}
+            <div class="esc-faction-config__image-field">
+              <label>{{localize "EPIC_SELECT.configCreation.factionMenu.factionIcon"}}</label>
+              <div class="esc-faction-config__image-row">
+                <input
+                  type="text"
+                  name="factions.{{id}}.logo"
+                  value="{{logo}}"
+                  placeholder="modules/.../icon.webp"
+                />
+                <button type="button" class="esc-config__button" data-action="pickFactionLogo" data-id="{{id}}">
+                  <i class="fa-solid fa-folder-open"></i>
+                </button>
               </div>
-              <div class="esc-faction-config__image-field">
-                <label>{{localize "EPIC_SELECT.configCreation.factionMenu.factionBackdrop"}}</label>
-                <div class="esc-faction-config__image-row">
-                  <input
-                    type="text"
-                    name="factions.{{id}}.backdrop"
-                    value="{{backdrop}}"
-                    placeholder="modules/.../backdrop.webp"
-                  />
-                  <button type="button" class="esc-config__button" data-action="pickFactionBackdrop" data-id="{{id}}">
-                    <i class="fa-solid fa-folder-open"></i>
-                  </button>
-                </div>
-                {{#if backdrop}}
-                  <div class="esc-faction-config__backdrop-preview" style="background-image: {{backdropCss}}"></div>
-                {{/if}}
-              </div>
+              {{#if logo}}
+                <img class="esc-faction-config__logo-preview" src="{{logo}}" alt="{{name}}" />
+              {{/if}}
             </div>
           </div>
         {{/each}}
@@ -96,6 +77,12 @@
           {{localize "EPIC_SELECT.configCreation.factionMenu.singleHint"}}
         {{/if}}
       </p>
+      {{#if multipleFactions}}
+        <label class="esc-faction-config__option">
+          <input type="checkbox" name="showUnassignedSpecies" value="1" {{#if showUnassignedSpecies}}checked{{/if}} />
+          <span>{{localize "EPIC_SELECT.configCreation.factionMenu.showUnassigned"}}</span>
+        </label>
+      {{/if}}
       {{#if species.length}}
         <div class="esc-faction-config__species">
           {{#each species}}

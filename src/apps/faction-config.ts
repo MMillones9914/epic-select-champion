@@ -1,6 +1,6 @@
-/** GM menu for faction definitions, images and per-species faction assignment. */
+/** GM menu for faction definitions, icons and per-species faction assignment. */
 import { MODULE_ID, TEMPLATES } from "../constants.js";
-import { cleanPath, cssUrl } from "../data/config.js";
+import { cleanPath } from "../data/config.js";
 import { normalizeCreationConfig, UNASSIGNED_FACTION, type CreationConfig } from "../data/creation-config.js";
 import { getAvailableSpecies, newFactionId, withoutFaction, withFaction, type SpeciesOption } from "../data/factions.js";
 import { t } from "../utils/i18n.js";
@@ -63,13 +63,11 @@ export class FactionConfigApp extends BaseApp {
     });
 
     return {
-      factions: this.#draft.factions.map((faction) => ({
-        ...faction,
-        backdropCss: cssUrl(faction.backdrop),
-      })),
+      factions: this.#draft.factions,
       factionCount: this.#draft.factions.length,
       hasFactions: this.#draft.factions.length > 0,
       multipleFactions: this.#draft.factions.length > 1,
+      showUnassignedSpecies: this.#draft.showUnassignedSpecies,
       species,
       speciesCount: species.length,
     };
@@ -89,7 +87,6 @@ export class FactionConfigApp extends BaseApp {
             name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
             description: "",
             logo: "",
-            backdrop: "",
           });
           await this.#refresh();
           return;
@@ -101,11 +98,10 @@ export class FactionConfigApp extends BaseApp {
           await this.#refresh();
           return;
         }
-        case "pickFactionLogo":
-        case "pickFactionBackdrop": {
+        case "pickFactionLogo": {
           this.#sync();
           if (!id) return;
-          const field = action === "pickFactionLogo" ? "logo" : "backdrop";
+          const field = "logo";
           const input = this.element?.querySelector<HTMLInputElement>(`input[name="factions.${id}.${field}"]`);
           new foundry.applications.apps.FilePicker({
             type: "image",
@@ -158,13 +154,11 @@ export class FactionConfigApp extends BaseApp {
       const name = data.get(`factions.${faction.id}.name`);
       const description = data.get(`factions.${faction.id}.description`);
       const logo = data.get(`factions.${faction.id}.logo`);
-      const backdrop = data.get(`factions.${faction.id}.backdrop`);
       return {
         ...faction,
         name: typeof name === "string" && name.trim() ? name.trim() : faction.name,
         description: typeof description === "string" ? description.trim() : faction.description,
         logo: cleanPath(logo),
-        backdrop: cleanPath(backdrop),
       };
     });
 
@@ -174,6 +168,11 @@ export class FactionConfigApp extends BaseApp {
       speciesFactions[key.slice("speciesFactions.".length)] = String(value);
     });
 
-    this.#draft = normalizeCreationConfig({ ...this.#draft, factions, speciesFactions });
+    this.#draft = normalizeCreationConfig({
+      ...this.#draft,
+      factions,
+      speciesFactions,
+      showUnassignedSpecies: data.has("showUnassignedSpecies"),
+    });
   }
 }
