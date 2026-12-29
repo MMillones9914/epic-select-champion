@@ -357,15 +357,15 @@ Segunda pieza de las reglas de creación:
 
 ---
 
-## Paso 19 — Clases permitidas por especie (v0.8.0)
+## Paso 19 — Tablero visual de clases por especie (v0.9.0)
 
-Tercera pieza de las reglas de creación, usando el control nativo de Foundry v14:
+Tercera pieza de las reglas de creación, remodelada como tablero de arrastre con cuerdas:
 
-1. **Opción en la configuración** (`templates/config-creation.hbs`): sección **«Especies y clases que puede aprender»** con el botón **Configurar clases por especie** y un contador de especies restringidas (0 por defecto = todo habilitado).
-2. **Control core `<multi-select>`** (`src/apps/species-class-config.ts`, `templates/species-class-config.hbs`, `.esc-species-class-config`): `HTMLMultiSelectElement` de Foundry v14 muestra cada clase elegida como *tag* eliminable encima del selector, permite añadir más y devuelve un array por su propiedad `.value` (no está en `FormData` nativo, por eso se lee directamente del DOM, igual que hace `FormDataExtended`). Se marca toda la etiqueta como `.remove` al estilo de dnd5e y se actualiza el contador en vivo.
-3. **Fuentes y facciones**: `getAvailableClasses()` (`src/data/species-classes.ts`) indexa `Item` de tipo `class` de los compendiums en `CreationConfig.sources`; la lista de especies usa `playerSpecies()` (`src/data/factions.ts`), que respeta `speciesFactions` y `showUnassignedSpecies`. Muestra el nombre de cada especie, su manual y su facción, con todas las clases seleccionadas por defecto; botones *Habilitar todas* y *Todas* por especie.
-4. **Persistencia** (`src/data/creation-config.ts`): `speciesClassExclusions: Record<speciesUuid, classUuid[]>` guarda solo las clases **deshabilitadas**. Así, cualquier clase o especie nueva de un manual habilitado queda permitida por defecto sin tocar la configuración; `normalizeCreationConfig()` sanea claves y valores y elimina duplicados.
-5. **i18n y pruebas**: 200 claves por idioma; `tests/species-classes.test.ts` y `tests/factions.test.ts` cubren descubrimiento de clases, exclusiones por especie, saneado y filtrado de especies según facciones.
+1. **Opción en la configuración** (`templates/config-creation.hbs`): sección **«Especies y clases que puede aprender»** con el botón **Configurar clases por especie** y un contador de especies con enlaces configurados (0 por defecto = todo habilitado).
+2. **Tablero visual** (`src/apps/species-class-config.ts`, `templates/species-class-config.hbs`, `.esc-species-class-config`): columna izquierda de especies y columna derecha de clases, con `foundry.applications.ux.DragDrop`. Al arrastrar la imagen de una especie hasta una clase, se traza una **cuerda** SVG curvada entre ambos iconos (con vista previa en vivo durante el arrastre); pulsar una cuerda elimina el enlace. Los paths se recalculan al hacer render, scroll y resize.
+3. **Imágenes**: `getAvailableSpecies()` y `getAvailableClasses()` leen `img` del índice del compendium (`pack.getIndex({ fields: ["type", "img"] })`) y lo sanean con `cleanPath`; si el manual trae imagen se usa automáticamente. Pulsar cualquier imagen abre `FilePicker` para guardar una sobreescritura en `speciesIcons` / `classIcons`, con botón para volver a la imagen del manual. El **clic derecho** sobre la imagen de una clase abre un menú contextual para cambiar su imagen, restaurar la del manual o **deshabilitar/habilitarla** (`disabledClasses`); las clases deshabilitadas no aceptan cuerdas ni cuentan como permitidas.
+4. **Fuentes, facciones y persistencia**: `CreationConfig.speciesClasses` guarda `speciesUuid → classUuid[]` permitidos (ausente = todas las clases habilitadas, `[]` = ninguna). La lista de especies usa `playerSpecies()` (`src/data/factions.ts`), que respeta `speciesFactions` y `showUnassignedSpecies`; `normalizeCreationConfig()` sanea enlaces, iconos y clases deshabilitadas.
+5. **i18n y pruebas**: 210 claves por idioma; `tests/species-classes.test.ts`, `tests/factions.test.ts` y `tests/creation-config.test.ts` cubren descubrimiento de imágenes, enlaces por arrastre, iconos, clases deshabilitadas, saneado y filtrado por facciones.
 
 ---
 

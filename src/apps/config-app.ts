@@ -116,7 +116,7 @@ export class SelectionConfigApp extends BaseApp {
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
       manuals,
       factionCount: this.creationDraft.factions.length,
-      restrictedSpeciesCount: Object.keys(this.creationDraft.speciesClassExclusions).length,
+      linkedSpeciesCount: Object.keys(this.creationDraft.speciesClasses).length,
       creationBackdrops,
     };
   }

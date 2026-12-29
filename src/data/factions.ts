@@ -1,4 +1,5 @@
 /** Faction definitions and species discovery from the GM's selected manuals. */
+import { cleanPath } from "./config.js";
 import {
   FACTION_ID,
   normalizeCreationConfig,
@@ -15,6 +16,8 @@ export interface SpeciesOption {
   name: string;
   pack: string;
   packTitle: string;
+  /** Sanitized compendium image, used by default unless the GM sets an override. */
+  img: string;
 }
 
 /** Generates a short, safe, unique faction id. */
@@ -41,7 +44,7 @@ export async function getAvailableSpecies(sources: readonly string[]): Promise<S
       const uuid = typeof pack.getUuid === "function"
         ? pack.getUuid(id)
         : `Compendium.${packName}.Item.${id}`;
-      species.push({ uuid, name, pack: packName, packTitle: pack.title || packName });
+      species.push({ uuid, name, pack: packName, packTitle: pack.title || packName, img: cleanPath(entry.img) });
     }
   }
 

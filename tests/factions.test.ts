@@ -17,7 +17,7 @@ function mockFoundry(): void {
       documentName: "Item",
       title: "Character Origins",
       getIndex: async () => [
-        { _id: "dwarf", name: "Dwarf", type: "race" },
+        { _id: "dwarf", name: "Dwarf", type: "race", img: "icons/dwarf.svg" },
         { _id: "elf", name: "Elf, High", type: "race" },
         { _id: "feat1", name: "Alert", type: "feat" },
       ],
@@ -51,6 +51,8 @@ describe("faction species discovery", () => {
     expect(species.map((entry) => entry.name)).toEqual(["Dwarf", "Elf, High", "Tiefling"]);
     expect(species[0].uuid).toBe("Compendium.dnd5e.origins24.Item.dwarf");
     expect(species[0].packTitle).toBe("Character Origins");
+    expect(species[0].img).toBe("icons/dwarf.svg");
+    expect(species[1].img).toBe("");
     expect(species[2].uuid).toBe("Compendium.other.species.Item.tiefling");
     expect(await getAvailableSpecies([])).toEqual([]);
   });

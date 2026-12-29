@@ -74,6 +74,27 @@ describe("normalizeCreationConfig", () => {
     });
   });
 
+  it("sanitizes species links, icon overrides and disabled classes", () => {
+    const dwarf = "Compendium.dnd5e.origins24.Item.dwarf";
+    const bard = "Compendium.dnd5e.classes24.Item.bard";
+    const wizard = "Compendium.dnd5e.classes24.Item.wizard";
+    const result = normalizeCreationConfig({
+      speciesClasses: {
+        [dwarf]: [wizard, bard, "bad'uuid", wizard, 42],
+        [dwarf + "'"]: [bard],
+        "../evil": [wizard],
+      },
+      speciesIcons: { [dwarf]: "icons/dwarf.webp", "bad key": "x' onerror='y", [bard]: 7 },
+      classIcons: { [bard]: "icons/bard.webp", [wizard]: "bad\"path" },
+      disabledClasses: [wizard, bard, wizard, "../evil", 9],
+    });
+
+    expect(result.speciesClasses).toEqual({ [dwarf]: [bard, wizard] });
+    expect(result.speciesIcons).toEqual({ [dwarf]: "icons/dwarf.webp" });
+    expect(result.classIcons).toEqual({ [bard]: "icons/bard.webp" });
+    expect(result.disabledClasses).toEqual([bard, wizard]);
+  });
+
   it("normalizes every full-screen backdrop with framing and opacity", () => {
     const result = normalizeCreationConfig({
       backdrops: {

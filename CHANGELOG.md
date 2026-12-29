@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-29
+
+### Changed
+
+- The **Clases por especie** menu is now a visual two-column board: available species on the left, available classes on the right.
+- Species and class cards automatically display the icon/image shipped by the manual (from the compendium index); clicking any image opens the FilePicker to save a custom override, with a button to restore the manual image.
+- Right-clicking a class image opens a context menu to change its image or disable/enable the class globally.
+- Drag a species image onto a class to draw a curved rope between them; clicking a rope removes that species→class link. Everything stays enabled by default, and links are saved as `speciesClasses`, custom icons as `speciesIcons`/`classIcons`, and disabled classes as `disabledClasses`.
+
+[0.9.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.9.0
+
 ## [0.8.0] - 2026-12-29
 
 ### Added

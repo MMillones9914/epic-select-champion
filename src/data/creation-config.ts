@@ -41,8 +41,14 @@ export interface CreationConfig {
   speciesFactions: Record<string, string>;
   /** When true, species explicitly marked as "no faction" remain available in the player list. */
   showUnassignedSpecies: boolean;
-  /** Species UUID → class UUIDs disallowed for that species (absent means every class is allowed). */
-  speciesClassExclusions: Record<string, string[]>;
+  /** Species UUID → allowed class UUIDs (absent means every enabled class is allowed; [] means none). */
+  speciesClasses: Record<string, string[]>;
+  /** Species UUID → GM-chosen icon override (falls back to the compendium image). */
+  speciesIcons: Record<string, string>;
+  /** Class UUID → GM-chosen image override (falls back to the compendium image). */
+  classIcons: Record<string, string>;
+  /** Class UUIDs disabled by the GM, unavailable to every species. */
+  disabledClasses: string[];
   /** Manual/package scopes selected by the GM (e.g. "dnd5e"). */
   manuals: string[];
   /** Compendium pack names resolved from the selected manuals (e.g. "dnd5e.classes24"). */
@@ -73,7 +79,10 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   factions: [],
   speciesFactions: {},
   showUnassignedSpecies: false,
-  speciesClassExclusions: {},
+  speciesClasses: {},
+  speciesIcons: {},
+  classIcons: {},
+  disabledClasses: [],
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops(),
@@ -184,8 +193,8 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     speciesFactions[key] = factionId;
   }
 
-  const speciesClassExclusions: Record<string, string[]> = {};
-  for (const [key, value] of Object.entries(asRecord(source.speciesClassExclusions))) {
+  const speciesClasses: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesClasses))) {
     if (!UUID_KEY.test(key) || !Array.isArray(value)) continue;
     const classIds = new Set<string>();
     for (const candidate of value) {
@@ -193,7 +202,28 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
       const uuid = candidate.trim();
       if (UUID_KEY.test(uuid)) classIds.add(uuid);
     }
-    if (classIds.size) speciesClassExclusions[key] = [...classIds].sort((a, b) => a.localeCompare(b));
+    speciesClasses[key] = [...classIds].sort((a, b) => a.localeCompare(b));
+  }
+
+  const speciesIcons: Record<string, string> = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesIcons))) {
+    const path = cleanPath(value);
+    if (UUID_KEY.test(key) && path) speciesIcons[key] = path;
+  }
+
+  const classIcons: Record<string, string> = {};
+  for (const [key, value] of Object.entries(asRecord(source.classIcons))) {
+    const path = cleanPath(value);
+    if (UUID_KEY.test(key) && path) classIcons[key] = path;
+  }
+
+  const disabledClasses = new Set<string>();
+  if (Array.isArray(source.disabledClasses)) {
+    for (const candidate of source.disabledClasses) {
+      if (typeof candidate !== "string") continue;
+      const uuid = candidate.trim();
+      if (UUID_KEY.test(uuid)) disabledClasses.add(uuid);
+    }
   }
 
   const rawBackdrops = asRecord(source.backdrops);
@@ -220,7 +250,10 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     factions,
     speciesFactions,
     showUnassignedSpecies: source.showUnassignedSpecies === true,
-    speciesClassExclusions,
+    speciesClasses,
+    speciesIcons,
+    classIcons,
+    disabledClasses: [...disabledClasses].sort((a, b) => a.localeCompare(b)),
     manuals,
     sources,
     backdrops,

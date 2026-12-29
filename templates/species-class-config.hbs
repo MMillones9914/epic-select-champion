@@ -1,62 +1,114 @@
 <form class="esc-species-class-config" autocomplete="off">
+  <div class="esc-config__heading-row">
+    <h2 class="esc-config__heading">
+      <i class="fa-solid fa-link"></i>
+      <span>{{localize "EPIC_SELECT.configCreation.speciesClassMenu.title"}}</span>
+    </h2>
+    <button type="button" class="esc-config__button" data-action="resetAllLinks">
+      <i class="fa-solid fa-rotate-left"></i>
+      {{localize "EPIC_SELECT.configCreation.speciesClassMenu.resetAll"}}
+    </button>
+  </div>
   <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.speciesClassMenu.hint"}}</p>
 
-  <section class="esc-config__section">
-    <div class="esc-config__heading-row">
-      <h2 class="esc-config__heading">
-        <i class="fa-solid fa-dna"></i>
-        <span>{{localize "EPIC_SELECT.configCreation.speciesClassMenu.species"}}
+  <div class="esc-species-class__board">
+    <svg class="esc-species-class__ropes" aria-hidden="true"></svg>
+    <div class="esc-species-class__columns">
+      <section class="esc-species-class__column">
+        <h3 class="esc-species-class__column-title">
+          <i class="fa-solid fa-dna"></i>
+          {{localize "EPIC_SELECT.configCreation.speciesClassMenu.species"}}
           <span class="esc-config__badge">{{speciesCount}}</span>
-        </span>
-      </h2>
-      <button type="button" class="esc-config__button" data-action="enableAllSpecies">
-        <i class="fa-solid fa-check-double"></i>
-        {{localize "EPIC_SELECT.configCreation.speciesClassMenu.enableAll"}}
-      </button>
-    </div>
-    <p class="esc-config__hint">
-      <i class="fa-solid fa-shield-halved"></i>
-      {{localize "EPIC_SELECT.configCreation.speciesClassMenu.classesHint"}}
-      <span class="esc-config__badge">{{classCount}}</span>
-    </p>
-
-    {{#if species.length}}
-      <div class="esc-species-class__rows">
-        {{#each species}}
-          <div class="esc-species-class__row" data-uuid="{{uuid}}">
-            <div class="esc-species-class__head">
-              <div class="esc-species-class__info">
+        </h3>
+        <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.speciesClassMenu.speciesHint"}}</p>
+        <div class="esc-species-class__list">
+          {{#each species}}
+            <div class="esc-species-class__card esc-species-class__species" data-uuid="{{uuid}}">
+              <div class="esc-species-class__thumb" data-action="pickSpeciesIcon" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.pickSpeciesIcon'}}">
+                {{#if image}}
+                  <img src="{{image}}" alt="{{name}}" draggable="false" />
+                {{else}}
+                  <i class="fa-solid fa-dna"></i>
+                {{/if}}
+              </div>
+              <div class="esc-species-class__card-info">
                 <span class="esc-species-class__name">{{name}}</span>
                 <span class="esc-species-class__meta">
-                  {{packTitle}}
-                  {{#if factionName}}
-                    · <i class="fa-solid fa-banner"></i> {{factionName}}
+                  {{packTitle}}{{#if factionName}} · {{factionName}}{{/if}}
+                </span>
+                <span class="esc-species-class__status">{{allowedCount}}/{{../classCount}} {{localize "EPIC_SELECT.configCreation.speciesClassMenu.classesLabel"}}</span>
+              </div>
+              <div class="esc-species-class__card-actions">
+                {{#if hasIconOverride}}
+                  <button type="button" class="esc-species-class__icon-btn" data-action="resetSpeciesIcon" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.restoreIcon'}}">
+                    <i class="fa-solid fa-rotate-left"></i>
+                  </button>
+                {{/if}}
+                {{#if hasLinks}}
+                  <button type="button" class="esc-species-class__icon-btn" data-action="resetSpeciesLinks" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.resetSpecies'}}">
+                    <i class="fa-solid fa-link-slash"></i>
+                  </button>
+                {{/if}}
+              </div>
+            </div>
+          {{else}}
+            <p class="esc-config__empty">
+              <i class="fa-solid fa-circle-info"></i>
+              {{localize "EPIC_SELECT.configCreation.speciesClassMenu.noSpecies"}}
+            </p>
+          {{/each}}
+        </div>
+      </section>
+
+      <section class="esc-species-class__column">
+        <h3 class="esc-species-class__column-title">
+          <i class="fa-solid fa-shield-halved"></i>
+          {{localize "EPIC_SELECT.configCreation.speciesClassMenu.classes"}}
+          <span class="esc-config__badge">{{enabledClassCount}}</span>
+        </h3>
+        <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.speciesClassMenu.classesHint"}}</p>
+        <div class="esc-species-class__list">
+          {{#each classes}}
+            <div class="esc-species-class__card esc-species-class__class {{#if disabled}}is-disabled{{/if}}" data-uuid="{{uuid}}">
+              <div class="esc-species-class__thumb" data-action="pickClassIcon" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.pickClassIcon'}}">
+                {{#if image}}
+                  <img src="{{image}}" alt="{{name}}" draggable="false" />
+                {{else}}
+                  <i class="fa-solid fa-shield-halved"></i>
+                {{/if}}
+              </div>
+              <div class="esc-species-class__card-info">
+                <span class="esc-species-class__name">{{name}}</span>
+                <span class="esc-species-class__meta">{{packTitle}}</span>
+                <span class="esc-species-class__status">
+                  {{#if disabled}}
+                    {{localize "EPIC_SELECT.configCreation.speciesClassMenu.disabled"}}
+                  {{else}}
+                    {{localize "EPIC_SELECT.configCreation.speciesClassMenu.enabled"}}
                   {{/if}}
                 </span>
               </div>
-              <div class="esc-species-class__actions">
-                <span class="esc-species-class__count">{{allowedCount}}/{{../classCount}}</span>
-                <button type="button" class="esc-config__button" data-action="enableSpecies" data-id="{{uuid}}">
-                  <i class="fa-solid fa-check"></i>
-                  {{localize "EPIC_SELECT.configCreation.speciesClassMenu.enableSpecies"}}
+              <div class="esc-species-class__card-actions">
+                {{#if hasIconOverride}}
+                  <button type="button" class="esc-species-class__icon-btn" data-action="resetClassIcon" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.restoreIcon'}}">
+                    <i class="fa-solid fa-rotate-left"></i>
+                  </button>
+                {{/if}}
+                <button type="button" class="esc-species-class__icon-btn" data-action="toggleClass" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.toggleClass'}}">
+                  <i class="fa-solid {{#if disabled}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i>
                 </button>
               </div>
             </div>
-            <multi-select name="speciesClasses.{{uuid}}">
-              {{#each classes}}
-                <option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-              {{/each}}
-            </multi-select>
-          </div>
-        {{/each}}
-      </div>
-    {{else}}
-      <p class="esc-config__empty">
-        <i class="fa-solid fa-circle-info"></i>
-        {{localize "EPIC_SELECT.configCreation.speciesClassMenu.noSpecies"}}
-      </p>
-    {{/if}}
-  </section>
+          {{else}}
+            <p class="esc-config__empty">
+              <i class="fa-solid fa-circle-info"></i>
+              {{localize "EPIC_SELECT.configCreation.speciesClassMenu.noClasses"}}
+            </p>
+          {{/each}}
+        </div>
+      </section>
+    </div>
+  </div>
 
   <footer class="esc-config__footer">
     <button type="button" class="esc-config__button" data-action="cancelSpeciesClasses">

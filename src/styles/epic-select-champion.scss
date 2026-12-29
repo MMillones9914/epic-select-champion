@@ -1605,99 +1605,247 @@ body.epic-select-active {
 .esc-species-class-config {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   height: 100%;
   padding: 18px 20px;
   font-family: var(--font-primary, "Signika", sans-serif);
-  overflow-y: auto;
+  overflow: hidden;
 
-  &__rows {
-    display: grid;
-    gap: 10px;
-    margin-top: 10px;
+  &__board {
+    position: relative;
+    flex: 1;
+    min-height: 0;
   }
 
-  &__row {
+  &__ropes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    overflow: visible;
+  }
+
+  &__rope {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.7);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  &__rope-core {
+    fill: none;
+    stroke: $esc-gold;
+    stroke-width: 2.5;
+    stroke-dasharray: 5 4;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 4px rgba(232, 196, 122, 0.55));
+  }
+
+  &__rope--preview {
+    stroke: $esc-gold-soft;
+    stroke-width: 3;
+    stroke-dasharray: 6 5;
+    opacity: 0.85;
+  }
+
+  &__knot {
+    fill: $esc-gold;
+    stroke: $esc-ink;
+    stroke-width: 1.5;
+  }
+
+  &__rope-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 16;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+
+  &__columns {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  &__column {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    padding: 12px;
+    border: 1px solid $esc-line;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.24);
+  }
+
+  &__column-title {
+    display: flex;
+    align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    margin: 0;
+    color: $esc-gold-soft;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__list {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  &__card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.03);
+    transition: border-color 0.15s, background 0.15s;
+
+    &:hover {
+      border-color: $esc-line;
+    }
   }
 
-  &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  &__species {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
   }
 
-  &__info {
+  &__class {
+    &.is-disabled {
+      opacity: 0.45;
+      filter: grayscale(0.7);
+    }
+
+    &.is-drop-target {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.14);
+      box-shadow: 0 0 12px rgba(232, 196, 122, 0.25);
+    }
+  }
+
+  &__thumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    border: 1px solid $esc-line;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.35);
+    color: $esc-muted;
+    font-size: 1.3rem;
+    cursor: pointer;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    &:hover {
+      border-color: $esc-gold;
+      box-shadow: 0 0 10px rgba(232, 196, 122, 0.3);
+    }
+  }
+
+  &__card-info {
     display: grid;
     gap: 2px;
+    flex: 1;
     min-width: 0;
   }
 
   &__name {
     color: $esc-text;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__meta {
     color: $esc-muted;
     font-size: 0.72rem;
-  }
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  &__count {
-    color: $esc-gold-soft;
-    font-size: 0.78rem;
-    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  multi-select {
-    gap: 6px;
+  &__status {
+    color: $esc-gold-soft;
+    font-size: 0.72rem;
+  }
 
-    .tags.input-element-tags {
-      justify-content: flex-start;
-      min-height: 28px;
-      padding: 5px 7px;
-      border: 1px solid $esc-line;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.2);
+  &__card-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 
-      &:empty {
-        display: none;
-      }
+  &__icon-btn {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid $esc-line;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.3);
+    color: $esc-gold-soft;
+    cursor: pointer;
 
-      .tag {
-        gap: 6px;
-        padding: 2px 6px;
-        border: 1px solid $esc-line;
-        border-radius: 4px;
-        background: rgba(232, 196, 122, 0.12);
-        color: $esc-text;
-        font-size: 0.76rem;
-        cursor: pointer;
-
-        &:hover {
-          border-color: $esc-gold;
-          background: rgba(232, 196, 122, 0.22);
-        }
-      }
+    &:hover {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.16);
     }
+  }
 
-    select {
-      width: 100%;
-      color: $esc-text;
+  &__menu {
+    position: absolute;
+    z-index: 10;
+    display: grid;
+    gap: 2px;
+    min-width: 200px;
+    padding: 5px;
+    border: 1px solid $esc-gold;
+    border-radius: 8px;
+    background: $esc-ink;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  &__menu-item {
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: $esc-text;
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(232, 196, 122, 0.2);
+      color: $esc-gold-soft;
     }
   }
 }

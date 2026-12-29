@@ -2,7 +2,7 @@
   "id": "epic-select-champion",
   "title": "Epic Select Champion",
   "description": "Full-screen, zen-mode champion selection for Foundry VTT v14.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371"

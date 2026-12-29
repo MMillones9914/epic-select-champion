@@ -2,11 +2,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { normalizeCreationConfig } from "../src/data/creation-config.js";
 import {
   allowedClassUuids,
+  classImage,
   getAvailableClasses,
-  withSpeciesClassChoices,
-  withoutSpeciesClassChoices,
+  speciesImage,
+  withClassEnabled,
+  withClassIcon,
+  withSpeciesClassLink,
+  withSpeciesIcon,
+  withoutSpeciesClassLinks,
   type ClassOption,
 } from "../src/data/species-classes.js";
+import type { SpeciesOption } from "../src/data/factions.js";
 
 function mockFoundry(): void {
   const packs = [
@@ -16,9 +22,9 @@ function mockFoundry(): void {
       documentName: "Item",
       title: "Character Classes",
       getIndex: async () => [
-        { _id: "bard", name: "Bard", type: "class" },
-        { _id: "wizard", name: "Wizard", type: "class" },
-        { _id: "spell", name: "Firebolt", type: "spell" },
+        { _id: "bard", name: "Bard", type: "class", img: "systems/dnd5e/icons/bard.svg" },
+        { _id: "wizard", name: "Wizard", type: "class", img: "bad'path" },
+        { _id: "spell", name: "Firebolt", type: "spell", img: "systems/dnd5e/icons/fire.svg" },
       ],
       getUuid: (id: string) => `Compendium.dnd5e.classes24.Item.${id}`,
     },
@@ -43,59 +49,90 @@ afterEach(() => {
 });
 
 const ALL: ClassOption[] = [
-  { uuid: "Compendium.dnd5e.classes24.Item.bard", name: "Bard", pack: "dnd5e.classes24", packTitle: "Classes" },
-  { uuid: "Compendium.dnd5e.classes24.Item.wizard", name: "Wizard", pack: "dnd5e.classes24", packTitle: "Classes" },
-  { uuid: "Compendium.other.classes.Item.ranger", name: "Ranger", pack: "other.classes", packTitle: "Other" },
+  {
+    uuid: "Compendium.dnd5e.classes24.Item.bard",
+    name: "Bard",
+    pack: "dnd5e.classes24",
+    packTitle: "Classes",
+    img: "systems/dnd5e/icons/bard.svg",
+  },
+  {
+    uuid: "Compendium.dnd5e.classes24.Item.wizard",
+    name: "Wizard",
+    pack: "dnd5e.classes24",
+    packTitle: "Classes",
+    img: "",
+  },
+  {
+    uuid: "Compendium.other.classes.Item.ranger",
+    name: "Ranger",
+    pack: "other.classes",
+    packTitle: "Other",
+    img: "",
+  },
 ];
 
+const DWARF: SpeciesOption = {
+  uuid: "Compendium.dnd5e.origins24.Item.dwarf",
+  name: "Dwarf",
+  pack: "dnd5e.origins24",
+  packTitle: "Origins",
+  img: "systems/dnd5e/icons/dwarf.svg",
+};
+
 describe("class discovery", () => {
-  it("reads only class items from packs of the selected manuals", async () => {
+  it("reads only class items and their sanitized images from selected manuals", async () => {
     mockFoundry();
     const classes = await getAvailableClasses(["dnd5e.classes24", "other.classes"]);
 
     expect(classes.map((entry) => entry.name)).toEqual(["Bard", "Ranger", "Wizard"]);
     expect(classes[0].uuid).toBe("Compendium.dnd5e.classes24.Item.bard");
     expect(classes[0].packTitle).toBe("Character Classes");
-    expect(classes[2].uuid).toBe("Compendium.dnd5e.classes24.Item.wizard");
+    expect(classes[0].img).toBe("systems/dnd5e/icons/bard.svg");
+    expect(classes[2].img).toBe("");
     expect(await getAvailableClasses([])).toEqual([]);
   });
 });
 
-describe("per-species class permissions", () => {
-  const dwarf = "Compendium.dnd5e.origins24.Item.dwarf";
+describe("icons and rope links", () => {
+  const bard = ALL[0];
+  const wizard = ALL[1];
 
-  it("enables every class by default and stores only exclusions", () => {
+  it("uses manual images by default and honors GM icon overrides", () => {
     const base = normalizeCreationConfig({});
-    expect(allowedClassUuids(base, dwarf, ALL)).toEqual(ALL.map((entry) => entry.uuid));
+    expect(speciesImage(base, DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
+    expect(classImage(base, bard)).toBe("systems/dnd5e/icons/bard.svg");
 
-    const restricted = withSpeciesClassChoices(base, dwarf, [ALL[0].uuid, ALL[2].uuid], ALL);
-    expect(restricted.speciesClassExclusions[dwarf]).toEqual([ALL[1].uuid]);
-    expect(allowedClassUuids(restricted, dwarf, ALL)).toEqual([ALL[0].uuid, ALL[2].uuid]);
+    const custom = withClassIcon(withSpeciesIcon(base, DWARF.uuid, "modules/art/dwarf.webp"), bard.uuid, "modules/art/bard.webp");
+    expect(speciesImage(custom, DWARF)).toBe("modules/art/dwarf.webp");
+    expect(classImage(custom, bard)).toBe("modules/art/bard.webp");
 
-    const restored = withSpeciesClassChoices(restricted, dwarf, ALL.map((entry) => entry.uuid), ALL);
-    expect(restored.speciesClassExclusions[dwarf]).toBeUndefined();
-    expect(allowedClassUuids(restored, dwarf, ALL)).toEqual(ALL.map((entry) => entry.uuid));
+    expect(speciesImage(withSpeciesIcon(custom, DWARF.uuid, ""), DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
   });
 
-  it("clears every restriction on reset", () => {
-    const restricted = withSpeciesClassChoices(
-      normalizeCreationConfig({}),
-      dwarf,
-      [ALL[0].uuid],
-      ALL,
-    );
-    expect(Object.keys(withoutSpeciesClassChoices(restricted).speciesClassExclusions)).toEqual([]);
+  it("enables every class by default and toggles rope links per species", () => {
+    const base = normalizeCreationConfig({});
+    expect(allowedClassUuids(base, DWARF.uuid, ALL)).toEqual(ALL.map((entry) => entry.uuid));
+
+    const linked = withSpeciesClassLink(base, DWARF.uuid, bard.uuid);
+    expect(linked.speciesClasses[DWARF.uuid]).toEqual([bard.uuid]);
+    expect(allowedClassUuids(linked, DWARF.uuid, ALL)).toEqual([bard.uuid]);
+
+    const withTwo = withSpeciesClassLink(linked, DWARF.uuid, wizard.uuid);
+    expect(allowedClassUuids(withTwo, DWARF.uuid, ALL)).toEqual([bard.uuid, wizard.uuid]);
+
+    expect(allowedClassUuids(withSpeciesClassLink(withTwo, DWARF.uuid, bard.uuid), DWARF.uuid, ALL))
+      .toEqual([wizard.uuid]);
+    expect(allowedClassUuids(withoutSpeciesClassLinks(withTwo, DWARF.uuid), DWARF.uuid, ALL))
+      .toEqual(ALL.map((entry) => entry.uuid));
   });
 
-  it("sanitizes exclusions during normalization", () => {
-    const config = normalizeCreationConfig({
-      speciesClassExclusions: {
-        [dwarf]: [ALL[0].uuid, "bad'uuid", ALL[0].uuid, 42],
-        "../evil": [ALL[1].uuid],
-        [ALL[1].uuid]: "not-an-array",
-      },
-    });
+  it("excludes disabled classes from every species and blocks new links to them", () => {
+    const disabled = withClassEnabled(normalizeCreationConfig({}), wizard.uuid, false);
+    expect(allowedClassUuids(disabled, DWARF.uuid, ALL)).toEqual([bard.uuid, ALL[2].uuid]);
+    expect(withSpeciesClassLink(disabled, DWARF.uuid, wizard.uuid)).toBe(disabled);
 
-    expect(config.speciesClassExclusions).toEqual({ [dwarf]: [ALL[0].uuid] });
+    const reenabled = withClassEnabled(disabled, wizard.uuid, true);
+    expect(allowedClassUuids(reenabled, DWARF.uuid, ALL)).toEqual(ALL.map((entry) => entry.uuid));
   });
 });
