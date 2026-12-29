@@ -9,6 +9,7 @@ export const TEMPLATES = {
   configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
   manualPicker: `modules/${MODULE_ID}/templates/manual-picker.hbs`,
   factionConfig: `modules/${MODULE_ID}/templates/faction-config.hbs`,
+  speciesClassConfig: `modules/${MODULE_ID}/templates/species-class-config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,

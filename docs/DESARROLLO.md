@@ -350,10 +350,22 @@ Primera pieza de las reglas de creación, solicitada antes de seguir con el rest
 Segunda pieza de las reglas de creación:
 
 1. **Reglas** (`templates/config-creation.hbs`): se elimina el check `factionsEnabled`; en su lugar aparece una breve descripción del paso de facciones y el botón **Configurar facciones** con el contador (0 por defecto).
-2. **Menú de facciones** (`src/apps/faction-config.ts`, `templates/faction-config.hbs`, `.esc-faction-config`): permite añadir/quitar facciones (nombre, descripción breve, **logo/icono** y **fondo general** con `FilePicker` y vista previa), con 0 facciones por defecto. Al existir al menos una, muestra automáticamente las **especies disponibles en los compendiums de los manuales elegidos**; con 2 o más facciones, cada especie tiene un selector para decidir a qué facción pertenece (o *Sin facción* para excluirla). Con una sola facción, todas se asignan a ella por defecto. Las acciones y los re-renders se encolan (`#enqueue`) y el índice de especies se cachea por conjunto de fuentes, evitando el desfase de un render al crear varias facciones seguidas.
+2. **Menú de facciones** (`src/apps/faction-config.ts`, `templates/faction-config.hbs`, `.esc-faction-config`): permite añadir/quitar facciones (nombre, descripción breve e **Icono de facción** con `FilePicker` y vista previa), con 0 facciones por defecto. Al existir al menos una, muestra automáticamente las **especies disponibles en los compendiums de los manuales elegidos**; con 2 o más facciones, cada especie tiene un selector para decidir a qué facción pertenece (o *Sin facción* para excluirla) y un check **«Mostrar especies sin facción en la lista del jugador»** (`showUnassignedSpecies`). Con una sola facción, todas se asignan a ella por defecto. Las acciones y los re-renders se encolan (`#enqueue`) y el índice de especies se cachea por conjunto de fuentes, evitando el desfase de un render al crear varias facciones seguidas.
 3. **Descubrimiento de especies** (`src/data/factions.ts`): `getAvailableSpecies()` recorre `game.packs` filtrados por `CreationConfig.sources` y usa `pack.getIndex({ fields: ["type", "img"] })`, aceptando documentos `Item` de tipo `race` (dnd5e 2024/2014) o `species`; identifica cada especie por su UUID de compendium.
 4. **Persistencia** (`src/data/creation-config.ts`): `factions: FactionDefinition[]` y `speciesFactions: Record<uuid, factionId>` en `CreationConfig` (setting de mundo); `factionsEnabled` se deriva de `factions.length > 0`. `normalizeCreationConfig()` sanea ids/nombres y poda asignaciones huérfanas; `UNASSIGNED_FACTION = "none"` conserva exclusiones explícitas.
 5. **i18n y pruebas**: 189 claves por idioma; `tests/factions.test.ts` y `tests/creation-config.test.ts` cubren descubrimiento de especies, altas/bajas de facciones, rutas de imagen saneadas y asignaciones.
+
+---
+
+## Paso 19 — Clases permitidas por especie (v0.8.0)
+
+Tercera pieza de las reglas de creación, usando el control nativo de Foundry v14:
+
+1. **Opción en la configuración** (`templates/config-creation.hbs`): sección **«Especies y clases que puede aprender»** con el botón **Configurar clases por especie** y un contador de especies restringidas (0 por defecto = todo habilitado).
+2. **Control core `<multi-select>`** (`src/apps/species-class-config.ts`, `templates/species-class-config.hbs`, `.esc-species-class-config`): `HTMLMultiSelectElement` de Foundry v14 muestra cada clase elegida como *tag* eliminable encima del selector, permite añadir más y devuelve un array por su propiedad `.value` (no está en `FormData` nativo, por eso se lee directamente del DOM, igual que hace `FormDataExtended`). Se marca toda la etiqueta como `.remove` al estilo de dnd5e y se actualiza el contador en vivo.
+3. **Fuentes y facciones**: `getAvailableClasses()` (`src/data/species-classes.ts`) indexa `Item` de tipo `class` de los compendiums en `CreationConfig.sources`; la lista de especies usa `playerSpecies()` (`src/data/factions.ts`), que respeta `speciesFactions` y `showUnassignedSpecies`. Muestra el nombre de cada especie, su manual y su facción, con todas las clases seleccionadas por defecto; botones *Habilitar todas* y *Todas* por especie.
+4. **Persistencia** (`src/data/creation-config.ts`): `speciesClassExclusions: Record<speciesUuid, classUuid[]>` guarda solo las clases **deshabilitadas**. Así, cualquier clase o especie nueva de un manual habilitado queda permitida por defecto sin tocar la configuración; `normalizeCreationConfig()` sanea claves y valores y elimina duplicados.
+5. **i18n y pruebas**: 200 claves por idioma; `tests/species-classes.test.ts` y `tests/factions.test.ts` cubren descubrimiento de clases, exclusiones por especie, saneado y filtrado de especies según facciones.
 
 ---
 

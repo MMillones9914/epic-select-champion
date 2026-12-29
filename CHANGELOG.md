@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-29
+
+### Added
+
+- New **Especies y clases que puede aprender** option in hero-creation settings, with a **Configurar clases por especie** button opening a dedicated menu.
+- The menu lists the species available from the enabled manuals (honoring faction assignments and the show-unassigned-species setting) and uses Foundry v14's native `<multi-select>` (`HTMLMultiSelectElement`) to enable/disable classes per species: chosen classes appear as removable tags above the select so more can be added. Everything is enabled by default, with *Habilitar todas* and per-species *Todas* shortcuts.
+- Class restrictions are persisted as `speciesClassExclusions`, so newly added manuals, classes or species default to fully enabled.
+
+[0.8.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.8.0
+
 ## [0.7.2] - 2026-12-28
 
 ### Changed

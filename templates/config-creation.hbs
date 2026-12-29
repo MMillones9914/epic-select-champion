@@ -68,6 +68,21 @@
   </section>
 
   <section class="esc-config__section">
+    <div class="esc-config__heading-row">
+      <h2 class="esc-config__heading">
+        <i class="fa-solid fa-dna"></i>
+        <span>{{localize "EPIC_SELECT.configCreation.speciesClasses"}}</span>
+      </h2>
+      <button type="button" class="esc-config__button" data-action="openSpeciesClassMenu">
+        <i class="fa-solid fa-shield-halved"></i>
+        {{localize "EPIC_SELECT.configCreation.configureSpeciesClasses"}}
+        <span class="esc-config__badge">{{restrictedSpeciesCount}}</span>
+      </button>
+    </div>
+    <p class="esc-config__hint">{{localize "EPIC_SELECT.configCreation.speciesClassesHint"}}</p>
+  </section>
+
+  <section class="esc-config__section">
     <h2 class="esc-config__heading">
       <i class="fa-solid fa-image"></i>
       <span>{{localize "EPIC_SELECT.configCreation.backdrops"}}</span>

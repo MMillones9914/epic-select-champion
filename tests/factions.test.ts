@@ -3,6 +3,7 @@ import { normalizeCreationConfig, UNASSIGNED_FACTION } from "../src/data/creatio
 import {
   effectiveSpeciesFaction,
   getAvailableSpecies,
+  playerSpecies,
   withoutFaction,
   withFaction,
   withSpeciesAssignment,
@@ -76,5 +77,23 @@ describe("faction assignments", () => {
     const afterRemove = withoutFaction(excluded, "fac-b");
     expect(afterRemove.factions.map((entry) => entry.id)).toEqual(["fac-a"]);
     expect(afterRemove.speciesFactions["Compendium.dnd5e.origins24.Item.dwarf"]).toBeUndefined();
+  });
+
+  it("filters the species offered to players by faction and the unassigned toggle", async () => {
+    mockFoundry();
+    const species = await getAvailableSpecies(["dnd5e.origins24", "other.species"]);
+    expect(playerSpecies(base, species).map((entry) => entry.name)).toEqual(["Dwarf", "Elf, High", "Tiefling"]);
+
+    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "" }), {
+      id: "fac-b",
+      name: "B",
+      description: "",
+      logo: "",
+    });
+    const hidden = withSpeciesAssignment(withTwo, "Compendium.dnd5e.origins24.Item.dwarf", UNASSIGNED_FACTION);
+    expect(playerSpecies(hidden, species).map((entry) => entry.name)).toEqual(["Elf, High", "Tiefling"]);
+
+    const shown = normalizeCreationConfig({ ...hidden, showUnassignedSpecies: true });
+    expect(playerSpecies(shown, species).map((entry) => entry.name)).toEqual(["Dwarf", "Elf, High", "Tiefling"]);
   });
 });

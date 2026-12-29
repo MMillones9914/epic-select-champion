@@ -41,6 +41,8 @@ export interface CreationConfig {
   speciesFactions: Record<string, string>;
   /** When true, species explicitly marked as "no faction" remain available in the player list. */
   showUnassignedSpecies: boolean;
+  /** Species UUID → class UUIDs disallowed for that species (absent means every class is allowed). */
+  speciesClassExclusions: Record<string, string[]>;
   /** Manual/package scopes selected by the GM (e.g. "dnd5e"). */
   manuals: string[];
   /** Compendium pack names resolved from the selected manuals (e.g. "dnd5e.classes24"). */
@@ -71,6 +73,7 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   factions: [],
   speciesFactions: {},
   showUnassignedSpecies: false,
+  speciesClassExclusions: {},
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops(),
@@ -80,8 +83,8 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
 export const FACTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** Sentinel used when a species is explicitly excluded from every faction. */
 export const UNASSIGNED_FACTION = "none";
-/** Safe keys for compendium document UUIDs stored in the assignment map. */
-const SPECIES_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
+/** Safe keys for compendium document UUIDs stored in the assignment and class maps. */
+export const UUID_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
 /** Foundry package scope: `dnd5e`, `my-module`, … */
 export const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
 /** Foundry compendium identifier: `scope.pack`. */
@@ -177,8 +180,20 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
   const speciesFactions: Record<string, string> = {};
   for (const [key, value] of Object.entries(asRecord(source.speciesFactions))) {
     const factionId = String(value ?? "").trim();
-    if (!SPECIES_KEY.test(key) || (factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId))) continue;
+    if (!UUID_KEY.test(key) || (factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId))) continue;
     speciesFactions[key] = factionId;
+  }
+
+  const speciesClassExclusions: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesClassExclusions))) {
+    if (!UUID_KEY.test(key) || !Array.isArray(value)) continue;
+    const classIds = new Set<string>();
+    for (const candidate of value) {
+      if (typeof candidate !== "string") continue;
+      const uuid = candidate.trim();
+      if (UUID_KEY.test(uuid)) classIds.add(uuid);
+    }
+    if (classIds.size) speciesClassExclusions[key] = [...classIds].sort((a, b) => a.localeCompare(b));
   }
 
   const rawBackdrops = asRecord(source.backdrops);
@@ -205,6 +220,7 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     factions,
     speciesFactions,
     showUnassignedSpecies: source.showUnassignedSpecies === true,
+    speciesClassExclusions,
     manuals,
     sources,
     backdrops,

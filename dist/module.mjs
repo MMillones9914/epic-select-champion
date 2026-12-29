@@ -5,6 +5,7 @@ const TEMPLATES = {
   configCreation: `modules/${MODULE_ID}/templates/config-creation.hbs`,
   manualPicker: `modules/${MODULE_ID}/templates/manual-picker.hbs`,
   factionConfig: `modules/${MODULE_ID}/templates/faction-config.hbs`,
+  speciesClassConfig: `modules/${MODULE_ID}/templates/species-class-config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
@@ -193,13 +194,14 @@ const DEFAULT_CREATION_CONFIG = Object.freeze({
   factions: [],
   speciesFactions: {},
   showUnassignedSpecies: false,
+  speciesClassExclusions: {},
   manuals: [],
   sources: [],
   backdrops: defaultBackdrops()
 });
 const FACTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const UNASSIGNED_FACTION = "none";
-const SPECIES_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
+const UUID_KEY = /^[A-Za-z0-9._:-]{1,256}$/;
 const MANUAL_SCOPE = /^[A-Za-z0-9_-]+$/;
 const PACK_NAME = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$/;
 function manualScope(packName) {
@@ -277,8 +279,19 @@ function normalizeCreationConfig(raw) {
   const speciesFactions = {};
   for (const [key, value] of Object.entries(asRecord(source.speciesFactions))) {
     const factionId = String(value ?? "").trim();
-    if (!SPECIES_KEY.test(key) || factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId)) continue;
+    if (!UUID_KEY.test(key) || factionId !== UNASSIGNED_FACTION && !seenFactions.has(factionId)) continue;
     speciesFactions[key] = factionId;
+  }
+  const speciesClassExclusions = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesClassExclusions))) {
+    if (!UUID_KEY.test(key) || !Array.isArray(value)) continue;
+    const classIds = /* @__PURE__ */ new Set();
+    for (const candidate of value) {
+      if (typeof candidate !== "string") continue;
+      const uuid = candidate.trim();
+      if (UUID_KEY.test(uuid)) classIds.add(uuid);
+    }
+    if (classIds.size) speciesClassExclusions[key] = [...classIds].sort((a, b) => a.localeCompare(b));
   }
   const rawBackdrops = asRecord(source.backdrops);
   const backdrops = Object.fromEntries(
@@ -299,6 +312,7 @@ function normalizeCreationConfig(raw) {
     factions,
     speciesFactions,
     showUnassignedSpecies: source.showUnassignedSpecies === true,
+    speciesClassExclusions,
     manuals,
     sources,
     backdrops
@@ -340,8 +354,8 @@ function t(key, data) {
     (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
   );
 }
-const BaseApp$3 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class ManualPickerApp extends BaseApp$3 {
+const BaseApp$4 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class ManualPickerApp extends BaseApp$4 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-manual-picker`,
     classes: ["epic-select", "esc-manual-picker-app"],
@@ -432,8 +446,23 @@ function withoutFaction(config, id) {
     speciesFactions
   });
 }
-const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class FactionConfigApp extends BaseApp$2 {
+function effectiveSpeciesFaction(config, uuid) {
+  if (Object.prototype.hasOwnProperty.call(config.speciesFactions, uuid)) {
+    const assigned = config.speciesFactions[uuid];
+    if (assigned === UNASSIGNED_FACTION) return "";
+    return FACTION_ID.test(assigned) ? assigned : "";
+  }
+  return config.factions[0]?.id ?? "";
+}
+function playerSpecies(config, species) {
+  if (!config.factionsEnabled) return [...species];
+  return species.filter((entry) => {
+    const faction = effectiveSpeciesFaction(config, entry.uuid);
+    return Boolean(faction) || config.showUnassignedSpecies;
+  });
+}
+const BaseApp$3 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class FactionConfigApp extends BaseApp$3 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-faction-config`,
     classes: ["epic-select", "esc-faction-config-app"],
@@ -582,6 +611,183 @@ class FactionConfigApp extends BaseApp$2 {
       speciesFactions,
       showUnassignedSpecies: data.has("showUnassignedSpecies")
     });
+  }
+}
+const CLASS_TYPES = /* @__PURE__ */ new Set(["class"]);
+async function getAvailableClasses(sources) {
+  const allowed = new Set(sources);
+  const classes = [];
+  for (const pack of game.packs ? [...game.packs] : []) {
+    const packName = String(pack.metadata?.id ?? pack.collection ?? "").trim();
+    if (!allowed.has(packName) || typeof pack.getIndex !== "function") continue;
+    if (pack.documentName && pack.documentName !== "Item") continue;
+    const index = await pack.getIndex({ fields: ["type", "img"] });
+    for (const entry of index) {
+      if (!CLASS_TYPES.has(String(entry.type ?? ""))) continue;
+      const id = String(entry._id ?? "").trim();
+      const name = String(entry.name ?? "").trim();
+      if (!id || !name) continue;
+      const uuid = typeof pack.getUuid === "function" ? pack.getUuid(id) : `Compendium.${packName}.Item.${id}`;
+      if (!UUID_KEY.test(uuid)) continue;
+      classes.push({ uuid, name, pack: packName, packTitle: pack.title || packName });
+    }
+  }
+  return classes.sort((a, b) => a.name.localeCompare(b.name));
+}
+function allowedClassUuids(config, speciesUuid, classes) {
+  const excluded = new Set(config.speciesClassExclusions[speciesUuid] ?? []);
+  return classes.map((entry) => entry.uuid).filter((uuid) => !excluded.has(uuid));
+}
+function withSpeciesClassChoices(config, speciesUuid, allowedUuids, classes) {
+  if (!UUID_KEY.test(speciesUuid)) return config;
+  const allowed = new Set(allowedUuids);
+  const exclusions = classes.map((entry) => entry.uuid).filter((uuid) => !allowed.has(uuid)).sort((a, b) => a.localeCompare(b));
+  const speciesClassExclusions = { ...config.speciesClassExclusions };
+  if (exclusions.length) speciesClassExclusions[speciesUuid] = exclusions;
+  else delete speciesClassExclusions[speciesUuid];
+  return normalizeCreationConfig({ ...config, speciesClassExclusions });
+}
+function withoutSpeciesClassChoices(config) {
+  return normalizeCreationConfig({ ...config, speciesClassExclusions: {} });
+}
+const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+const MULTI_SELECT = 'multi-select[name^="speciesClasses."]';
+class SpeciesClassConfigApp extends BaseApp$2 {
+  static DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-species-class-config`,
+    classes: ["epic-select", "esc-species-class-config-app"],
+    tag: "div",
+    window: {
+      title: "EPIC_SELECT.configCreation.speciesClassMenu.title",
+      icon: "fa-solid fa-dna",
+      resizable: true
+    },
+    position: { width: 840, height: 700 }
+  };
+  static PARTS = {
+    main: {
+      template: TEMPLATES.speciesClassConfig
+    }
+  };
+  #draft;
+  #species = [];
+  #classes = [];
+  #cacheKey = "";
+  #queue = Promise.resolve();
+  #onSave;
+  constructor(config, onSave) {
+    super();
+    this.#draft = normalizeCreationConfig(config);
+    this.#onSave = onSave;
+  }
+  _canRender() {
+    if (!game.user.isGM) throw new Error(t("EPIC_SELECT.errors.gmOnly"));
+  }
+  async _prepareContext() {
+    const key = this.#draft.sources.join("|");
+    if (key !== this.#cacheKey) {
+      const [species2, classes] = await Promise.all([
+        getAvailableSpecies(this.#draft.sources),
+        getAvailableClasses(this.#draft.sources)
+      ]);
+      this.#species = species2;
+      this.#classes = classes;
+      this.#cacheKey = key;
+    }
+    const factionNameById = new Map(this.#draft.factions.map((entry) => [entry.id, entry.name]));
+    const species = playerSpecies(this.#draft, this.#species).map((entry) => {
+      const allowed = new Set(allowedClassUuids(this.#draft, entry.uuid, this.#classes));
+      const factionId = effectiveSpeciesFaction(this.#draft, entry.uuid);
+      return {
+        ...entry,
+        factionName: this.#draft.factionsEnabled ? factionNameById.get(factionId) ?? "" : "",
+        allowedCount: allowed.size,
+        classes: this.#classes.map((klass) => ({
+          uuid: klass.uuid,
+          label: klass.packTitle ? `${klass.name} (${klass.packTitle})` : klass.name,
+          selected: allowed.has(klass.uuid)
+        }))
+      };
+    });
+    return {
+      species,
+      speciesCount: species.length,
+      classCount: this.#classes.length,
+      hasFactions: this.#draft.factionsEnabled
+    };
+  }
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    for (const select of Array.from(this.element.querySelectorAll(MULTI_SELECT))) {
+      for (const tag of Array.from(select.querySelectorAll(".tag"))) {
+        tag.classList.add("remove");
+        tag.querySelector(":scope > span")?.classList.add("remove");
+      }
+      const counter = select.closest(".esc-species-class__row")?.querySelector(".esc-species-class__count");
+      if (counter) {
+        select.addEventListener("change", () => {
+          const value = Array.isArray(select.value) ? select.value.length : 0;
+          counter.textContent = `${value}/${this.#classes.length}`;
+        });
+      }
+    }
+  }
+  /** Serializes actions and re-renders so rapid clicks always see the previous render's DOM. */
+  _onClickAction(_event, target) {
+    const action = target.dataset.action;
+    if (!action) return;
+    const id = target.dataset.id ?? "";
+    this.#enqueue(async () => {
+      switch (action) {
+        case "enableAllSpecies": {
+          this.#sync();
+          this.#draft = withoutSpeciesClassChoices(this.#draft);
+          await this.#refresh();
+          return;
+        }
+        case "enableSpecies": {
+          this.#sync();
+          if (!id) return;
+          this.#draft = normalizeCreationConfig({
+            ...this.#draft,
+            speciesClassExclusions: Object.fromEntries(
+              Object.entries(this.#draft.speciesClassExclusions).filter(([key]) => key !== id)
+            )
+          });
+          await this.#refresh();
+          return;
+        }
+        case "saveSpeciesClasses": {
+          this.#sync();
+          await this.#onSave(this.#draft);
+          await this.close();
+          return;
+        }
+        case "cancelSpeciesClasses":
+          await this.close();
+      }
+    });
+  }
+  #enqueue(task) {
+    this.#queue = this.#queue.then(task).catch((error) => {
+      console.error(`${MODULE_ID} | Species class configuration error`, error);
+    });
+  }
+  #refresh() {
+    return this.render({ force: true }).then(() => void 0);
+  }
+  /** Reads <multi-select> values directly: Foundry's custom elements are not in native FormData. */
+  #sync() {
+    const visible = new Set(playerSpecies(this.#draft, this.#species).map((entry) => entry.uuid));
+    let draft = this.#draft;
+    const selects = this.element ? Array.from(this.element.querySelectorAll(MULTI_SELECT)) : [];
+    for (const select of selects) {
+      const uuid = select.name.slice("speciesClasses.".length);
+      if (!visible.has(uuid)) continue;
+      const value = Array.isArray(select.value) ? select.value.map(String) : [];
+      draft = withSpeciesClassChoices(draft, uuid, value, this.#classes);
+    }
+    this.#draft = draft;
   }
 }
 const ROLES = [
@@ -734,6 +940,7 @@ class SelectionConfigApp extends BaseApp$1 {
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
       manuals,
       factionCount: this.creationDraft.factions.length,
+      restrictedSpeciesCount: Object.keys(this.creationDraft.speciesClassExclusions).length,
       creationBackdrops
     };
   }
@@ -812,6 +1019,15 @@ class SelectionConfigApp extends BaseApp$1 {
       case "openFactionMenu": {
         this.#syncDrafts();
         new FactionConfigApp(this.creationDraft, async (config) => {
+          this.creationDraft = config;
+          await setCreationConfig(config);
+          await this.render({ force: true });
+        }).render({ force: true });
+        return;
+      }
+      case "openSpeciesClassMenu": {
+        this.#syncDrafts();
+        new SpeciesClassConfigApp(this.creationDraft, async (config) => {
           this.creationDraft = config;
           await setCreationConfig(config);
           await this.render({ force: true });

@@ -19,6 +19,7 @@ import {
 import { manualTitle, resolveManualSources } from "../data/manuals.js";
 import { ManualPickerApp } from "./manual-picker.js";
 import { FactionConfigApp } from "./faction-config.js";
+import { SpeciesClassConfigApp } from "./species-class-config.js";
 import { ROLES } from "../data/roles.js";
 import { availableActors } from "../data/roster.js";
 import { getConfig, getCreationConfig, setConfig, setCreationConfig } from "../settings.js";
@@ -115,6 +116,7 @@ export class SelectionConfigApp extends BaseApp {
       abilityAdjustments: ABILITY_ADJUSTMENTS.map((id) => ({ id, label: t(`EPIC_SELECT.configCreation.adjustment.${id}`) })),
       manuals,
       factionCount: this.creationDraft.factions.length,
+      restrictedSpeciesCount: Object.keys(this.creationDraft.speciesClassExclusions).length,
       creationBackdrops,
     };
   }
@@ -198,6 +200,15 @@ export class SelectionConfigApp extends BaseApp {
       case "openFactionMenu": {
         this.#syncDrafts();
         new FactionConfigApp(this.creationDraft, async (config) => {
+          this.creationDraft = config;
+          await setCreationConfig(config);
+          await this.render({ force: true });
+        }).render({ force: true });
+        return;
+      }
+      case "openSpeciesClassMenu": {
+        this.#syncDrafts();
+        new SpeciesClassConfigApp(this.creationDraft, async (config) => {
           this.creationDraft = config;
           await setCreationConfig(config);
           await this.render({ force: true });
