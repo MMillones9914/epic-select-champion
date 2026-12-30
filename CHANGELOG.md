@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.4] - 2026-12-30
+
+### Fixed
+
+- Removed the border and box from the compact class toggle so it is just the icon.
+- Toggling a class (or selecting a species) no longer resets the scroll position of either column.
+
+[0.9.4]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.9.4
+
 ## [0.9.3] - 2026-12-30
 
 ### Changed

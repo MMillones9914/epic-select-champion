@@ -201,8 +201,16 @@ export class SpeciesClassConfigApp extends BaseApp {
     });
   }
 
+  /** Re-renders while restoring both column scroll positions. */
   #refresh(): Promise<void> {
-    return this.render({ force: true }).then(() => undefined);
+    const scrolls = Array.from(this.element?.querySelectorAll<HTMLElement>(".esc-species-class__list") ?? [])
+      .map((list) => list.scrollTop);
+    return this.render({ force: true }).then(() => {
+      const lists = Array.from(this.element?.querySelectorAll<HTMLElement>(".esc-species-class__list") ?? []);
+      lists.forEach((list, index) => {
+        list.scrollTop = scrolls[index] ?? 0;
+      });
+    });
   }
 
   #parsePair(value: string): [string, string] {

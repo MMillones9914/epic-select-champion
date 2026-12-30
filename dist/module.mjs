@@ -866,8 +866,15 @@ class SpeciesClassConfigApp extends BaseApp$2 {
       console.error(`${MODULE_ID} | Species class configuration error`, error);
     });
   }
+  /** Re-renders while restoring both column scroll positions. */
   #refresh() {
-    return this.render({ force: true }).then(() => void 0);
+    const scrolls = Array.from(this.element?.querySelectorAll(".esc-species-class__list") ?? []).map((list) => list.scrollTop);
+    return this.render({ force: true }).then(() => {
+      const lists = Array.from(this.element?.querySelectorAll(".esc-species-class__list") ?? []);
+      lists.forEach((list, index) => {
+        list.scrollTop = scrolls[index] ?? 0;
+      });
+    });
   }
   #parsePair(value) {
     const index = value.indexOf("||");

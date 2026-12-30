@@ -357,7 +357,7 @@ Segunda pieza de las reglas de creación:
 
 ---
 
-## Paso 19 — Selector de clases por especie (v0.9.3)
+## Paso 19 — Selector de clases por especie (v0.9.4)
 
 Tercera pieza de las reglas de creación, simplificada a selección directa:
 

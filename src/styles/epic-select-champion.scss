@@ -1785,11 +1785,23 @@ body.epic-select-active {
   }
 
   &__toggle {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: $esc-muted;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
+    cursor: pointer;
 
     &.is-on {
       color: $esc-gold-soft;
+    }
+
+    &:hover:not(:disabled) {
+      color: $esc-gold;
     }
 
     &:disabled {
