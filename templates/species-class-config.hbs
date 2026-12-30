@@ -89,8 +89,8 @@
                   <i class="fa-solid fa-rotate-left"></i>
                 </button>
               {{/if}}
-              <button type="button" class="esc-species-class__toggle {{#if enabled}}is-on{{/if}}" data-action="toggleSpeciesClass" data-id="{{toggleId}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.toggleClass'}}" {{#unless ../hasSelection}}disabled{{/unless}}>
-                <span class="esc-species-class__toggle-knob"></span>
+              <button type="button" class="esc-species-class__icon-btn esc-species-class__toggle {{#if enabled}}is-on{{/if}}" data-action="toggleSpeciesClass" data-id="{{toggleId}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.toggleClass'}}" {{#unless ../hasSelection}}disabled{{/unless}}>
+                <i class="fa-solid {{#if enabled}}fa-toggle-on{{else}}fa-toggle-off{{/if}}"></i>
               </button>
             </div>
           </div>

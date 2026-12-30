@@ -1760,7 +1760,9 @@ body.epic-select-active {
   &__card-actions {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    flex: 0 0 44px;
     margin-left: auto;
   }
 
@@ -1783,42 +1785,17 @@ body.epic-select-active {
   }
 
   &__toggle {
-    position: relative;
-    flex: 0 0 40px;
-    width: 40px;
-    height: 22px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.45);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    color: $esc-muted;
+    font-size: 0.9rem;
 
     &.is-on {
-      border-color: $esc-gold;
-      background: rgba(232, 196, 122, 0.35);
-
-      .esc-species-class__toggle-knob {
-        transform: translateX(18px);
-        background: $esc-gold;
-      }
+      color: $esc-gold-soft;
     }
 
     &:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
-  }
-
-  &__toggle-knob {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: $esc-muted;
-    transition: transform 0.15s, background 0.15s;
   }
 
   &__menu {
