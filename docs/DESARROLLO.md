@@ -357,7 +357,17 @@ Segunda pieza de las reglas de creación:
 
 ---
 
-## Paso 19 — Tablero visual de clases por especie (v0.9.1)
+## Paso 19 — Selector de clases por especie (v0.9.2)
+
+Tercera pieza de las reglas de creación, simplificada a selección directa:
+
+1. **Opción en la configuración** (`templates/config-creation.hbs`): sección **«Especies y clases que puede aprender»** con el botón **Configurar clases por especie** y un contador de especies con ajustes.
+2. **Menú por especie** (`src/apps/species-class-config.ts`, `templates/species-class-config.hbs`, `.esc-species-class-config`): columna izquierda de especies y columna derecha de clases. Se **selecciona una especie** (queda resaltada) y a la derecha se muestran todas las clases con un **interruptor** para habilitar/deshabilitar cada clase para esa especie. Todo está habilitado por defecto.
+3. **Imágenes**: `getAvailableSpecies()` y `getAvailableClasses()` leen `img` del índice del compendium (`pack.getIndex({ fields: ["type", "img"] })`) y lo sanean con `cleanPath`; si el manual trae imagen se usa automáticamente. Pulsar una imagen abre `FilePicker` para guardar una sobreescritura en `speciesIcons` / `classIcons`, con botón para volver a la imagen del manual (también por clic derecho).
+4. **Fuentes, facciones y persistencia**: `CreationConfig.speciesClasses` guarda `speciesUuid → classUuid[]` permitidos (ausente = todas las clases habilitadas). La lista de especies usa `playerSpecies()` (`src/data/factions.ts`), que respeta `speciesFactions` y `showUnassignedSpecies`; `normalizeCreationConfig()` sanea enlaces e iconos.
+5. **i18n y pruebas**: 212 claves por idioma; `tests/species-classes.test.ts`, `tests/factions.test.ts` y `tests/creation-config.test.ts` cubren descubrimiento de imágenes, habilitación por especie, iconos, saneado y filtrado por facciones.
+
+## Paso 19 (histórico) — Tablero visual de clases por especie (v0.9.1)
 
 Tercera pieza de las reglas de creación, remodelada como tablero de arrastre con cuerdas:
 

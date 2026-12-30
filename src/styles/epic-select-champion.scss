@@ -1620,64 +1620,11 @@ body.epic-select-active {
 }
 
 .esc-species-class {
-  &__board {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-  }
-
-  &__ropes {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 3;
-    overflow: visible;
-  }
-
-  &__rope {
-    fill: none;
-    stroke: rgba(0, 0, 0, 0.7);
-    stroke-width: 6;
-    stroke-linecap: round;
-  }
-
-  &__rope-core {
-    fill: none;
-    stroke: $esc-gold;
-    stroke-width: 2.5;
-    stroke-dasharray: 5 4;
-    stroke-linecap: round;
-    filter: drop-shadow(0 0 4px rgba(232, 196, 122, 0.55));
-  }
-
-  &__rope--preview {
-    stroke: $esc-gold-soft;
-    stroke-width: 3;
-    stroke-dasharray: 6 5;
-    opacity: 0.85;
-  }
-
-  &__knot {
-    fill: $esc-gold;
-    stroke: $esc-ink;
-    stroke-width: 1.5;
-  }
-
-  &__rope-hit {
-    fill: none;
-    stroke: transparent;
-    stroke-width: 16;
-    pointer-events: stroke;
-    cursor: pointer;
-  }
-
   &__columns {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 26px;
-    height: 100%;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px;
+    flex: 1;
     min-height: 0;
   }
 
@@ -1706,11 +1653,15 @@ body.epic-select-active {
   &__list {
     display: grid;
     align-content: start;
-    gap: 8px;
+    gap: 6px;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding-right: 4px;
+
+    &.is-inactive {
+      opacity: 0.6;
+    }
   }
 
   &__card {
@@ -1721,7 +1672,7 @@ body.epic-select-active {
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.03);
-    transition: border-color 0.15s, background 0.15s;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 
     &:hover {
       border-color: $esc-line;
@@ -1729,37 +1680,30 @@ body.epic-select-active {
   }
 
   &__species {
-    cursor: grab;
+    cursor: pointer;
 
-    &:active {
-      cursor: grabbing;
+    &.is-selected {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.14);
+      box-shadow: 0 0 0 1px rgba(232, 196, 122, 0.35), 0 0 14px rgba(232, 196, 122, 0.16);
     }
   }
 
-  &__class {
-    &.is-disabled {
-      opacity: 0.45;
-      filter: grayscale(0.7);
-    }
-
-    &.is-drop-target {
-      border-color: $esc-gold;
-      background: rgba(232, 196, 122, 0.14);
-      box-shadow: 0 0 12px rgba(232, 196, 122, 0.25);
-    }
+  &__class.is-disabled {
+    opacity: 0.62;
   }
 
   &__thumb {
     display: grid;
     place-items: center;
-    flex: 0 0 52px;
-    width: 52px;
-    height: 52px;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
     border: 1px solid $esc-line;
     border-radius: 8px;
     background: rgba(0, 0, 0, 0.35);
     color: $esc-muted;
-    font-size: 1.3rem;
+    font-size: 1.1rem;
     cursor: pointer;
     overflow: hidden;
 
@@ -1776,6 +1720,14 @@ body.epic-select-active {
     }
   }
 
+  &__thumb--small {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+
   &__card-info {
     display: grid;
     gap: 2px;
@@ -1785,7 +1737,7 @@ body.epic-select-active {
 
   &__name {
     color: $esc-text;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1794,7 +1746,7 @@ body.epic-select-active {
 
   &__meta {
     color: $esc-muted;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1802,13 +1754,14 @@ body.epic-select-active {
 
   &__status {
     color: $esc-gold-soft;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
   }
 
   &__card-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    margin-left: auto;
   }
 
   &__icon-btn {
@@ -1827,6 +1780,45 @@ body.epic-select-active {
       border-color: $esc-gold;
       background: rgba(232, 196, 122, 0.16);
     }
+  }
+
+  &__toggle {
+    position: relative;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+
+    &.is-on {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.35);
+
+      .esc-species-class__toggle-knob {
+        transform: translateX(18px);
+        background: $esc-gold;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  &__toggle-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: $esc-muted;
+    transition: transform 0.15s, background 0.15s;
   }
 
   &__menu {

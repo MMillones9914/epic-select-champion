@@ -52,18 +52,17 @@ export function classImage(config: CreationConfig, klass: ClassOption): string {
   return config.classIcons[klass.uuid] || klass.img;
 }
 
-/** Enabled classes for a species; an absent link entry means every enabled class is allowed. */
+/** Enabled classes for a species; an absent link entry means every class is allowed. */
 export function allowedClassUuids(
   config: CreationConfig,
   speciesUuid: string,
   classes: readonly ClassOption[],
 ): string[] {
-  const disabled = new Set(config.disabledClasses);
-  const enabled = classes.map((entry) => entry.uuid).filter((uuid) => !disabled.has(uuid));
+  const all = classes.map((entry) => entry.uuid);
   const explicit = config.speciesClasses[speciesUuid];
-  if (explicit === undefined) return enabled;
+  if (explicit === undefined) return all;
   const chosen = new Set(explicit);
-  return enabled.filter((uuid) => chosen.has(uuid));
+  return all.filter((uuid) => chosen.has(uuid));
 }
 
 /** Toggles a species→class link; the first drop restricts that species to the chosen classes. */
@@ -114,11 +113,34 @@ export function withClassIcon(config: CreationConfig, uuid: string, path: string
   return normalizeCreationConfig({ ...config, classIcons });
 }
 
-/** Enables or disables a class globally. */
-export function withClassEnabled(config: CreationConfig, uuid: string, enabled: boolean): CreationConfig {
-  if (!UUID_KEY.test(uuid)) return config;
+/** Enables or disables one class for a specific species. */
+export function withSpeciesClassEnabled(
+  config: CreationConfig,
+  speciesUuid: string,
+  classUuid: string,
+  enabled: boolean,
+  classes: readonly ClassOption[],
+): CreationConfig {
+  if (!UUID_KEY.test(speciesUuid) || !UUID_KEY.test(classUuid)) return config;
   const disabled = new Set(config.disabledClasses);
-  if (enabled) disabled.delete(uuid);
-  else disabled.add(uuid);
-  return normalizeCreationConfig({ ...config, disabledClasses: [...disabled] });
+  const available = classes.map((entry) => entry.uuid).filter((uuid) => !disabled.has(uuid));
+  const current = new Set(config.speciesClasses[speciesUuid] ?? available);
+  if (enabled) current.add(classUuid);
+  else current.delete(classUuid);
+
+  // Keep the default "all enabled" compact when every available class is allowed.
+  const sameAsAll = available.length === current.size && available.every((uuid) => current.has(uuid));
+  const speciesClasses = { ...config.speciesClasses };
+  if (sameAsAll) delete speciesClasses[speciesUuid];
+  else speciesClasses[speciesUuid] = available.filter((uuid) => current.has(uuid));
+
+  return normalizeCreationConfig({ ...config, speciesClasses });
+}
+
+/** Enables every class for one species (or all species when no UUID is provided). */
+export function withAllSpeciesClassesEnabled(config: CreationConfig, speciesUuid?: string): CreationConfig {
+  if (!speciesUuid) return normalizeCreationConfig({ ...config, speciesClasses: {} });
+  const speciesClasses = { ...config.speciesClasses };
+  delete speciesClasses[speciesUuid];
+  return normalizeCreationConfig({ ...config, speciesClasses });
 }

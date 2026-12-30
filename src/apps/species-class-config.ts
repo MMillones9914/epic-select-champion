@@ -13,21 +13,15 @@ import {
   classImage,
   getAvailableClasses,
   speciesImage,
-  withClassEnabled,
+  withAllSpeciesClassesEnabled,
   withClassIcon,
-  withSpeciesClassLink,
+  withSpeciesClassEnabled,
   withSpeciesIcon,
-  withoutSpeciesClassLinks,
   type ClassOption,
 } from "../data/species-classes.js";
 import { t } from "../utils/i18n.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-
-interface Point {
-  x: number;
-  y: number;
-}
 
 export class SpeciesClassConfigApp extends BaseApp {
   static DEFAULT_OPTIONS = {
@@ -52,10 +46,8 @@ export class SpeciesClassConfigApp extends BaseApp {
   #species: SpeciesOption[] = [];
   #classes: ClassOption[] = [];
   #cacheKey = "";
+  #selectedUuid = "";
   #queue: Promise<void> = Promise.resolve();
-  #drop: FoundryApi.DragDropController | null = null;
-  #draggingUuid = "";
-  #dragPoint: Point | null = null;
   #menu: HTMLElement | null = null;
   #onSave: (config: CreationConfig) => void | Promise<void>;
 
@@ -81,11 +73,16 @@ export class SpeciesClassConfigApp extends BaseApp {
       this.#cacheKey = key;
     }
 
-    const disabled = new Set(this.#draft.disabledClasses);
-    const factionNameById = new Map(this.#draft.factions.map((entry) => [entry.id, entry.name]));
-    const classCount = this.#classes.filter((entry) => !disabled.has(entry.uuid)).length;
+    const visibleSpecies = playerSpecies(this.#draft, this.#species);
+    if (!visibleSpecies.some((entry) => entry.uuid === this.#selectedUuid)) {
+      this.#selectedUuid = visibleSpecies[0]?.uuid ?? "";
+    }
+    const selectedUuid = this.#selectedUuid;
 
-    const species = playerSpecies(this.#draft, this.#species).map((entry) => {
+    const factionNameById = new Map(this.#draft.factions.map((entry) => [entry.id, entry.name]));
+    const allowedForSelected = new Set(allowedClassUuids(this.#draft, selectedUuid, this.#classes));
+
+    const species = visibleSpecies.map((entry) => {
       const factionId = effectiveSpeciesFaction(this.#draft, entry.uuid);
       return {
         ...entry,
@@ -94,6 +91,7 @@ export class SpeciesClassConfigApp extends BaseApp {
         factionName: this.#draft.factionsEnabled ? factionNameById.get(factionId) ?? "" : "",
         allowedCount: allowedClassUuids(this.#draft, entry.uuid, this.#classes).length,
         hasLinks: Object.prototype.hasOwnProperty.call(this.#draft.speciesClasses, entry.uuid),
+        selected: entry.uuid === selectedUuid,
       };
     });
 
@@ -101,15 +99,20 @@ export class SpeciesClassConfigApp extends BaseApp {
       ...entry,
       image: classImage(this.#draft, entry),
       hasIconOverride: Object.prototype.hasOwnProperty.call(this.#draft.classIcons, entry.uuid),
-      disabled: disabled.has(entry.uuid),
+      enabled: allowedForSelected.has(entry.uuid),
+      toggleId: `${selectedUuid}||${entry.uuid}`,
     }));
+
+    const selected = species.find((entry) => entry.uuid === selectedUuid);
 
     return {
       species,
       speciesCount: species.length,
       classes,
-      classCount,
-      enabledClassCount: classCount,
+      classCount: this.#classes.length,
+      selectedUuid,
+      selectedName: selected?.name ?? "",
+      hasSelection: Boolean(selected),
       hasFactions: this.#draft.factionsEnabled,
     };
   }
@@ -117,15 +120,9 @@ export class SpeciesClassConfigApp extends BaseApp {
   protected async _onRender(context: unknown, options: unknown): Promise<void> {
     await super._onRender(context, options);
     for (const list of Array.from(this.element.querySelectorAll<HTMLElement>(".esc-species-class__list"))) {
-      list.addEventListener("scroll", () => {
-        this.#closeContextMenu();
-        this.#drawRopes();
-      });
+      list.addEventListener("scroll", () => this.#closeContextMenu());
     }
-    this.#bindDragDrop();
-    this.#bindRopes();
     this.#bindContextMenu();
-    this.#drawRopes();
   }
 
   /** Serializes actions and re-renders so rapid clicks always see the previous render's DOM. */
@@ -136,6 +133,12 @@ export class SpeciesClassConfigApp extends BaseApp {
     const id = target.dataset.id ?? "";
     this.#enqueue(async () => {
       switch (action) {
+        case "selectSpecies":
+          if (id && id !== this.#selectedUuid) {
+            this.#selectedUuid = id;
+            await this.#refresh();
+          }
+          return;
         case "pickSpeciesIcon":
         case "pickClassIcon": {
           const isSpecies = action === "pickSpeciesIcon";
@@ -166,13 +169,20 @@ export class SpeciesClassConfigApp extends BaseApp {
           this.#draft = withClassIcon(this.#draft, id, "");
           await this.#refresh();
           return;
-        case "toggleClass":
-          this.#draft = withClassEnabled(this.#draft, id, this.#draft.disabledClasses.includes(id));
+        case "toggleSpeciesClass": {
+          const [speciesUuid, classUuid] = this.#parsePair(id);
+          if (!speciesUuid || !classUuid) return;
+          const enabled = allowedClassUuids(this.#draft, speciesUuid, this.#classes).includes(classUuid);
+          this.#draft = withSpeciesClassEnabled(this.#draft, speciesUuid, classUuid, !enabled, this.#classes);
           await this.#refresh();
           return;
+        }
         case "resetSpeciesLinks":
+          this.#draft = withAllSpeciesClassesEnabled(this.#draft, id);
+          await this.#refresh();
+          return;
         case "resetAllLinks":
-          this.#draft = withoutSpeciesClassLinks(this.#draft, action === "resetSpeciesLinks" ? id : undefined);
+          this.#draft = withAllSpeciesClassesEnabled(this.#draft);
           await this.#refresh();
           return;
         case "saveSpeciesClasses":
@@ -195,82 +205,12 @@ export class SpeciesClassConfigApp extends BaseApp {
     return this.render({ force: true }).then(() => undefined);
   }
 
-  /** Binds HTML5 drag-and-drop to the freshly rendered cards. */
-  #bindDragDrop(): void {
-    this.#drop ??= new foundry.applications.ux.DragDrop({
-      dragSelector: ".esc-species-class__species",
-      dropSelector: ".esc-species-class__class",
-      permissions: { drop: () => game.user.isGM },
-      callbacks: {
-        dragstart: (event) => {
-          const card = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-          const uuid = card?.dataset.uuid ?? "";
-          if (!uuid) return;
-          this.#draggingUuid = uuid;
-          event.dataTransfer?.setData("text/plain", uuid);
-          if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
-          this.#drawRopes();
-        },
-        dragover: (event) => {
-          const card = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-          if (card?.dataset.uuid && !this.#draft.disabledClasses.includes(card.dataset.uuid)) {
-            card.classList.add("is-drop-target");
-          }
-          this.#updateDragPoint(event);
-        },
-        dragleave: (event) => {
-          const card = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-          card?.classList.remove("is-drop-target");
-        },
-        dragend: () => {
-          this.#draggingUuid = "";
-          this.#dragPoint = null;
-          this.#clearDropTargets();
-          this.#drawRopes();
-        },
-        drop: (event) => {
-          const card = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-          const classUuid = card?.dataset.uuid ?? "";
-          const speciesUuid = this.#draggingUuid;
-          this.#draggingUuid = "";
-          this.#dragPoint = null;
-          this.#clearDropTargets();
-          if (!speciesUuid || !classUuid || this.#draft.disabledClasses.includes(classUuid)) return;
-          this.#enqueue(async () => {
-            this.#draft = withSpeciesClassLink(this.#draft, speciesUuid, classUuid);
-            await this.#refresh();
-          });
-        },
-      },
-    });
-    this.#drop.bind(this.element);
+  #parsePair(value: string): [string, string] {
+    const index = value.indexOf("||");
+    return index > 0 ? [value.slice(0, index), value.slice(index + 2)] : ["", ""];
   }
 
-  /** Rope SVG listens for clicks on the transparent hit path to unlink a pair. */
-  #bindRopes(): void {
-    if (this.element.dataset.escRopesBound === "true") return;
-    this.element.dataset.escRopesBound = "true";
-
-    const svg = this.element.querySelector<SVGSVGElement>(".esc-species-class__ropes");
-    svg?.addEventListener("click", (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      const hit = target?.closest(".esc-species-class__rope-hit");
-      if (!(hit instanceof SVGPathElement)) return;
-      const speciesUuid = hit.dataset.species ?? "";
-      const classUuid = hit.dataset.class ?? "";
-      this.#enqueue(async () => {
-        this.#draft = withSpeciesClassLink(this.#draft, speciesUuid, classUuid);
-        await this.#refresh();
-      });
-    });
-
-    window.addEventListener("resize", () => {
-      this.#closeContextMenu();
-      this.#drawRopes();
-    });
-  }
-
-  /** Right-click on any card image reveals the image and class-enable actions. */
+  /** Right-click on an image reveals icon actions without breaking card selection. */
   #bindContextMenu(): void {
     if (this.element.dataset.escMenuBound === "true") return;
     this.element.dataset.escMenuBound = "true";
@@ -301,18 +241,8 @@ export class SpeciesClassConfigApp extends BaseApp {
   #openContextMenu(event: MouseEvent, uuid: string, isSpecies: boolean): void {
     this.#closeContextMenu();
     const items: Array<{ action: string; label: string }> = isSpecies
-      ? [
-          { action: "pickSpeciesIcon", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeSpeciesIcon") },
-        ]
-      : [
-          { action: "pickClassIcon", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeClassImage") },
-          {
-            action: "toggleClass",
-            label: t(this.#draft.disabledClasses.includes(uuid)
-              ? "EPIC_SELECT.configCreation.speciesClassMenu.enableClass"
-              : "EPIC_SELECT.configCreation.speciesClassMenu.disableClass"),
-          },
-        ];
+      ? [{ action: "pickSpeciesIcon", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeSpeciesIcon") }]
+      : [{ action: "pickClassIcon", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeClassImage") }];
 
     const overrides = isSpecies ? this.#draft.speciesIcons : this.#draft.classIcons;
     if (Object.prototype.hasOwnProperty.call(overrides, uuid)) {
@@ -344,79 +274,5 @@ export class SpeciesClassConfigApp extends BaseApp {
   #closeContextMenu(): void {
     this.#menu?.remove();
     this.#menu = null;
-  }
-
-  #clearDropTargets(): void {
-    for (const card of Array.from(this.element.querySelectorAll<HTMLElement>(".is-drop-target"))) {
-      card.classList.remove("is-drop-target");
-    }
-  }
-
-  #updateDragPoint(event: DragEvent): void {
-    const board = this.element?.querySelector<HTMLElement>(".esc-species-class__board");
-    if (!board) return;
-    const rect = board.getBoundingClientRect();
-    this.#dragPoint = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-    this.#drawRopes();
-  }
-
-  /** Draws one curved rope per species→class link, plus the live drag preview. */
-  #drawRopes(): void {
-    const board = this.element?.querySelector<HTMLElement>(".esc-species-class__board");
-    const svg = board?.querySelector<SVGSVGElement>(".esc-species-class__ropes");
-    if (!board || !svg) return;
-
-    const rect = board.getBoundingClientRect();
-    svg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
-    const speciesEls = new Map<string, HTMLElement>();
-    const classEls = new Map<string, HTMLElement>();
-    for (const el of Array.from(board.querySelectorAll<HTMLElement>(".esc-species-class__species"))) {
-      if (el.dataset.uuid) speciesEls.set(el.dataset.uuid, el);
-    }
-    for (const el of Array.from(board.querySelectorAll<HTMLElement>(".esc-species-class__class"))) {
-      if (el.dataset.uuid) classEls.set(el.dataset.uuid, el);
-    }
-
-    const anchor = (card: HTMLElement | undefined, side: "right" | "left"): Point | null => {
-      const box = card?.querySelector<HTMLElement>(".esc-species-class__thumb")?.getBoundingClientRect();
-      return box
-        ? { x: (side === "right" ? box.right : box.left) - rect.left, y: box.top - rect.top + box.height / 2 }
-        : null;
-    };
-
-    const parts: string[] = [];
-    for (const [speciesUuid, classUuids] of Object.entries(this.#draft.speciesClasses)) {
-      const start = anchor(speciesEls.get(speciesUuid), "right");
-      if (!start) continue;
-      for (const classUuid of classUuids) {
-        if (this.#draft.disabledClasses.includes(classUuid)) continue;
-        const end = anchor(classEls.get(classUuid), "left");
-        if (!end) continue;
-        const d = this.#ropeCurve(start, end);
-        parts.push(
-          `<path class="esc-species-class__rope" d="${d}" />` +
-          `<path class="esc-species-class__rope-core" d="${d}" />` +
-          `<circle class="esc-species-class__knot" cx="${start.x.toFixed(1)}" cy="${start.y.toFixed(1)}" r="4" />` +
-          `<circle class="esc-species-class__knot" cx="${end.x.toFixed(1)}" cy="${end.y.toFixed(1)}" r="4" />` +
-          `<path class="esc-species-class__rope-hit" d="${d}" data-species="${speciesUuid}" data-class="${classUuid}" />`,
-        );
-      }
-    }
-
-    if (this.#draggingUuid && this.#dragPoint) {
-      const start = anchor(speciesEls.get(this.#draggingUuid), "right");
-      if (start) {
-        const d = this.#ropeCurve(start, this.#dragPoint);
-        parts.push(`<path class="esc-species-class__rope esc-species-class__rope--preview" d="${d}" />`);
-      }
-    }
-
-    svg.innerHTML = parts.join("");
-  }
-
-  #ropeCurve(start: Point, end: Point): string {
-    const bend = Math.max(50, Math.abs(end.x - start.x) * 0.4);
-    return `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} C ${(start.x + bend).toFixed(1)} ${start.y.toFixed(1)}, ` +
-      `${(end.x - bend).toFixed(1)} ${end.y.toFixed(1)}, ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
   }
 }

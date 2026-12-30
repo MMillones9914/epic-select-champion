@@ -5,11 +5,10 @@ import {
   classImage,
   getAvailableClasses,
   speciesImage,
-  withClassEnabled,
+  withAllSpeciesClassesEnabled,
   withClassIcon,
-  withSpeciesClassLink,
+  withSpeciesClassEnabled,
   withSpeciesIcon,
-  withoutSpeciesClassLinks,
   type ClassOption,
 } from "../src/data/species-classes.js";
 import type { SpeciesOption } from "../src/data/factions.js";
@@ -94,7 +93,7 @@ describe("class discovery", () => {
   });
 });
 
-describe("icons and rope links", () => {
+describe("icons and per-species class toggles", () => {
   const bard = ALL[0];
   const wizard = ALL[1];
 
@@ -110,29 +109,19 @@ describe("icons and rope links", () => {
     expect(speciesImage(withSpeciesIcon(custom, DWARF.uuid, ""), DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
   });
 
-  it("enables every class by default and toggles rope links per species", () => {
+  it("enables every class by default and toggles classes per species", () => {
     const base = normalizeCreationConfig({});
     expect(allowedClassUuids(base, DWARF.uuid, ALL)).toEqual(ALL.map((entry) => entry.uuid));
 
-    const linked = withSpeciesClassLink(base, DWARF.uuid, bard.uuid);
-    expect(linked.speciesClasses[DWARF.uuid]).toEqual([bard.uuid]);
-    expect(allowedClassUuids(linked, DWARF.uuid, ALL)).toEqual([bard.uuid]);
+    const restricted = withSpeciesClassEnabled(base, DWARF.uuid, wizard.uuid, false, ALL);
+    expect(restricted.speciesClasses[DWARF.uuid]).toEqual([bard.uuid, ALL[2].uuid]);
+    expect(allowedClassUuids(restricted, DWARF.uuid, ALL)).toEqual([bard.uuid, ALL[2].uuid]);
 
-    const withTwo = withSpeciesClassLink(linked, DWARF.uuid, wizard.uuid);
-    expect(allowedClassUuids(withTwo, DWARF.uuid, ALL)).toEqual([bard.uuid, wizard.uuid]);
+    const restored = withSpeciesClassEnabled(restricted, DWARF.uuid, wizard.uuid, true, ALL);
+    expect(restored.speciesClasses[DWARF.uuid]).toBeUndefined();
+    expect(allowedClassUuids(restored, DWARF.uuid, ALL)).toEqual(ALL.map((entry) => entry.uuid));
 
-    expect(allowedClassUuids(withSpeciesClassLink(withTwo, DWARF.uuid, bard.uuid), DWARF.uuid, ALL))
-      .toEqual([wizard.uuid]);
-    expect(allowedClassUuids(withoutSpeciesClassLinks(withTwo, DWARF.uuid), DWARF.uuid, ALL))
-      .toEqual(ALL.map((entry) => entry.uuid));
-  });
-
-  it("excludes disabled classes from every species and blocks new links to them", () => {
-    const disabled = withClassEnabled(normalizeCreationConfig({}), wizard.uuid, false);
-    expect(allowedClassUuids(disabled, DWARF.uuid, ALL)).toEqual([bard.uuid, ALL[2].uuid]);
-    expect(withSpeciesClassLink(disabled, DWARF.uuid, wizard.uuid)).toBe(disabled);
-
-    const reenabled = withClassEnabled(disabled, wizard.uuid, true);
-    expect(allowedClassUuids(reenabled, DWARF.uuid, ALL)).toEqual(ALL.map((entry) => entry.uuid));
+    const cleared = withAllSpeciesClassesEnabled(restricted, DWARF.uuid);
+    expect(cleared.speciesClasses[DWARF.uuid]).toBeUndefined();
   });
 });

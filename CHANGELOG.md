@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] - 2026-12-30
+
+### Changed
+
+- **Clases por especie** is now a simpler per-species selector: click a species on the left to select it (highlighted), then use the switch on each class to enable/disable that class for the selected species.
+- Removed the rope drag-and-drop linking; all classes remain enabled by default and can be toggled per species.
+- Class icons are smaller in this menu so more classes are visible at once.
+
+[0.9.2]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.9.2
+
 ## [0.9.1] - 2026-12-29
 
 ### Fixed
