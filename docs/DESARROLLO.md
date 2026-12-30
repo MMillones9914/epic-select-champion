@@ -357,7 +357,7 @@ Segunda pieza de las reglas de creación:
 
 ---
 
-## Paso 19 — Tablero visual de clases por especie (v0.9.0)
+## Paso 19 — Tablero visual de clases por especie (v0.9.1)
 
 Tercera pieza de las reglas de creación, remodelada como tablero de arrastre con cuerdas:
 

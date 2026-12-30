@@ -1602,6 +1602,13 @@ body.epic-select-active {
   }
 }
 
+#epic-select-species-class-config .window-content {
+  padding: 0;
+  overflow: hidden;
+  background: $esc-panel-solid;
+  color: $esc-text;
+}
+
 .esc-species-class-config {
   display: flex;
   flex-direction: column;
@@ -1610,7 +1617,9 @@ body.epic-select-active {
   padding: 18px 20px;
   font-family: var(--font-primary, "Signika", sans-serif);
   overflow: hidden;
+}
 
+.esc-species-class {
   &__board {
     position: relative;
     flex: 1;

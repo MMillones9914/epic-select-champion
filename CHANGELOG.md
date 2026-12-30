@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-29
+
+### Fixed
+
+- The **Clases por especie** board styles now target `.esc-species-class__*` (matching the template and app), so both columns, cards and ropes render correctly instead of appearing blank/clipped.
+- Rope endpoints now anchor to the outer edges of the species and class icons so clicking an icon to change its image is never intercepted by a rope.
+
+[0.9.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.9.1
+
 ## [0.9.0] - 2026-12-29
 
 ### Changed

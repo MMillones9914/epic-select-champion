@@ -377,18 +377,20 @@ export class SpeciesClassConfigApp extends BaseApp {
       if (el.dataset.uuid) classEls.set(el.dataset.uuid, el);
     }
 
-    const center = (card: HTMLElement | undefined): Point | null => {
+    const anchor = (card: HTMLElement | undefined, side: "right" | "left"): Point | null => {
       const box = card?.querySelector<HTMLElement>(".esc-species-class__thumb")?.getBoundingClientRect();
-      return box ? { x: box.left - rect.left + box.width / 2, y: box.top - rect.top + box.height / 2 } : null;
+      return box
+        ? { x: (side === "right" ? box.right : box.left) - rect.left, y: box.top - rect.top + box.height / 2 }
+        : null;
     };
 
     const parts: string[] = [];
     for (const [speciesUuid, classUuids] of Object.entries(this.#draft.speciesClasses)) {
-      const start = center(speciesEls.get(speciesUuid));
+      const start = anchor(speciesEls.get(speciesUuid), "right");
       if (!start) continue;
       for (const classUuid of classUuids) {
         if (this.#draft.disabledClasses.includes(classUuid)) continue;
-        const end = center(classEls.get(classUuid));
+        const end = anchor(classEls.get(classUuid), "left");
         if (!end) continue;
         const d = this.#ropeCurve(start, end);
         parts.push(
@@ -402,7 +404,7 @@ export class SpeciesClassConfigApp extends BaseApp {
     }
 
     if (this.#draggingUuid && this.#dragPoint) {
-      const start = center(speciesEls.get(this.#draggingUuid));
+      const start = anchor(speciesEls.get(this.#draggingUuid), "right");
       if (start) {
         const d = this.#ropeCurve(start, this.#dragPoint);
         parts.push(`<path class="esc-species-class__rope esc-species-class__rope--preview" d="${d}" />`);
