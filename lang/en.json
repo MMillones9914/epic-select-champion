@@ -210,5 +210,8 @@
   "EPIC_SELECT.configCreation.backdrop.class": "Class backdrop",
   "EPIC_SELECT.configCreation.backdrop.stats": "Statistics backdrop",
   "EPIC_SELECT.configCreation.backdrop.equipment": "Equipment backdrop",
-  "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Classes for"
+  "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Classes for",
+  "EPIC_SELECT.creation.faction.title": "Choose your faction",
+  "EPIC_SELECT.creation.faction.noFactions": "No factions are configured. The GM can add them in hero-creation settings.",
+  "EPIC_SELECT.creation.continue": "Continue"
 }

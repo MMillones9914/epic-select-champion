@@ -210,5 +210,8 @@
   "EPIC_SELECT.configCreation.backdrop.class": "Fondo de clase",
   "EPIC_SELECT.configCreation.backdrop.stats": "Fondo de estadísticas",
   "EPIC_SELECT.configCreation.backdrop.equipment": "Fondo de equipo",
-  "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Clases para"
+  "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Clases para",
+  "EPIC_SELECT.creation.faction.title": "Elige tu facción",
+  "EPIC_SELECT.creation.faction.noFactions": "No hay facciones configuradas. El MJ puede crearlas en la configuración de creación de héroes.",
+  "EPIC_SELECT.creation.continue": "Proseguir"
 }

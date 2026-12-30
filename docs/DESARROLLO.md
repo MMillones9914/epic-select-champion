@@ -379,6 +379,18 @@ Tercera pieza de las reglas de creación, remodelada como tablero de arrastre co
 
 ---
 
+## Paso 20 — Parte 2: asistente del jugador, pantalla de facciones (v0.10.0)
+
+Primera pantalla del asistente, solicitada antes de continuar con el resto de pasos:
+
+1. **Entrada**: `templates/selection.hbs` conserva el botón «Crear el tuyo», pero `selection-app.ts` sustituye el diálogo de próximamente por `openHeroCreation()` (`src/apps/creation-app.ts`).
+2. **Validación y estado**: `src/data/creation-draft.ts` define `CreationDraft` (`factionId`), `createDraft()`, `visibleSteps()` (muestra el paso de facción solo si `config.factions.length > 0`) y `withDraftFaction()`. El fondo del paso usa `creationBackdropStyle(config.backdrops.faction)`; `isHeroCreationOpen()` evita que `Escape` cierre el selector mientras el asistente está encima.
+3. **Interfaz** (`templates/creation.hbs`, `.esc-creation` en SCSS): título «Elige tu facción» arriba, fila centrada de facciones con logo central y tamaño calculado según su número, nombre revelado y brillo dorado al pasar el cursor, selección persistente iluminada con la descripción a la derecha, y botón circular de «Proseguir» abajo a la derecha. Si no hay facciones, muestra un aviso.
+4. **Alcance**: «Proseguir» aún no avanza (los pasos de especie, clase y siguientes se implementan en entregas posteriores); no se crea ningún actor ni se escribe en el mundo.
+5. **i18n y pruebas**: 215 claves por idioma; `tests/creation-draft.test.ts` cubre el estado inicial, la selección y la visibilidad condicional del paso.
+
+---
+
 ## Apéndice A — Decisiones descartadas
 
 | Opción descartada | Motivo |

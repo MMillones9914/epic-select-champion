@@ -1,0 +1,60 @@
+<div class="esc-creation">
+  <div class="esc-creation__backdrop" style="{{backdropStyle}}"></div>
+
+  <header class="esc-creation__header">
+    <h1 class="esc-creation__title">{{localize "EPIC_SELECT.creation.faction.title"}}</h1>
+  </header>
+
+  <div class="esc-creation__body">
+    <div class="esc-creation__stage">
+      {{#if hasFactions}}
+        <div class="esc-creation__factions" style="--esc-faction-size: {{factionSize}}px">
+          {{#each factions}}
+            <button
+              type="button"
+              class="esc-creation__faction {{#if selected}}is-selected{{/if}}"
+              data-action="selectFaction"
+              data-id="{{id}}"
+              aria-pressed="{{selected}}"
+              title="{{name}}"
+            >
+              <span class="esc-creation__faction-logo">
+                {{#if logo}}
+                  <img src="{{logo}}" alt="{{name}}" draggable="false" />
+                {{else}}
+                  <i class="fa-solid fa-banner" aria-hidden="true"></i>
+                {{/if}}
+              </span>
+              <span class="esc-creation__faction-name">{{name}}</span>
+            </button>
+          {{/each}}
+        </div>
+      {{else}}
+        <p class="esc-creation__empty">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          {{localize "EPIC_SELECT.creation.faction.noFactions"}}
+        </p>
+      {{/if}}
+    </div>
+
+    <aside class="esc-creation__description {{#unless selectedFaction}}is-empty{{/unless}}">
+      {{#if selectedFaction}}
+        <h2 class="esc-creation__description-title">{{selectedFaction.name}}</h2>
+        <p class="esc-creation__description-text">{{selectedFaction.description}}</p>
+      {{/if}}
+    </aside>
+  </div>
+
+  <div class="esc-creation__footer">
+    <button
+      type="button"
+      class="esc-creation__next"
+      data-action="nextStep"
+      title="{{localize 'EPIC_SELECT.creation.continue'}}"
+      aria-label="{{localize 'EPIC_SELECT.creation.continue'}}"
+      {{#unless hasSelection}}disabled{{/unless}}
+    >
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

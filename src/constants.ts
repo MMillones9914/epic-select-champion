@@ -11,6 +11,7 @@ export const TEMPLATES = {
   factionConfig: `modules/${MODULE_ID}/templates/faction-config.hbs`,
   speciesClassConfig: `modules/${MODULE_ID}/templates/species-class-config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
+  creation: `modules/${MODULE_ID}/templates/creation.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
   features: `modules/${MODULE_ID}/templates/tabs/features.hbs`,

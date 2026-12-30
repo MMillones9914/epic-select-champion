@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-30
+
+### Added
+
+- **Parte 2 (asistente del jugador, pantalla de facciones)**: «Crear el tuyo» abre ahora el asistente a pantalla completa en lugar del diálogo de próximamente.
+- Valida si el MJ configuró facciones; si no hay, muestra un aviso en lugar de una lista vacía.
+- Las facciones aparecen centradas en fila, con tamaño adaptado a su cantidad, logo central y título «Elige tu facción» arriba.
+- Al pasar el cursor se iluminan en dorado y muestran el nombre abajo; al hacer clic quedan iluminadas y su descripción se abre a la derecha.
+- Flecha de «Proseguir» en la inferior derecha (los siguientes pasos se añadirán en entregas posteriores).
+- Fondo a pantalla completa configurable para el paso de facción, estado inicial `CreationDraft` y protección de `Escape` para no cerrar el selector al salir del asistente.
+
+[0.10.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.10.0
+
 ## [0.9.4] - 2026-12-30
 
 ### Fixed

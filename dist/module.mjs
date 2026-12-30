@@ -7,6 +7,7 @@ const TEMPLATES = {
   factionConfig: `modules/${MODULE_ID}/templates/faction-config.hbs`,
   speciesClassConfig: `modules/${MODULE_ID}/templates/species-class-config.hbs`,
   selection: `modules/${MODULE_ID}/templates/selection.hbs`,
+  creation: `modules/${MODULE_ID}/templates/creation.hbs`,
   identity: `modules/${MODULE_ID}/templates/tabs/identity.hbs`,
   stats: `modules/${MODULE_ID}/templates/tabs/stats.hbs`,
   features: `modules/${MODULE_ID}/templates/tabs/features.hbs`,
@@ -236,6 +237,9 @@ function getCreationConfigLabelKeys(key) {
       return { labelKey: "EPIC_SELECT.configCreation.backdrop.equipment", icon: "fa-solid fa-backpack" };
   }
 }
+function creationBackdropStyle(entry) {
+  return `background-image: ${cssUrl(entry.path)}; background-position: center ${clampBackdropY(entry.y)}%; opacity: ${clampBackdropOpacity(entry.opacity)}%;`;
+}
 function normalizeCreationConfig(raw) {
   const source = asRecord(raw);
   const level = Number(source.startingLevel);
@@ -378,8 +382,8 @@ function t(key, data) {
     (match, token) => Object.prototype.hasOwnProperty.call(data, token) ? String(data[token]) : match
   );
 }
-const BaseApp$4 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class ManualPickerApp extends BaseApp$4 {
+const BaseApp$5 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class ManualPickerApp extends BaseApp$5 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-manual-picker`,
     classes: ["epic-select", "esc-manual-picker-app"],
@@ -485,8 +489,8 @@ function playerSpecies(config, species) {
     return Boolean(faction) || config.showUnassignedSpecies;
   });
 }
-const BaseApp$3 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class FactionConfigApp extends BaseApp$3 {
+const BaseApp$4 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class FactionConfigApp extends BaseApp$4 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-faction-config`,
     classes: ["epic-select", "esc-faction-config-app"],
@@ -706,8 +710,8 @@ function withAllSpeciesClassesEnabled(config, speciesUuid) {
   delete speciesClasses[speciesUuid];
   return normalizeCreationConfig({ ...config, speciesClasses });
 }
-const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
-class SpeciesClassConfigApp extends BaseApp$2 {
+const BaseApp$3 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class SpeciesClassConfigApp extends BaseApp$3 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-species-class-config`,
     classes: ["epic-select", "esc-species-class-config-app"],
@@ -1010,13 +1014,13 @@ function getCreationConfig() {
 async function setCreationConfig(config) {
   await game.settings.set(MODULE_ID, CREATION_CONFIG_KEY, normalizeCreationConfig(config));
 }
-const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+const BaseApp$2 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DROP_SELECTOR = ".esc-config__section--roster";
 const CONFIG_TABS = [
   { id: "selection", icon: "fa-solid fa-users" },
   { id: "creation", icon: "fa-solid fa-wand-magic-sparkles" }
 ];
-class SelectionConfigApp extends BaseApp$1 {
+class SelectionConfigApp extends BaseApp$2 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-config`,
     classes: ["epic-select", "epic-select-config"],
@@ -1974,6 +1978,86 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
     isMagical
   };
 }
+function createDraft() {
+  return { factionId: "" };
+}
+function visibleSteps(config) {
+  return config.factions.length > 0 ? ["faction"] : [];
+}
+function withDraftFaction(draft, factionId) {
+  return { ...draft, factionId };
+}
+const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
+class HeroCreationApp extends BaseApp$1 {
+  static DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-creation`,
+    classes: ["epic-select", "epic-select-creation"],
+    tag: "div",
+    window: { frame: false, positioned: false, minimizable: false, resizable: false },
+    position: { width: "100%", height: "100%" }
+  };
+  static PARTS = {
+    main: { template: TEMPLATES.creation }
+  };
+  #config;
+  #draft = createDraft();
+  #onKeyDown = (event) => {
+    if (event.key === "Escape") void this.close();
+  };
+  constructor() {
+    super();
+    this.#config = normalizeCreationConfig(getCreationConfig());
+  }
+  /** Insert at body level so zen-mode CSS can safely hide the normal Foundry UI. */
+  async _insertElement(element) {
+    document.body.appendChild(element);
+  }
+  async _preFirstRender() {
+    document.addEventListener("keydown", this.#onKeyDown);
+  }
+  async _preClose() {
+    document.removeEventListener("keydown", this.#onKeyDown);
+    if (instance$1 === this) instance$1 = null;
+  }
+  async _prepareContext() {
+    const factions = this.#config.factions.map((entry) => ({
+      ...entry,
+      selected: entry.id === this.#draft.factionId
+    }));
+    const selectedFaction = factions.find((entry) => entry.selected) ?? null;
+    const count = factions.length;
+    const factionSize = count <= 1 ? 230 : count === 2 ? 200 : count <= 4 ? 165 : 135;
+    return {
+      backdropStyle: creationBackdropStyle(this.#config.backdrops.faction),
+      hasFactions: visibleSteps(this.#config).includes("faction"),
+      factions,
+      hasSelection: Boolean(selectedFaction),
+      selectedFaction,
+      factionSize
+    };
+  }
+  _onClickAction(_event, target) {
+    switch (target.dataset.action) {
+      case "selectFaction": {
+        const id = target.dataset.id ?? "";
+        if (!this.#config.factions.some((entry) => entry.id === id)) return;
+        this.#draft = withDraftFaction(this.#draft, id);
+        void this.render({ force: true });
+        return;
+      }
+      case "nextStep":
+        return;
+    }
+  }
+}
+let instance$1 = null;
+function isHeroCreationOpen() {
+  return instance$1 !== null;
+}
+async function openHeroCreation() {
+  instance$1 ??= new HeroCreationApp();
+  await instance$1.render({ force: true });
+}
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 const DETAIL_TABS = [
   { id: "identity", labelKey: "EPIC_SELECT.tabs.identity", icon: "fa-solid fa-address-card" },
@@ -2033,7 +2117,7 @@ class SelectionApp extends BaseApp {
   /** Immediately applied framing while the world setting write is in flight. */
   #backdropFraming = /* @__PURE__ */ new Map();
   #onKeyDown = (event) => {
-    if (event.key === "Escape" && !this.#dialogOpen) void this.close();
+    if (event.key === "Escape" && !this.#dialogOpen && !isHeroCreationOpen()) void this.close();
   };
   #onPointerMove = (event) => {
     if (window.innerWidth - event.clientX <= DIAMOND_EDGE_PX) this.#revealDiamonds();
@@ -2318,20 +2402,7 @@ class SelectionApp extends BaseApp {
         return;
       }
       case "create": {
-        const root = this.element;
-        root.style.setProperty("z-index", "1", "important");
-        this.#dialogOpen = true;
-        try {
-          await foundry.applications.api.DialogV2.prompt({
-            window: { title: t("EPIC_SELECT.selection.custom.dialogTitle") },
-            content: `<p>${t("EPIC_SELECT.selection.custom.dialogContent")}</p>`,
-            modal: true,
-            ok: { label: t("EPIC_SELECT.selection.custom.ok") }
-          });
-        } finally {
-          this.#dialogOpen = false;
-          root.style.removeProperty("z-index");
-        }
+        await openHeroCreation();
         return;
       }
     }

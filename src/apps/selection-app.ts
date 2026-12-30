@@ -9,6 +9,7 @@ import {
   type DetailIconKind,
   type DetailTraitKind,
 } from "../data/actor-sheet.js";
+import { isHeroCreationOpen, openHeroCreation } from "./creation-app.js";
 import { clampBackdropOpacity, clampBackdropY, renderBackdrop } from "../data/backdrop.js";
 import { cssUrl, DEFAULT_ARTWORK_OPACITY, DEFAULT_ARTWORK_Y } from "../data/config.js";
 import { FILTERS, type RoleFilter } from "../data/roles.js";
@@ -103,7 +104,7 @@ export class SelectionApp extends BaseApp {
   #backdropFraming = new Map<string, { y: number; opacity: number }>();
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && !this.#dialogOpen) void this.close();
+    if (event.key === "Escape" && !this.#dialogOpen && !isHeroCreationOpen()) void this.close();
   };
 
   readonly #onPointerMove = (event: PointerEvent): void => {
@@ -412,21 +413,7 @@ export class SelectionApp extends BaseApp {
         return;
       }
       case "create": {
-        // Let Foundry bring the dialog to the front while the zen overlay is open.
-        const root = this.element;
-        root.style.setProperty("z-index", "1", "important");
-        this.#dialogOpen = true;
-        try {
-          await foundry.applications.api.DialogV2.prompt({
-            window: { title: t("EPIC_SELECT.selection.custom.dialogTitle") },
-            content: `<p>${t("EPIC_SELECT.selection.custom.dialogContent")}</p>`,
-            modal: true,
-            ok: { label: t("EPIC_SELECT.selection.custom.ok") },
-          });
-        } finally {
-          this.#dialogOpen = false;
-          root.style.removeProperty("z-index");
-        }
+        await openHeroCreation();
         return;
       }
     }

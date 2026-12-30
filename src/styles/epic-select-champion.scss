@@ -50,6 +50,31 @@ body.epic-select-active {
   }
 }
 
+.epic-select-creation {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: $esc-ink;
+  color: $esc-text;
+  font-family: var(--font-primary, "Signika", sans-serif);
+  z-index: 2147483001 !important;
+
+  .window-content {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    color: inherit;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Full-screen picker.
 // ---------------------------------------------------------------------------
@@ -1866,5 +1891,241 @@ body.epic-select-active {
 
   .esc-config__fields {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hero creation wizard (faction step).
+// ---------------------------------------------------------------------------
+.esc-creation {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  height: 100%;
+  padding: 40px 52px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, rgba(232, 196, 122, 0.12), transparent 55%), $esc-ink;
+
+  &__backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: cover;
+    z-index: 0;
+  }
+
+  &__header {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    text-align: center;
+  }
+
+  &__title {
+    margin: 0;
+    color: $esc-gold-soft;
+    font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
+  }
+
+  &__body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__stage {
+    grid-column: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__factions {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: clamp(14px, 2.2vw, 28px);
+    max-width: min(70vw, 900px);
+  }
+
+  &__faction {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 0 0 auto;
+    width: min(var(--esc-faction-size, 180px), 22vw);
+    height: min(calc(var(--esc-faction-size, 180px) * 1.25), 28vh);
+    padding: 14px;
+    border: 1px solid $esc-line;
+    border-radius: $esc-radius;
+    background: rgba(10, 10, 18, 0.72);
+    color: $esc-muted;
+    cursor: pointer;
+    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.1);
+      box-shadow: 0 0 26px rgba(232, 196, 122, 0.35), inset 0 0 18px rgba(232, 196, 122, 0.12);
+      transform: translateY(-3px);
+
+      .esc-creation__faction-logo {
+        border-color: $esc-gold;
+        color: $esc-gold-soft;
+        filter: drop-shadow(0 0 10px rgba(232, 196, 122, 0.55));
+      }
+
+      .esc-creation__faction-name {
+        opacity: 1;
+        color: $esc-gold-soft;
+      }
+    }
+
+    &.is-selected {
+      border-color: $esc-gold;
+      background: rgba(232, 196, 122, 0.16);
+      box-shadow: 0 0 30px rgba(232, 196, 122, 0.4), inset 0 0 22px rgba(232, 196, 122, 0.14);
+
+      .esc-creation__faction-logo {
+        border-color: $esc-gold;
+        color: $esc-gold-soft;
+        filter: drop-shadow(0 0 12px rgba(232, 196, 122, 0.6));
+      }
+
+      .esc-creation__faction-name {
+        opacity: 1;
+        color: $esc-gold-soft;
+      }
+    }
+  }
+
+  &__faction-logo {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border-radius: 10px;
+    color: $esc-muted;
+    font-size: 2.4rem;
+    transition: border-color 180ms ease, color 180ms ease, filter 180ms ease;
+
+    img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+  }
+
+  &__faction-name {
+    flex: none;
+    color: $esc-gold-soft;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  &__empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 520px;
+    margin: 0;
+    color: $esc-muted;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  &__description {
+    grid-column: 3;
+    justify-self: start;
+    width: 100%;
+    max-width: 320px;
+    padding: 18px 20px;
+    border: 1px solid $esc-line;
+    border-radius: $esc-radius;
+    background: rgba(10, 10, 18, 0.78);
+    box-shadow: $esc-shadow;
+    transition: opacity 180ms ease;
+
+    &.is-empty {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__description-title {
+    margin: 0 0 10px;
+    color: $esc-gold-soft;
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+  }
+
+  &__description-text {
+    margin: 0;
+    color: $esc-text;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  &__footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    flex: none;
+  }
+
+  &__next {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 1px solid $esc-gold;
+    border-radius: 50%;
+    background: rgba(232, 196, 122, 0.16);
+    color: $esc-gold-soft;
+    font-size: 1.3rem;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(232, 196, 122, 0.2);
+    transition: background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(232, 196, 122, 0.3);
+      box-shadow: 0 0 26px rgba(232, 196, 122, 0.45);
+      transform: translateX(3px);
+    }
+
+    &:disabled {
+      border-color: $esc-line;
+      background: rgba(255, 255, 255, 0.04);
+      color: $esc-muted;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
   }
 }
