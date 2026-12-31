@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.4] - 2026-12-30
+
+### Changed
+
+- Removed the border and card box from faction logos; hover/selection now highlight the image itself with a golden glow.
+- Increased the bottom description panel height so its content breathes.
+
+[0.10.4]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.10.4
+
 ## [0.10.3] - 2026-12-30
 
 ### Changed

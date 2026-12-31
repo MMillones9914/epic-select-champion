@@ -1970,35 +1970,27 @@ body.epic-select-active {
     flex: 0 0 180px;
     width: 180px;
     height: 180px;
-    padding: 12px;
-    border: 1px solid $esc-line;
-    border-radius: $esc-radius;
-    background: rgba(10, 10, 18, 0.72);
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: $esc-muted;
     cursor: pointer;
-    transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease, transform 180ms ease;
+    transition: transform 180ms ease;
 
     &:hover,
     &:focus-visible {
-      border-color: $esc-gold;
-      background: rgba(232, 196, 122, 0.1);
-      box-shadow: 0 0 26px rgba(232, 196, 122, 0.35), inset 0 0 18px rgba(232, 196, 122, 0.12);
       transform: translateY(-3px);
 
       .esc-creation__faction-logo {
         color: $esc-gold-soft;
-        filter: drop-shadow(0 0 10px rgba(232, 196, 122, 0.55));
+        filter: drop-shadow(0 0 14px rgba(232, 196, 122, 0.7));
       }
     }
 
     &.is-selected {
-      border-color: $esc-gold;
-      background: rgba(232, 196, 122, 0.16);
-      box-shadow: 0 0 30px rgba(232, 196, 122, 0.4), inset 0 0 22px rgba(232, 196, 122, 0.14);
-
       .esc-creation__faction-logo {
         color: $esc-gold-soft;
-        filter: drop-shadow(0 0 12px rgba(232, 196, 122, 0.6));
+        filter: drop-shadow(0 0 18px rgba(232, 196, 122, 0.85));
       }
     }
   }
@@ -2006,9 +1998,8 @@ body.epic-select-active {
   &__faction-logo {
     display: grid;
     place-items: center;
-    width: 150px;
-    height: 150px;
-    border-radius: 10px;
+    width: 168px;
+    height: 168px;
     color: $esc-muted;
     font-size: 2.4rem;
     transition: color 180ms ease, filter 180ms ease;
@@ -2045,8 +2036,8 @@ body.epic-select-active {
 
   &__description {
     width: min(860px, calc(100% - 120px));
-    height: 112px;
-    padding: 14px 24px;
+    height: 168px;
+    padding: 18px 26px;
     border: 1px solid $esc-line;
     border-radius: $esc-radius;
     background: rgba(10, 10, 18, 0.78);
