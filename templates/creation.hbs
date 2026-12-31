@@ -14,11 +14,6 @@
       </button>
     {{/if}}
     <h1 class="esc-creation__title">{{localize titleKey}}</h1>
-    {{#if factionLogo}}
-      <div class="esc-creation__faction-badge" title="{{selectedFaction.name}}">
-        <img src="{{factionLogo}}" alt="{{selectedFaction.name}}" draggable="false" />
-      </div>
-    {{/if}}
   </header>
 
   {{#if isFactionStep}}
@@ -77,7 +72,13 @@
 
   {{#if isSpeciesStep}}
     <div class="esc-creation__species-body">
-      <div class="esc-creation__species-list">
+      <div class="esc-creation__species-sidebar">
+        {{#if factionLogo}}
+          <div class="esc-creation__faction-badge" title="{{selectedFaction.name}}">
+            <img src="{{factionLogo}}" alt="{{selectedFaction.name}}" draggable="false" />
+          </div>
+        {{/if}}
+        <div class="esc-creation__species-list">
         {{#each species}}
           <button
             type="button"
@@ -99,6 +100,7 @@
         {{else}}
           <p class="esc-creation__species-empty">{{localize "EPIC_SELECT.creation.species.noSpecies"}}</p>
         {{/each}}
+        </div>
       </div>
 
       <div class="esc-creation__species-art">
