@@ -2018,15 +2018,12 @@ class HeroCreationApp extends BaseApp$1 {
       selected: entry.id === this.#draft.factionId
     }));
     const selectedFaction = factions.find((entry) => entry.selected) ?? null;
-    const count = factions.length;
-    const factionSize = count <= 1 ? 230 : count === 2 ? 200 : count <= 4 ? 165 : 135;
     return {
       backdropStyle: creationBackdropStyle(this.#config.backdrops.faction),
       hasFactions: visibleSteps(this.#config).includes("faction"),
       factions,
       hasSelection: Boolean(selectedFaction),
-      selectedFaction,
-      factionSize
+      selectedFaction
     };
   }
   _onClickAction(_event, target) {
