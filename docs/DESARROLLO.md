@@ -400,6 +400,14 @@ Primera pantalla del asistente, solicitada antes de continuar con el resto de pa
 
 ---
 
+## Paso 22 — Parte 3: pantalla de especies (v0.12.0)
+
+1. **Navegación y estado**: `CREATION_STEPS` pasa a `["faction", "species"]` y `CreationDraft` guarda `speciesUuid` además de `factionId`. La flecha de «Elige tu facción» avanza al paso de especies, con botón de volver y preservación de la selección en ambos sentidos. `visibleSteps()` muestra el paso de facción solo si hay facciones; sin ellas el asistente arranca directamente en especies.
+2. **Fondo y facción**: el paso de especies usa `creationBackdropStyle(config.backdrops.species)` (encuadre vertical y opacidad generales); la cabecera muestra el logo de la facción elegida en la esquina superior derecha si existe.
+3. **Interfaz** (`templates/creation.hbs`, `.esc-creation__species-*` en SCSS): columna vertical de especies a la izquierda (`playerSpecies()`, `speciesImage()`), selección con brillo dorado, imagen grande de la especie en vertical a su derecha y columna de rasgos a la derecha.
+4. **Rasgos** (`src/data/species-traits.ts`): `loadSpeciesDetails()` carga el documento del compendium con `foundry.utils.fromUuid()` y extrae la descripción, los rasgos embebidos (`system.traits`, `system.features`, `data.items`) y la lista simple de nombres de dnd5e 2024, convirtiendo el texto enriquecido a texto plano.
+5. **i18n y pruebas**: 221 claves por idioma; 49 tests en total, incluyendo `tests/species-traits.test.ts` y la ampliación de `tests/creation-draft.test.ts`.
+
 ## Apéndice A — Decisiones descartadas
 
 | Opción descartada | Motivo |

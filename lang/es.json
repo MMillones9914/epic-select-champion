@@ -214,5 +214,10 @@
   "EPIC_SELECT.creation.faction.title": "Elige tu facción",
   "EPIC_SELECT.creation.faction.noFactions": "No hay facciones configuradas. El MJ puede crearlas en la configuración de creación de héroes.",
   "EPIC_SELECT.creation.continue": "Proseguir",
-  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Fondo de esta facción"
+  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Fondo de esta facción",
+  "EPIC_SELECT.creation.back": "Volver",
+  "EPIC_SELECT.creation.species.title": "Elige tu especie",
+  "EPIC_SELECT.creation.species.noSpecies": "No hay especies disponibles. El MJ puede revisar los manuales y las facciones en la configuración.",
+  "EPIC_SELECT.creation.species.selectHint": "Selecciona una especie para ver su imagen y sus rasgos.",
+  "EPIC_SELECT.creation.species.noTraits": "No se encontraron rasgos para esta especie."
 }

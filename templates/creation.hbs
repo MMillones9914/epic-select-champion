@@ -1,59 +1,168 @@
-<div class="esc-creation">
+<div class="esc-creation esc-creation--{{step}}">
   <div class="esc-creation__backdrop" style="{{backdropStyle}}"></div>
 
   <header class="esc-creation__header">
-    <h1 class="esc-creation__title">{{localize "EPIC_SELECT.creation.faction.title"}}</h1>
+    {{#if previousStep}}
+      <button
+        type="button"
+        class="esc-creation__back"
+        data-action="previousStep"
+        title="{{localize 'EPIC_SELECT.creation.back'}}"
+        aria-label="{{localize 'EPIC_SELECT.creation.back'}}"
+      >
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      </button>
+    {{/if}}
+    <h1 class="esc-creation__title">{{localize titleKey}}</h1>
+    {{#if factionLogo}}
+      <div class="esc-creation__faction-badge" title="{{selectedFaction.name}}">
+        <img src="{{factionLogo}}" alt="{{selectedFaction.name}}" draggable="false" />
+      </div>
+    {{/if}}
   </header>
 
-  <div class="esc-creation__body">
-    <div class="esc-creation__stage">
-      {{#if hasFactions}}
-        <div class="esc-creation__factions">
-          {{#each factions}}
-            <button
-              type="button"
-              class="esc-creation__faction {{#if selected}}is-selected{{/if}}"
-              data-action="selectFaction"
-              data-id="{{id}}"
-              aria-pressed="{{selected}}"
-              aria-label="{{name}}"
-            >
-              <span class="esc-creation__faction-logo">
-                {{#if logo}}
-                  <img src="{{logo}}" alt="{{name}}" draggable="false" />
-                {{else}}
-                  <i class="fa-solid fa-banner" aria-hidden="true"></i>
-                {{/if}}
-              </span>
-            </button>
-          {{/each}}
-        </div>
-      {{else}}
-        <p class="esc-creation__empty">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          {{localize "EPIC_SELECT.creation.faction.noFactions"}}
-        </p>
-      {{/if}}
+  {{#if isFactionStep}}
+    <div class="esc-creation__body">
+      <div class="esc-creation__stage">
+        {{#if hasFactions}}
+          <div class="esc-creation__factions">
+            {{#each factions}}
+              <button
+                type="button"
+                class="esc-creation__faction {{#if selected}}is-selected{{/if}}"
+                data-action="selectFaction"
+                data-id="{{id}}"
+                aria-pressed="{{selected}}"
+                aria-label="{{name}}"
+              >
+                <span class="esc-creation__faction-logo">
+                  {{#if logo}}
+                    <img src="{{logo}}" alt="{{name}}" draggable="false" />
+                  {{else}}
+                    <i class="fa-solid fa-banner" aria-hidden="true"></i>
+                  {{/if}}
+                </span>
+              </button>
+            {{/each}}
+          </div>
+        {{else}}
+          <p class="esc-creation__empty">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            {{localize "EPIC_SELECT.creation.faction.noFactions"}}
+          </p>
+        {{/if}}
+      </div>
     </div>
-  </div>
 
-  <div class="esc-creation__footer">
-    <aside class="esc-creation__description {{#unless selectedFaction}}is-empty{{/unless}}">
-      {{#if selectedFaction}}
-        <h2 class="esc-creation__description-title">{{selectedFaction.name}}</h2>
-        <p class="esc-creation__description-text">{{selectedFaction.description}}</p>
-      {{/if}}
-    </aside>
+    <div class="esc-creation__footer">
+      <aside class="esc-creation__description {{#unless selectedFaction}}is-empty{{/unless}}">
+        {{#if selectedFaction}}
+          <h2 class="esc-creation__description-title">{{selectedFaction.name}}</h2>
+          <p class="esc-creation__description-text">{{selectedFaction.description}}</p>
+        {{/if}}
+      </aside>
 
-    <button
-      type="button"
-      class="esc-creation__next"
-      data-action="nextStep"
-      title="{{localize 'EPIC_SELECT.creation.continue'}}"
-      aria-label="{{localize 'EPIC_SELECT.creation.continue'}}"
-      {{#unless hasSelection}}disabled{{/unless}}
-    >
-      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-    </button>
-  </div>
+      <button
+        type="button"
+        class="esc-creation__next"
+        data-action="nextStep"
+        title="{{localize 'EPIC_SELECT.creation.continue'}}"
+        aria-label="{{localize 'EPIC_SELECT.creation.continue'}}"
+        {{#unless hasSelection}}disabled{{/unless}}
+      >
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  {{/if}}
+
+  {{#if isSpeciesStep}}
+    <div class="esc-creation__species-body">
+      <div class="esc-creation__species-list">
+        {{#each species}}
+          <button
+            type="button"
+            class="esc-creation__species {{#if selected}}is-selected{{/if}}"
+            data-action="selectSpecies"
+            data-uuid="{{uuid}}"
+            aria-pressed="{{selected}}"
+            title="{{name}}"
+          >
+            <span class="esc-creation__species-thumb">
+              {{#if displayImage}}
+                <img src="{{displayImage}}" alt="{{name}}" draggable="false" />
+              {{else}}
+                <i class="fa-solid fa-dna" aria-hidden="true"></i>
+              {{/if}}
+            </span>
+            <span class="esc-creation__species-name">{{name}}</span>
+          </button>
+        {{else}}
+          <p class="esc-creation__species-empty">{{localize "EPIC_SELECT.creation.species.noSpecies"}}</p>
+        {{/each}}
+      </div>
+
+      <div class="esc-creation__species-art">
+        {{#if selectedSpecies}}
+          {{#if selectedSpeciesImage}}
+            <img src="{{selectedSpeciesImage}}" alt="{{selectedSpecies.name}}" draggable="false" />
+          {{else}}
+            <i class="fa-solid fa-dna" aria-hidden="true"></i>
+          {{/if}}
+          <h2 class="esc-creation__species-art-name">{{selectedSpecies.name}}</h2>
+        {{else}}
+          <p class="esc-creation__species-placeholder">
+            <i class="fa-solid fa-dna" aria-hidden="true"></i>
+            {{localize "EPIC_SELECT.creation.species.selectHint"}}
+          </p>
+        {{/if}}
+      </div>
+
+      <div class="esc-creation__traits">
+        {{#if selectedSpecies}}
+          <h2 class="esc-creation__traits-title">{{selectedSpecies.name}}</h2>
+          {{#if speciesDescription}}
+            <p class="esc-creation__traits-description">{{speciesDescription}}</p>
+          {{/if}}
+          {{#if speciesTraits.length}}
+            <div class="esc-creation__traits-list">
+              {{#each speciesTraits}}
+                <article class="esc-creation__trait">
+                  {{#if img}}
+                    <img class="esc-creation__trait-icon" src="{{img}}" alt="{{name}}" draggable="false" />
+                  {{else}}
+                    <span class="esc-creation__trait-icon esc-creation__trait-icon--fallback">
+                      <i class="fa-solid fa-sparkles" aria-hidden="true"></i>
+                    </span>
+                  {{/if}}
+                  <div class="esc-creation__trait-info">
+                    <h3 class="esc-creation__trait-name">{{name}}</h3>
+                    {{#if description}}
+                      <p class="esc-creation__trait-description">{{description}}</p>
+                    {{/if}}
+                  </div>
+                </article>
+              {{/each}}
+            </div>
+          {{else}}
+            <p class="esc-creation__traits-empty">{{localize "EPIC_SELECT.creation.species.noTraits"}}</p>
+          {{/if}}
+        {{else}}
+          <p class="esc-creation__traits-empty">{{localize "EPIC_SELECT.creation.species.selectHint"}}</p>
+        {{/if}}
+      </div>
+    </div>
+
+    <div class="esc-creation__footer esc-creation__footer--species">
+      <button
+        type="button"
+        class="esc-creation__next"
+        data-action="nextStep"
+        title="{{localize 'EPIC_SELECT.creation.continue'}}"
+        aria-label="{{localize 'EPIC_SELECT.creation.continue'}}"
+        disabled
+      >
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  {{/if}}
 </div>

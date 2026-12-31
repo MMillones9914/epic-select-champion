@@ -1367,16 +1367,16 @@ const INVENTORY_TYPES = /* @__PURE__ */ new Set([
   "loot",
   "treasure"
 ]);
-function record$1(value) {
+function record$2(value) {
   return value && typeof value === "object" ? value : {};
 }
 function readPath(root, path) {
-  return path.split(".").reduce((current, key) => record$1(current)[key], root);
+  return path.split(".").reduce((current, key) => record$2(current)[key], root);
 }
-function asText(value) {
+function asText$1(value) {
   if (typeof value === "string") return value.trim();
   if (value && typeof value === "object") {
-    const obj = record$1(value);
+    const obj = record$2(value);
     for (const key of ["value", "public", "name", "label"]) {
       if (typeof obj[key] === "string" && obj[key].trim()) return obj[key].trim();
     }
@@ -1405,7 +1405,7 @@ function prettyLabel(key) {
   return key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 function extractDescription(system) {
-  const root = record$1(system);
+  const root = record$2(system);
   const paths = [
     "details.biography.value",
     "details.biography.public",
@@ -1424,7 +1424,7 @@ function extractDescription(system) {
     "history"
   ];
   for (const path of paths) {
-    const text = asText(readPath(root, path));
+    const text = asText$1(readPath(root, path));
     if (text) return text;
   }
   return "";
@@ -1449,7 +1449,7 @@ function toPlainText(html, resolve) {
   return translateFoundryRefs(html, resolve).replace(/<br\s*\/?\s*>/gi, "\n").replace(/<\/(p|div|li|h[1-6])>/gi, "\n").replace(/<li[^>]*>/gi, "• ").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code))).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 function itemList(actor) {
-  const raw = record$1(actor).items;
+  const raw = record$2(actor).items;
   if (Array.isArray(raw)) return raw;
   if (raw && typeof raw[Symbol.iterator] === "function") {
     return [...raw];
@@ -1457,7 +1457,7 @@ function itemList(actor) {
   return [];
 }
 function itemView(item, subtitle = "", resolve) {
-  const system = record$1(item.system);
+  const system = record$2(item.system);
   const description = toPlainText(extractDescription(system), resolve);
   return {
     id: item.id ?? item.name ?? "",
@@ -1469,24 +1469,24 @@ function itemView(item, subtitle = "", resolve) {
 }
 function abilityScore(abilities, key) {
   const raw = abilities[key];
-  return typeof raw === "number" ? raw : numeric(record$1(raw).value, 10);
+  return typeof raw === "number" ? raw : numeric(record$2(raw).value, 10);
 }
 function abilityModifier(abilities, key) {
   const raw = abilities[key];
-  return typeof raw === "number" ? modifier(raw) : firstNumeric(record$1(raw).mod, modifier(abilityScore(abilities, key)));
+  return typeof raw === "number" ? modifier(raw) : firstNumeric(record$2(raw).mod, modifier(abilityScore(abilities, key)));
 }
 function isProficient(value) {
   return value === true || numeric(value) > 0;
 }
 function getAbilities(system, options) {
-  const abilities = record$1(system.abilities);
-  const saves = record$1(system.saves);
+  const abilities = record$2(system.abilities);
+  const saves = record$2(system.saves);
   const views = ABILITY_KEYS.map((key) => {
     const raw = abilities[key];
     const score = abilityScore(abilities, key);
     const mod = abilityModifier(abilities, key);
-    const obj = record$1(raw);
-    const saveObj = record$1(saves[key]);
+    const obj = record$2(raw);
+    const saveObj = record$2(saves[key]);
     const save = obj.save === void 0 ? firstNumeric(saveObj.save, saveObj.total, saveObj.value, mod) : numeric(obj.save, mod);
     const label = options.abilityLabel(key);
     const value = `${signed(mod)}`;
@@ -1508,15 +1508,15 @@ function getAbilities(system, options) {
   return views;
 }
 function getSaves(system, options) {
-  const abilities = record$1(system.abilities);
-  const saves = record$1(system.saves);
+  const abilities = record$2(system.abilities);
+  const saves = record$2(system.saves);
   const keys = Object.keys(saves).length ? Object.keys(saves) : [...ABILITY_KEYS];
   const abilityLabels = Object.fromEntries(
     ABILITY_KEYS.map((key) => [key, options.abilityLabel(key)])
   );
   return keys.map((key) => {
     const raw = saves[key] ?? abilities[key];
-    const obj = record$1(raw);
+    const obj = record$2(raw);
     const fallback = abilityModifier(abilities, key);
     const value = typeof raw === "number" ? fallback : firstNumeric(obj.save, obj.total, obj.value, fallback);
     const label = abilityLabels[key] ?? options.abilityLabel(key);
@@ -1525,7 +1525,7 @@ function getSaves(system, options) {
       key,
       label,
       value: display,
-      proficient: isProficient(obj.proficient) || isProficient(record$1(abilities[key]).proficient),
+      proficient: isProficient(obj.proficient) || isProficient(record$2(abilities[key]).proficient),
       icon: "",
       iconClass: ABILITY_ICONS[key] ?? "",
       description: options.tooltip?.("save", key, label, display) ?? ""
@@ -1533,9 +1533,9 @@ function getSaves(system, options) {
   });
 }
 function getSkills(system, options) {
-  const skills = record$1(system.skills);
+  const skills = record$2(system.skills);
   return Object.entries(skills).map(([key, raw]) => {
-    const obj = record$1(raw);
+    const obj = record$2(raw);
     const total = typeof raw === "number" ? raw : firstNumeric(obj.total, obj.value);
     const label = options.skillLabel(key);
     const display = signed(total);
@@ -1551,11 +1551,11 @@ function getSkills(system, options) {
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
 function getTools(actor, options) {
-  const system = record$1(record$1(actor).system);
-  const tools = record$1(system.tools);
+  const system = record$2(record$2(actor).system);
+  const tools = record$2(system.tools);
   const views = Object.entries(tools).map(([key, raw]) => {
-    const obj = record$1(raw);
-    const label = asText(obj.name) || options.skillLabel(key);
+    const obj = record$2(raw);
+    const label = asText$1(obj.name) || options.skillLabel(key);
     const display = signed(firstNumeric(obj.total, obj.value, obj.bonus));
     return {
       key,
@@ -1569,7 +1569,7 @@ function getTools(actor, options) {
   });
   for (const item of itemList(actor)) {
     if ((item.type ?? "").toLowerCase() !== "tool") continue;
-    const obj = record$1(item.system);
+    const obj = record$2(item.system);
     if (!isProficient(obj.proficient)) continue;
     const label = item.name ?? "";
     const display = signed(firstNumeric(obj.total, obj.bonus, numeric(obj.proficient) * 2));
@@ -1587,27 +1587,27 @@ function getTools(actor, options) {
   return views.filter((view) => view.label && !seen.has(view.label) && (seen.add(view.label), true)).sort((a, b) => a.label.localeCompare(b.label));
 }
 function getSummary(actor, resolveLabel) {
-  const system = record$1(record$1(actor).system);
-  const details = record$1(system.details);
+  const system = record$2(record$2(actor).system);
+  const details = record$2(system.details);
   const items = itemList(actor);
   const itemName = (type) => items.find((item) => (item.type ?? "").toLowerCase() === type)?.name?.trim() ?? "";
   const values = [
-    asText(details.species) || asText(details.race),
-    asText(details.class) || itemName("class"),
-    asText(details.subclass) || itemName("subclass"),
-    asText(details.background)
+    asText$1(details.species) || asText$1(details.race),
+    asText$1(details.class) || itemName("class"),
+    asText$1(details.subclass) || itemName("subclass"),
+    asText$1(details.background)
   ];
   const seen = /* @__PURE__ */ new Set();
   return values.map((value) => resolveLabel(value)).filter((value) => value && !seen.has(value) && (seen.add(value), true));
 }
 function traitList(raw, keyLabel) {
-  const obj = record$1(raw);
+  const obj = record$2(raw);
   const chosen = raw instanceof Set || Array.isArray(raw) ? [...raw] : typeof raw === "string" ? raw.split(/[;,]/) : obj.value instanceof Set || Array.isArray(obj.value) ? [...obj.value] : typeof obj.value === "string" ? obj.value.split(/[;,]/) : [];
   const labels = chosen.map((entry) => {
-    const key = asText(entry) || (typeof entry === "string" ? entry.trim() : "");
+    const key = asText$1(entry) || (typeof entry === "string" ? entry.trim() : "");
     return key ? keyLabel(key) : "";
   }).filter(Boolean);
-  const custom = asText(obj.custom);
+  const custom = asText$1(obj.custom);
   if (custom) labels.push(...custom.split(/[;]+/).map((part) => part.trim()).filter(Boolean));
   return unique(labels);
 }
@@ -1618,27 +1618,27 @@ function joinUnique(values) {
   return unique(values).join(", ");
 }
 function getCreatureType(actor, options, resolveLabel) {
-  const system = record$1(record$1(actor).system);
-  const details = record$1(system.details);
+  const system = record$2(record$2(actor).system);
+  const details = record$2(system.details);
   const raw = details.type;
-  const obj = record$1(raw);
-  const label = asText(obj.label);
+  const obj = record$2(raw);
+  const label = asText$1(obj.label);
   if (label) return resolveLabel(label);
-  const value = asText(obj.value) || (typeof raw === "string" ? raw.trim() : "");
+  const value = asText$1(obj.value) || (typeof raw === "string" ? raw.trim() : "");
   const parts = [
     value ? options.traitLabel?.("creatureType", value) || resolveLabel(prettyLabel(value)) : "",
-    asText(obj.subtype),
-    asText(obj.custom)
+    asText$1(obj.subtype),
+    asText$1(obj.custom)
   ].filter(Boolean);
   if (parts.length) return joinUnique(parts);
-  const fallback = asText(details.species) || asText(details.race) || asText(record$1(actor).type);
+  const fallback = asText$1(details.species) || asText$1(details.race) || asText$1(record$2(actor).type);
   return fallback ? resolveLabel(prettyLabel(fallback)) : "";
 }
 function getSpeed(actor, options) {
-  const system = record$1(record$1(actor).system);
-  const movement = record$1(record$1(system.attributes).movement);
-  const speeds = record$1(movement.speeds);
-  const units = asText(movement.units) || asText(movement.unit);
+  const system = record$2(record$2(actor).system);
+  const movement = record$2(record$2(system.attributes).movement);
+  const speeds = record$2(movement.speeds);
+  const units = asText$1(movement.units) || asText$1(movement.unit);
   const labelOf = (key) => options.traitLabel?.("movement", key) || prettyLabel(key);
   const entries = [];
   for (const [key, raw] of Object.entries(speeds)) {
@@ -1654,16 +1654,16 @@ function getSpeed(actor, options) {
     const value = firstNumeric(movement.value, movement.speed, movement.base);
     if (value > 0) entries.push(`${value}${units ? ` ${units}` : ""}`);
   }
-  const special = asText(movement.special);
+  const special = asText$1(movement.special);
   if (special) entries.push(special);
   return joinUnique(entries);
 }
 function getSenses(actor, options) {
-  const system = record$1(record$1(actor).system);
-  const attributes = record$1(system.attributes);
-  const senses = record$1(attributes.senses);
-  const ranges = record$1(senses.ranges);
-  const units = asText(senses.units) || "";
+  const system = record$2(record$2(actor).system);
+  const attributes = record$2(system.attributes);
+  const senses = record$2(attributes.senses);
+  const ranges = record$2(senses.ranges);
+  const units = asText$1(senses.units) || "";
   const labelOf = (key) => options.traitLabel?.("sense", key) || prettyLabel(key);
   const entries = [];
   for (const [key, raw] of Object.entries(ranges)) {
@@ -1675,28 +1675,28 @@ function getSenses(actor, options) {
     const value = numeric(senses[key], 0);
     if (value > 0) entries.push(`${labelOf(key)} ${value}${units ? ` ${units}` : ""}`);
   }
-  const passive = firstNumeric(record$1(record$1(system.skills).prc).passive, attributes.passivePerception);
+  const passive = firstNumeric(record$2(record$2(system.skills).prc).passive, attributes.passivePerception);
   if (passive > 0) {
     const label = options.traitLabel?.("passivePerception", "prc") || "Passive Perception";
     entries.push(`${label} ${passive}`);
   }
-  const special = asText(senses.special);
+  const special = asText$1(senses.special);
   if (special) entries.push(special);
   return joinUnique(entries);
 }
 function getCharacter(actor, options, resolveLabel) {
-  const system = record$1(record$1(actor).system);
-  const traits = record$1(system.traits);
+  const system = record$2(record$2(actor).system);
+  const traits = record$2(system.traits);
   const keyLabel = (kind) => (key) => options.traitLabel?.(kind, key) || resolveLabel(prettyLabel(key));
   const items = itemList(actor);
   const itemLabel = (key) => items.find((item) => item.id === key || item.name?.trim() === key)?.name?.trim() || "";
   const profLabel = (kind) => (key) => options.traitLabel?.(kind, key) || itemLabel(key) || resolveLabel(prettyLabel(key));
-  const languages = record$1(traits.languages);
-  const labels = record$1(languages.labels);
+  const languages = record$2(traits.languages);
+  const labels = record$2(languages.labels);
   const preparedLanguages = [
     ...Array.isArray(labels.languages) ? labels.languages : [],
     ...Array.isArray(labels.ranged) ? labels.ranged : []
-  ].map((value) => resolveLabel(asText(value))).filter(Boolean);
+  ].map((value) => resolveLabel(asText$1(value))).filter(Boolean);
   const rows = [
     ["EPIC_SELECT.character.creatureType", getCreatureType(actor, options, resolveLabel)],
     ["EPIC_SELECT.character.speed", getSpeed(actor, options)],
@@ -1710,12 +1710,12 @@ function getCharacter(actor, options, resolveLabel) {
   return rows.map(([labelKey, value]) => ({ labelKey, value }));
 }
 function getTraits(system, resolveLabel) {
-  const details = record$1(system.details);
-  const traitData = record$1(system.traits);
+  const details = record$2(system.details);
+  const traitData = record$2(system.traits);
   const traits = [];
   for (const [key, labelKey] of TRAIT_FIELDS) {
     const raw = key === "size" ? traitData.size ?? details.size : details[key];
-    let value = asText(raw);
+    let value = asText$1(raw);
     if (!value && raw !== void 0 && raw !== null && typeof raw !== "object") value = String(raw).trim();
     if (!value) continue;
     traits.push({ labelKey, value: resolveLabel(value) });
@@ -1732,8 +1732,8 @@ const FEATURE_CATEGORY_LABELS = {
   other: "EPIC_SELECT.features.other"
 };
 function featureCategory(item) {
-  const system = record$1(item.system);
-  const typeValue = asText(record$1(system.type).value).toLowerCase();
+  const system = record$2(item.system);
+  const typeValue = asText$1(record$2(system.type).value).toLowerCase();
   if (typeValue === "race" || typeValue === "species") return "race";
   if (typeValue === "class") return "class";
   if (typeValue === "subclass") return "subclass";
@@ -1753,25 +1753,25 @@ function actorItemName(actor, types) {
   return "";
 }
 function featureGroupLabel(actor, key) {
-  const system = record$1(record$1(actor).system);
-  const details = record$1(system.details);
+  const system = record$2(record$2(actor).system);
+  const details = record$2(system.details);
   switch (key) {
     case "race":
-      return actorItemName(actor, ["race", "species"]) || asText(details.species) || asText(details.race);
+      return actorItemName(actor, ["race", "species"]) || asText$1(details.species) || asText$1(details.race);
     case "class":
-      return actorItemName(actor, ["class"]) || asText(details.class);
+      return actorItemName(actor, ["class"]) || asText$1(details.class);
     case "subclass":
-      return actorItemName(actor, ["subclass"]) || asText(details.subclass);
+      return actorItemName(actor, ["subclass"]) || asText$1(details.subclass);
     case "background":
-      return actorItemName(actor, ["background"]) || asText(details.background);
+      return actorItemName(actor, ["background"]) || asText$1(details.background);
     default:
       return "";
   }
 }
 function featProvenance(item) {
-  const system = record$1(item.system);
-  const type = record$1(system.type);
-  const subtypeRaw = asText(type.subtype);
+  const system = record$2(item.system);
+  const type = record$2(system.type);
+  const subtypeRaw = asText$1(type.subtype);
   const subtype = subtypeRaw.toLowerCase().replace(/[\s_-]+/g, "");
   const subtypeLabels = {
     origin: "Dote de origen",
@@ -1785,14 +1785,14 @@ function featProvenance(item) {
   if (subtype) {
     parts.push(subtypeLabels[subtype] ?? prettyLabel(subtypeRaw));
   }
-  const requirements = asText(system.requirements) || asText(system.prerequisite);
+  const requirements = asText$1(system.requirements) || asText$1(system.prerequisite);
   if (requirements) {
     parts.push(requirements);
   } else {
-    const prereqLevel = numeric(record$1(system.prerequisites).level, 0);
+    const prereqLevel = numeric(record$2(system.prerequisites).level, 0);
     if (prereqLevel > 0) parts.push(`Nivel ${prereqLevel}`);
   }
-  const typeValueRaw = asText(type.value);
+  const typeValueRaw = asText$1(type.value);
   const typeValue = typeValueRaw.toLowerCase().replace(/[\s_-]+/g, "");
   if (typeValue && typeValue !== "feat" && !subtype) {
     parts.unshift(subtypeLabels[typeValue] ?? prettyLabel(typeValueRaw));
@@ -1801,14 +1801,14 @@ function featProvenance(item) {
 }
 function featureSubtitle(actor, item, category) {
   if (category === "feat") return featProvenance(item);
-  const req = asText(record$1(item.system).requirements) || asText(record$1(record$1(item.system).prerequisites).level ? `Nivel ${numeric(record$1(record$1(item.system).prerequisites).level)}` : "");
+  const req = asText$1(record$2(item.system).requirements) || asText$1(record$2(record$2(item.system).prerequisites).level ? `Nivel ${numeric(record$2(record$2(item.system).prerequisites).level)}` : "");
   return req;
 }
 function getFeatures(actor, resolve) {
   const items = itemList(actor).filter((item) => FEATURE_TYPES.has((item.type ?? "").toLowerCase()));
   const features = items.map((item) => {
     const category = featureCategory(item);
-    return itemView(item, featureSubtitle(actor, item, category) || prettyLabel(asText(record$1(record$1(item.system).type).value) || item.type || "feature"), resolve);
+    return itemView(item, featureSubtitle(actor, item, category) || prettyLabel(asText$1(record$2(record$2(item.system).type).value) || item.type || "feature"), resolve);
   }).sort((a, b) => a.name.localeCompare(b.name));
   const grouped = /* @__PURE__ */ new Map();
   for (const item of items) {
@@ -1846,7 +1846,7 @@ function getSpells(actor, resolve) {
   const cantrips = [];
   const grouped = /* @__PURE__ */ new Map();
   for (const item of spells) {
-    const level = numeric(record$1(item.system).level);
+    const level = numeric(record$2(item.system).level);
     const view = itemView(item, level === 0 ? "Cantrip" : `Level ${level}`, resolve);
     if (level === 0) {
       cantrips.push(view);
@@ -1883,7 +1883,7 @@ function inventoryCategory(item) {
   const type = (item.type ?? "").toLowerCase();
   if (type === "weapon") return "weapon";
   if (type === "equipment") {
-    const armorType = asText(record$1(record$1(item.system).type).value).toLowerCase();
+    const armorType = asText$1(record$2(record$2(item.system).type).value).toLowerCase();
     if (["light", "medium", "heavy", "natural", "shield", "bonus", "trinket"].includes(armorType)) return "equipment";
     if (armorType === "armor") return "equipment";
     return "equipment";
@@ -1898,12 +1898,12 @@ function inventoryCategory(item) {
 function getInventory(actor, resolve) {
   const items = itemList(actor).filter((item) => INVENTORY_TYPES.has((item.type ?? "").toLowerCase()));
   const toView = (item) => {
-    const system = record$1(item.system);
+    const system = record$2(item.system);
     const weightRaw = system.weight;
     return {
       ...itemView(item, prettyLabel(item.type ?? "item"), resolve),
       quantity: Math.max(1, numeric(system.quantity, 1)),
-      weight: firstNumeric(weightRaw, record$1(weightRaw).value, 0),
+      weight: firstNumeric(weightRaw, record$2(weightRaw).value, 0),
       equipped: Boolean(system.equipped)
     };
   };
@@ -1939,24 +1939,24 @@ function getInventory(actor, resolve) {
 }
 function detectMagical(actor, cantrips, spells) {
   if (cantrips.length > 0 || spells.length > 0) return true;
-  const system = record$1(record$1(actor).system);
-  const spellcasting = asText(record$1(system.attributes).spellcasting);
+  const system = record$2(record$2(actor).system);
+  const spellcasting = asText$1(record$2(system.attributes).spellcasting);
   if (spellcasting) return true;
-  const spellData = record$1(system.spells);
+  const spellData = record$2(system.spells);
   for (const value of Object.values(spellData)) {
-    const slot = record$1(value);
+    const slot = record$2(value);
     if (numeric(slot.max, 0) > 0 || numeric(slot.override, 0) > 0) return true;
   }
   for (const item of itemList(actor)) {
     const type = (item.type ?? "").toLowerCase();
     if (type !== "class" && type !== "subclass") continue;
-    const progression = asText(record$1(record$1(item.system).spellcasting).progression).toLowerCase();
+    const progression = asText$1(record$2(record$2(item.system).spellcasting).progression).toLowerCase();
     if (progression && progression !== "none") return true;
   }
   return false;
 }
 function buildActorDetail(actor, options, resolveLabel = (value) => value) {
-  const system = record$1(record$1(actor).system);
+  const system = record$2(record$2(actor).system);
   const resolve = options.resolveRef;
   const magic = getSpells(actor, resolve);
   const featureData = getFeatures(actor, resolve);
@@ -1981,13 +1981,87 @@ function buildActorDetail(actor, options, resolveLabel = (value) => value) {
   };
 }
 function createDraft() {
-  return { factionId: "" };
+  return { factionId: "", speciesUuid: "" };
 }
 function visibleSteps(config) {
-  return config.factions.length > 0 ? ["faction"] : [];
+  return config.factions.length > 0 ? ["faction", "species"] : ["species"];
 }
 function withDraftFaction(draft, factionId) {
   return { ...draft, factionId };
+}
+function withDraftSpecies(draft, speciesUuid) {
+  return { ...draft, speciesUuid };
+}
+function withValidDraftSpecies(draft, availableUuids) {
+  return availableUuids.includes(draft.speciesUuid) ? draft : { ...draft, speciesUuid: "" };
+}
+function record$1(value) {
+  return value && typeof value === "object" ? value : {};
+}
+function asText(value) {
+  if (typeof value === "string") return value.trim();
+  if (value && typeof value === "object") {
+    const obj = value;
+    if (typeof obj.value === "string") return obj.value.trim();
+  }
+  return "";
+}
+function asArray(value) {
+  if (Array.isArray(value)) return value.map(record$1);
+  if (value && typeof value[Symbol.iterator] === "function") {
+    return [...value].map(record$1);
+  }
+  return [];
+}
+function asStringList(value) {
+  if (Array.isArray(value)) {
+    return value.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean);
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).filter(([, selected]) => Boolean(selected)).map(([key]) => key);
+  }
+  return [];
+}
+function speciesDetailsFromDocument(doc) {
+  const data = record$1(doc);
+  const system = record$1(data.system);
+  const description = toPlainText(
+    asText(system.description?.value) || asText(system.description) || extractDescription(system)
+  );
+  const traits = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of [
+    ...asArray(system.traits),
+    ...asArray(system.features),
+    ...asArray(data.items)
+  ]) {
+    const name = String(item.name ?? "").trim();
+    if (!name || seen.has(name)) continue;
+    const descriptionText = toPlainText(
+      asText(item.system?.description?.value) || asText(item.system?.description)
+    );
+    seen.add(name);
+    traits.push({
+      name,
+      description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
+      img: cleanPath(item.img)
+    });
+  }
+  for (const name of asStringList(system.traits)) {
+    if (seen.has(name)) continue;
+    seen.add(name);
+    traits.push({ name, description: "", img: "" });
+  }
+  return { description, traits };
+}
+async function loadSpeciesDetails(uuid) {
+  if (!uuid) return { description: "", traits: [] };
+  try {
+    const doc = await foundry.utils.fromUuid(uuid);
+    return doc ? speciesDetailsFromDocument(doc) : { description: "", traits: [] };
+  } catch {
+    return { description: "", traits: [] };
+  }
 }
 const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 class HeroCreationApp extends BaseApp$1 {
@@ -2003,12 +2077,18 @@ class HeroCreationApp extends BaseApp$1 {
   };
   #config;
   #draft = createDraft();
+  #step = "species";
+  #species = [];
+  #speciesDetails = { description: "", traits: [] };
+  #renderToken = 0;
   #onKeyDown = (event) => {
     if (event.key === "Escape") void this.close();
   };
   constructor() {
     super();
     this.#config = normalizeCreationConfig(getCreationConfig());
+    const steps = visibleSteps(this.#config);
+    this.#step = steps[0] ?? "species";
   }
   /** Insert at body level so zen-mode CSS can safely hide the normal Foundry UI. */
   async _insertElement(element) {
@@ -2019,20 +2099,45 @@ class HeroCreationApp extends BaseApp$1 {
   }
   async _preClose() {
     document.removeEventListener("keydown", this.#onKeyDown);
+    this.#renderToken++;
     if (instance$1 === this) instance$1 = null;
   }
   async _prepareContext() {
+    const steps = visibleSteps(this.#config);
+    if (!steps.includes(this.#step)) this.#step = steps[0] ?? "species";
+    const faction = this.#config.factions.find((entry) => entry.id === this.#draft.factionId) ?? null;
     const factions = this.#config.factions.map((entry) => ({
       ...entry,
       selected: entry.id === this.#draft.factionId
     }));
-    const selectedFaction = factions.find((entry) => entry.selected) ?? null;
+    const backdropStyle = this.#step === "faction" ? factionBackdropStyle(faction, this.#config.backdrops.faction) : creationBackdropStyle(this.#config.backdrops.species);
+    const species = this.#step === "species" ? playerSpecies(this.#config, this.#species).map((entry) => ({
+      ...entry,
+      displayImage: speciesImage(this.#config, entry),
+      selected: entry.uuid === this.#draft.speciesUuid
+    })) : [];
+    const selectedSpecies = species.find((entry) => entry.selected) ?? null;
+    const selectedSpeciesImage = selectedSpecies?.displayImage ?? "";
+    const previousStep = steps[steps.indexOf(this.#step) - 1] ?? null;
+    const nextStep = steps[steps.indexOf(this.#step) + 1] ?? null;
     return {
-      backdropStyle: factionBackdropStyle(selectedFaction, this.#config.backdrops.faction),
-      hasFactions: visibleSteps(this.#config).includes("faction"),
+      step: this.#step,
+      isFactionStep: this.#step === "faction",
+      isSpeciesStep: this.#step === "species",
+      backdropStyle,
+      hasFactions: steps.includes("faction"),
       factions,
-      hasSelection: Boolean(selectedFaction),
-      selectedFaction
+      selectedFaction: faction,
+      factionLogo: faction?.logo ?? "",
+      hasSelection: this.#step === "faction" ? Boolean(faction) : Boolean(selectedSpecies),
+      species,
+      selectedSpecies,
+      selectedSpeciesImage,
+      speciesDescription: this.#speciesDetails.description,
+      speciesTraits: this.#speciesDetails.traits,
+      previousStep,
+      nextStep,
+      titleKey: this.#step === "faction" ? "EPIC_SELECT.creation.faction.title" : "EPIC_SELECT.creation.species.title"
     };
   }
   _onClickAction(_event, target) {
@@ -2044,9 +2149,54 @@ class HeroCreationApp extends BaseApp$1 {
         void this.render({ force: true });
         return;
       }
-      case "nextStep":
+      case "selectSpecies": {
+        const uuid = target.dataset.uuid ?? "";
+        if (!this.#species.some((entry) => entry.uuid === uuid)) return;
+        this.#draft = withDraftSpecies(this.#draft, uuid);
+        this.#speciesDetails = { description: "", traits: [] };
+        void this.render({ force: true });
+        this.#loadTraits(uuid);
         return;
+      }
+      case "nextStep": {
+        const steps = visibleSteps(this.#config);
+        const next = steps[steps.indexOf(this.#step) + 1] ?? null;
+        if (!next) return;
+        this.#step = next;
+        void this.render({ force: true });
+        return;
+      }
+      case "previousStep": {
+        const steps = visibleSteps(this.#config);
+        const previous = steps[steps.indexOf(this.#step) - 1] ?? null;
+        if (!previous) return;
+        this.#step = previous;
+        void this.render({ force: true });
+        return;
+      }
     }
+  }
+  /** Loads trait details asynchronously so the first click paints immediately. */
+  async #loadTraits(uuid) {
+    const token = ++this.#renderToken;
+    const details = await loadSpeciesDetails(uuid);
+    if (token !== this.#renderToken || this.#draft.speciesUuid !== uuid) return;
+    this.#speciesDetails = details;
+    await this.render({ force: true });
+  }
+  /** Refreshes compendium species and validates the draft when opened. */
+  async refreshSources() {
+    this.#config = normalizeCreationConfig(getCreationConfig());
+    this.#species = await getAvailableSpecies(this.#config.sources);
+    const available = playerSpecies(this.#config, this.#species).map((entry) => entry.uuid);
+    this.#draft = withValidDraftSpecies(this.#draft, available);
+    if (this.#draft.factionId && !this.#config.factions.some((entry) => entry.id === this.#draft.factionId)) {
+      this.#draft = withDraftFaction(this.#draft, "");
+    }
+    const steps = visibleSteps(this.#config);
+    if (!steps.includes(this.#step)) this.#step = steps[0] ?? "species";
+    if (this.#draft.speciesUuid) await this.#loadTraits(this.#draft.speciesUuid);
+    else await this.render({ force: true });
   }
 }
 let instance$1 = null;
@@ -2054,7 +2204,9 @@ function isHeroCreationOpen() {
   return instance$1 !== null;
 }
 async function openHeroCreation() {
+  const isNew = instance$1 === null;
   instance$1 ??= new HeroCreationApp();
+  if (isNew) await instance$1.refreshSources();
   await instance$1.render({ force: true });
 }
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);

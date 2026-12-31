@@ -214,5 +214,10 @@
   "EPIC_SELECT.creation.faction.title": "Choose your faction",
   "EPIC_SELECT.creation.faction.noFactions": "No factions are configured. The GM can add them in hero-creation settings.",
   "EPIC_SELECT.creation.continue": "Continue",
-  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Background for this faction"
+  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Background for this faction",
+  "EPIC_SELECT.creation.back": "Back",
+  "EPIC_SELECT.creation.species.title": "Choose your species",
+  "EPIC_SELECT.creation.species.noSpecies": "No species are available. The GM can check the manuals and factions in hero-creation settings.",
+  "EPIC_SELECT.creation.species.selectHint": "Select a species to see its artwork and traits.",
+  "EPIC_SELECT.creation.species.noTraits": "No traits were found for this species."
 }

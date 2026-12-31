@@ -1,6 +1,6 @@
 {
   "name": "epic-select-champion",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Full-screen champion selection module for Foundry VTT v14.",
   "type": "module",
   "scripts": {

@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-30
+
+### Added
+
+- **Parte 3 (asistente del jugador, pantalla de especies)**: la flecha de la pantalla de facciones avanza ahora al paso de especies, con el logo de la facción elegida en la esquina superior derecha y botón para volver.
+- Columna vertical de especies a la izquierda (respetando `speciesFactions` y `showUnassignedSpecies`), con brillo dorado en la especie seleccionada.
+- Imagen grande de la especie en vertical junto a la lista, y columna de rasgos a su derecha leída desde el documento del compendium (descripción, rasgos embebidos y lista de rasgos de dnd5e 2024).
+- Fondo a pantalla completa del paso de especies con encuadre y opacidad generales; `CreationDraft` conserva facción y especie al navegar entre pasos.
+
+[0.12.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.12.0
+
 ## [0.11.0] - 2026-12-30
 
 ### Added
