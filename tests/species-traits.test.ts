@@ -49,15 +49,16 @@ describe("species traits", () => {
       .mockRejectedValueOnce(new Error("missing"));
 
     vi.stubGlobal("foundry", { utils: { fromUuid } });
-    expect(await loadSpeciesDetails("Compendium.dnd5e.races.Item.elf")).toEqual({
-      description: "Grácil.",
-      traits: [],
-    });
+    const ok = await loadSpeciesDetails("Compendium.dnd5e.races.Item.elf");
+    expect(ok.description).toBe("Grácil.");
+    expect(ok.traits).toEqual([]);
+    expect(ok.facts).toEqual({ size: "", speed: "", senses: "", type: "" });
     expect(await loadSpeciesDetails("Compendium.dnd5e.races.Item.missing")).toEqual({
       description: "",
       traits: [],
+      facts: { size: "", speed: "", senses: "", type: "" },
     });
-    expect(await loadSpeciesDetails("")).toEqual({ description: "", traits: [] });
+    expect(await loadSpeciesDetails("")).toEqual({ description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } });
   });
 
   it("loads traits granted by advancement when the species has no embedded trait list", async () => {
@@ -89,5 +90,24 @@ describe("species traits", () => {
     expect(view.traits).toEqual([
       { name: "Trance", description: "No necesitas dormir.", img: "icons/trance.webp" },
     ]);
+  });
+
+  it("resolves UUID refs and exposes basic species facts", async () => {
+    const fromUuid = vi.fn()
+      .mockResolvedValueOnce({
+        name: "Eladrin",
+        system: {
+          description: { value: "<p>See @UUID[Compendium.dnd5e.rules.JournalEntry.x]{Trance}.</p>" },
+          attributes: { movement: { walk: 30, units: "ft" }, senses: { darkvision: 60, units: "ft" } },
+          details: { type: { value: "humanoid" } },
+          traits: { size: "med" },
+        },
+      })
+      .mockResolvedValueOnce({ name: "Trance" });
+    vi.stubGlobal("foundry", { utils: { fromUuid } });
+    const view = await loadSpeciesDetails("Compendium.test.Item.eladrin");
+    expect(view.description).toContain("Trance");
+    expect(view.description).not.toContain("@UUID");
+    expect(view.facts).toEqual({ size: "Med", speed: "30 ft", senses: "Darkvision 60 ft", type: "Humanoid" });
   });
 });

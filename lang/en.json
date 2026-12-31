@@ -221,5 +221,9 @@
   "EPIC_SELECT.creation.species.title": "Choose your species",
   "EPIC_SELECT.creation.species.noSpecies": "No species are available. The GM can check the manuals and factions in hero-creation settings.",
   "EPIC_SELECT.creation.species.selectHint": "Select a species to see its artwork and traits.",
-  "EPIC_SELECT.creation.species.noTraits": "No traits were found for this species."
+  "EPIC_SELECT.creation.species.noTraits": "No traits were found for this species.",
+  "EPIC_SELECT.creation.species.type": "Creature type",
+  "EPIC_SELECT.creation.species.size": "Size",
+  "EPIC_SELECT.creation.species.speed": "Speed",
+  "EPIC_SELECT.creation.species.senses": "Senses"
 }

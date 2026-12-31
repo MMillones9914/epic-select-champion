@@ -99,5 +99,13 @@ describe("faction assignments", () => {
 
     const shown = normalizeCreationConfig({ ...hidden, showUnassignedSpecies: true });
     expect(playerSpecies(shown, species).map((entry) => entry.name)).toEqual(["Dwarf", "Elf, High", "Tiefling"]);
+
+    // When a faction is explicitly chosen in the wizard, show only that faction's species.
+    const onlyA = normalizeCreationConfig({ ...shown, speciesFactions: {
+      ...shown.speciesFactions,
+      "Compendium.dnd5e.origins24.Item.elf": "fac-b",
+    }});
+    expect(playerSpecies(onlyA, species, "fac-a").map((entry) => entry.name)).toEqual(["Tiefling"]);
+    expect(playerSpecies(onlyA, species, "fac-b").map((entry) => entry.name)).toEqual(["Elf, High"]);
   });
 });

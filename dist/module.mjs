@@ -505,8 +505,11 @@ function effectiveSpeciesFaction(config, uuid) {
   }
   return config.factions[0]?.id ?? "";
 }
-function playerSpecies(config, species) {
+function playerSpecies(config, species, factionId = "") {
   if (!config.factionsEnabled) return [...species];
+  if (factionId) {
+    return species.filter((entry) => effectiveSpeciesFaction(config, entry.uuid) === factionId);
+  }
   return species.filter((entry) => {
     const faction = effectiveSpeciesFaction(config, entry.uuid);
     return Boolean(faction) || config.showUnassignedSpecies;
@@ -2066,6 +2069,83 @@ function itemUuid(entry) {
   const obj = record$1(entry);
   return String(obj.uuid ?? obj._id ?? "").trim();
 }
+function normRef(target) {
+  const value = target.trim();
+  return value.startsWith("Compendium.") ? value : `Compendium.${value}`;
+}
+function collectRefs(texts) {
+  const refs = /* @__PURE__ */ new Set();
+  for (const text of texts) {
+    for (const match of text.matchAll(FOUNDRY_REF_PATTERN)) {
+      const type = String(match[1] ?? "");
+      const target = String(match[2] ?? "").trim();
+      if (!target) continue;
+      refs.add(target);
+      if (type === "Compendium" && !target.startsWith("Compendium.")) refs.add(normRef(target));
+    }
+  }
+  return [...refs];
+}
+async function resolveRefs(texts) {
+  const refs = collectRefs(texts);
+  const docs = /* @__PURE__ */ new Map();
+  await Promise.all(refs.map(async (ref) => {
+    try {
+      const doc = await foundry.utils.fromUuid(ref);
+      const name = String(record$1(doc).name ?? "").trim();
+      if (name) {
+        docs.set(ref, name);
+        docs.set(normRef(ref), name);
+      }
+    } catch {
+    }
+  }));
+  return (target) => docs.get(target.trim()) ?? docs.get(normRef(target)) ?? "";
+}
+function pretty(value) {
+  return value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (l) => l.toUpperCase());
+}
+function factSize(system) {
+  const size = asText(system.size) || asText(record$1(system.traits).size);
+  return size ? pretty(size) : "";
+}
+function factSpeed(system) {
+  const movement = record$1(record$1(system.attributes).movement);
+  const units = asText(movement.units) || asText(movement.unit) || "ft";
+  const parts = [];
+  for (const [key, raw] of Object.entries(movement)) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0 || key === "units" || key === "hover") continue;
+    const label = key === "walk" ? "" : `${pretty(key)} `;
+    parts.push(`${label}${n} ${units}`.trim());
+  }
+  const sensesSpeed = record$1(movement.speeds);
+  for (const [key, raw] of Object.entries(sensesSpeed)) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const label = key === "walk" ? "" : `${pretty(key)} `;
+    parts.push(`${label}${n} ${units}`.trim());
+  }
+  return [...new Set(parts)].join(", ");
+}
+function factSenses(system) {
+  const senses = record$1(record$1(system.attributes).senses);
+  const units = asText(senses.units) || "ft";
+  const parts = [];
+  for (const [key, raw] of Object.entries(senses)) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0 || key === "units" || key === "special") continue;
+    parts.push(`${pretty(key)} ${n} ${units}`);
+  }
+  const special = asText(senses.special);
+  if (special) parts.push(special);
+  return [...new Set(parts)].join(", ");
+}
+function factType(system) {
+  const details = record$1(system.details);
+  const type = record$1(details.type);
+  return asText(type.value) || asText(type.subtype) || asText(details.type) || asText(details.race) || "";
+}
 function grantedTraitUuids(doc) {
   const data = record$1(doc);
   const system = record$1(data.system);
@@ -2084,34 +2164,28 @@ function grantedTraitUuids(doc) {
   }
   return uuids;
 }
-function traitFromDocument(item) {
+function traitFromDocument(item, resolve) {
   const data = record$1(item);
   const name = String(data.name ?? "").trim();
   if (!name) return null;
   const system = record$1(data.system);
-  const descriptionText = toPlainText(
-    asText(system.description?.value) || asText(system.description) || extractDescription(system)
-  );
+  const raw = asText(system.description?.value) || asText(system.description) || extractDescription(system);
+  const descriptionText = toPlainText(raw, resolve).replace(/\s+/g, " ").trim();
   return {
     name,
-    description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
+    description: descriptionText.length > 600 ? `${descriptionText.slice(0, 597)}…` : descriptionText,
     img: cleanPath(data.img)
   };
 }
-function speciesDetailsFromDocument(doc) {
+function speciesDetailsFromDocument(doc, resolve = () => "") {
   const data = record$1(doc);
   const system = record$1(data.system);
-  const description = toPlainText(
-    asText(system.description?.value) || asText(system.description) || extractDescription(system)
-  );
+  const rawDescription = asText(system.description?.value) || asText(system.description) || extractDescription(system);
+  const description = toPlainText(rawDescription, resolve).trim();
   const traits = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const item of [
-    ...asArray(system.traits),
-    ...asArray(system.features),
-    ...asArray(data.items)
-  ]) {
-    const trait = traitFromDocument(item);
+  for (const item of [...asArray(system.traits), ...asArray(system.features), ...asArray(data.items)]) {
+    const trait = traitFromDocument(item, resolve);
     if (!trait || seen.has(trait.name)) continue;
     seen.add(trait.name);
     traits.push(trait);
@@ -2121,17 +2195,23 @@ function speciesDetailsFromDocument(doc) {
     seen.add(name);
     traits.push({ name, description: "", img: "" });
   }
-  return { description, traits };
+  return {
+    description,
+    traits,
+    facts: {
+      size: factSize(system),
+      speed: factSpeed(system),
+      senses: factSenses(system),
+      type: pretty(factType(system))
+    }
+  };
 }
 async function loadSpeciesDetails(uuid) {
-  if (!uuid) return { description: "", traits: [] };
+  if (!uuid) return { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
   try {
     const doc = await foundry.utils.fromUuid(uuid);
-    if (!doc) return { description: "", traits: [] };
-    const details = speciesDetailsFromDocument(doc);
+    if (!doc) return { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
     const granted = grantedTraitUuids(doc);
-    if (granted.length === 0) return details;
-    const seen = new Set(details.traits.map((entry) => entry.name));
     const fetched = await Promise.all(granted.map(async (ref) => {
       try {
         return await foundry.utils.fromUuid(ref);
@@ -2139,17 +2219,34 @@ async function loadSpeciesDetails(uuid) {
         return null;
       }
     }));
+    const texts = [];
+    const system = record$1(record$1(doc).system);
+    texts.push(asText(system.description?.value) || asText(system.description) || extractDescription(system));
+    for (const item of [...asArray(system.traits), ...asArray(system.features), ...asArray(record$1(doc).items), ...fetched.filter(Boolean)]) {
+      const sys = record$1(record$1(item).system);
+      texts.push(asText(sys.description?.value) || asText(sys.description) || extractDescription(sys));
+    }
+    const resolve = await resolveRefs(texts);
+    const details = speciesDetailsFromDocument(doc, resolve);
+    const seen = new Set(details.traits.map((entry) => entry.name));
     for (const item of fetched) {
-      const trait = traitFromDocument(item);
+      const trait = traitFromDocument(item, resolve);
       if (!trait || seen.has(trait.name)) continue;
       seen.add(trait.name);
       details.traits.push(trait);
     }
+    for (const item of fetched) {
+      const trait = traitFromDocument(item, resolve);
+      if (!trait) continue;
+      const idx = details.traits.findIndex((t2) => t2.name === trait.name);
+      if (idx >= 0 && !details.traits[idx].description && trait.description) details.traits[idx] = trait;
+    }
     return details;
   } catch {
-    return { description: "", traits: [] };
+    return { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
   }
 }
+const EMPTY_DETAILS = { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
 const BaseApp$1 = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 class HeroCreationApp extends BaseApp$1 {
   static DEFAULT_OPTIONS = {
@@ -2166,7 +2263,7 @@ class HeroCreationApp extends BaseApp$1 {
   #draft = createDraft();
   #step = "species";
   #species = [];
-  #speciesDetails = { description: "", traits: [] };
+  #speciesDetails = EMPTY_DETAILS;
   #renderToken = 0;
   #onKeyDown = (event) => {
     if (event.key === "Escape") void this.close();
@@ -2198,7 +2295,7 @@ class HeroCreationApp extends BaseApp$1 {
       selected: entry.id === this.#draft.factionId
     }));
     const backdropStyle = this.#step === "faction" ? factionBackdropStyle(faction, this.#config.backdrops.faction) : creationBackdropStyle(this.#config.backdrops.species);
-    const species = this.#step === "species" ? playerSpecies(this.#config, this.#species).map((entry) => ({
+    const species = this.#step === "species" ? playerSpecies(this.#config, this.#species, this.#draft.factionId).map((entry) => ({
       ...entry,
       displayImage: speciesImage(this.#config, entry),
       artwork: speciesArtworkImage(this.#config, entry),
@@ -2223,6 +2320,7 @@ class HeroCreationApp extends BaseApp$1 {
       selectedSpeciesImage,
       speciesDescription: this.#speciesDetails.description,
       speciesTraits: this.#speciesDetails.traits,
+      speciesFacts: this.#speciesDetails.facts,
       previousStep,
       nextStep,
       titleKey: this.#step === "faction" ? "EPIC_SELECT.creation.faction.title" : "EPIC_SELECT.creation.species.title"
@@ -2234,6 +2332,9 @@ class HeroCreationApp extends BaseApp$1 {
         const id = target.dataset.id ?? "";
         if (!this.#config.factions.some((entry) => entry.id === id)) return;
         this.#draft = withDraftFaction(this.#draft, id);
+        const available = playerSpecies(this.#config, this.#species, id).map((entry) => entry.uuid);
+        this.#draft = withValidDraftSpecies(this.#draft, available);
+        if (!this.#draft.speciesUuid) this.#speciesDetails = { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
         void this.render({ force: true });
         return;
       }
@@ -2241,7 +2342,7 @@ class HeroCreationApp extends BaseApp$1 {
         const uuid = target.dataset.uuid ?? "";
         if (!this.#species.some((entry) => entry.uuid === uuid)) return;
         this.#draft = withDraftSpecies(this.#draft, uuid);
-        this.#speciesDetails = { description: "", traits: [] };
+        this.#speciesDetails = EMPTY_DETAILS;
         void this.render({ force: true });
         this.#loadTraits(uuid);
         return;
@@ -2276,10 +2377,11 @@ class HeroCreationApp extends BaseApp$1 {
   async refreshSources() {
     this.#config = normalizeCreationConfig(getCreationConfig());
     this.#species = await getAvailableSpecies(this.#config.sources);
-    const available = playerSpecies(this.#config, this.#species).map((entry) => entry.uuid);
+    const available = playerSpecies(this.#config, this.#species, this.#draft.factionId).map((entry) => entry.uuid);
     this.#draft = withValidDraftSpecies(this.#draft, available);
     if (this.#draft.factionId && !this.#config.factions.some((entry) => entry.id === this.#draft.factionId)) {
       this.#draft = withDraftFaction(this.#draft, "");
+      this.#draft = withValidDraftSpecies(this.#draft, playerSpecies(this.#config, this.#species, "").map((entry) => entry.uuid));
     }
     const steps = visibleSteps(this.#config);
     if (!steps.includes(this.#step)) this.#step = steps[0] ?? "species";

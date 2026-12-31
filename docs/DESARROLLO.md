@@ -400,12 +400,12 @@ Primera pantalla del asistente, solicitada antes de continuar con el resto de pa
 
 ---
 
-## Paso 22 — Parte 3: pantalla de especies (v0.12.0 / ajuste v0.12.1)
+## Paso 22 — Parte 3: pantalla de especies (v0.12.0 / ajustes v0.12.1-v0.12.2)
 
 1. **Navegación y estado**: `CREATION_STEPS` pasa a `["faction", "species"]` y `CreationDraft` guarda `speciesUuid` además de `factionId`. La flecha de «Elige tu facción» avanza al paso de especies, con botón de volver y preservación de la selección en ambos sentidos. `visibleSteps()` muestra el paso de facción solo si hay facciones; sin ellas el asistente arranca directamente en especies.
 2. **Fondo y facción**: el paso de especies usa `creationBackdropStyle(config.backdrops.species)` (encuadre vertical y opacidad generales); la cabecera muestra el logo de la facción elegida en la esquina superior derecha si existe.
 3. **Interfaz** (`templates/creation.hbs`, `.esc-creation__species-*` en SCSS): columna vertical de especies a la izquierda (`playerSpecies()`, `speciesImage()`), selección con brillo dorado, imagen grande de la especie en vertical a su derecha (sin borde/panel) y columna de rasgos a la derecha.
-4. **Rasgos** (`src/data/species-traits.ts`): `loadSpeciesDetails()` carga el documento del compendium con `foundry.utils.fromUuid()` y extrae la descripción, los rasgos embebidos (`system.traits`, `system.features`, `data.items`) y también los ítems concedidos por `advancement` (ItemGrant/ItemChoice, dnd5e 2024), convirtiendo el texto enriquecido a texto plano.
+4. **Rasgos** (`src/data/species-traits.ts`): `loadSpeciesDetails()` carga el documento del compendium con `foundry.utils.fromUuid()` y extrae la descripción, los rasgos embebidos (`system.traits`, `system.features`, `data.items`) y también los ítems concedidos por `advancement` (ItemGrant/ItemChoice, dnd5e 2024). Resuelve referencias `@UUID` a nombres reales y muestra datos básicos (tipo, tamaño, velocidad, sentidos) desde el documento del manual.
 5. **Configuración GM**: además del icono pequeño, cada especie puede tener una `speciesArtwork` (imagen grande) configurable desde el menú de clases por especie.
 6. **i18n y pruebas**: 223 claves por idioma; 50 tests en total, incluyendo `tests/species-traits.test.ts` y la ampliación de `tests/creation-draft.test.ts`.
 

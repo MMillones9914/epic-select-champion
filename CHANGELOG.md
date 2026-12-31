@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.2] - 2026-12-31
+
+### Fixed
+- La pantalla de especies ahora filtra por la facción elegida en el asistente (ya no muestra todas las especies si hay facción seleccionada).
+- Lectura de rasgos de especie más fiel al compendio: se resuelven referencias `@UUID` a nombres reales y se cargan rasgos concedidos por `advancement`.
+- Se muestran datos básicos de la especie (tipo, tamaño, velocidad, sentidos) tomados del documento del manual.
+
+[0.12.2]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.12.2
+
 ## [0.12.1] - 2026-12-31
 
 ### Added

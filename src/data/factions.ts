@@ -90,8 +90,15 @@ export function effectiveSpeciesFaction(config: CreationConfig, uuid: string): s
 }
 
 /** Species offered to players, honoring faction assignments and the unassigned-species toggle. */
-export function playerSpecies(config: CreationConfig, species: readonly SpeciesOption[]): SpeciesOption[] {
+export function playerSpecies(
+  config: CreationConfig,
+  species: readonly SpeciesOption[],
+  factionId = "",
+): SpeciesOption[] {
   if (!config.factionsEnabled) return [...species];
+  if (factionId) {
+    return species.filter((entry) => effectiveSpeciesFaction(config, entry.uuid) === factionId);
+  }
   return species.filter((entry) => {
     const faction = effectiveSpeciesFaction(config, entry.uuid);
     return Boolean(faction) || config.showUnassignedSpecies;

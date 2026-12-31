@@ -221,5 +221,9 @@
   "EPIC_SELECT.creation.species.title": "Elige tu especie",
   "EPIC_SELECT.creation.species.noSpecies": "No hay especies disponibles. El MJ puede revisar los manuales y las facciones en la configuración.",
   "EPIC_SELECT.creation.species.selectHint": "Selecciona una especie para ver su imagen y sus rasgos.",
-  "EPIC_SELECT.creation.species.noTraits": "No se encontraron rasgos para esta especie."
+  "EPIC_SELECT.creation.species.noTraits": "No se encontraron rasgos para esta especie.",
+  "EPIC_SELECT.creation.species.type": "Tipo de criatura",
+  "EPIC_SELECT.creation.species.size": "Tamaño",
+  "EPIC_SELECT.creation.species.speed": "Velocidad",
+  "EPIC_SELECT.creation.species.senses": "Sentidos"
 }

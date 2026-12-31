@@ -18,6 +18,8 @@ import {
 import { getAvailableSpecies, playerSpecies, type SpeciesOption } from "../data/factions.js";
 import { speciesArtworkImage, speciesImage } from "../data/species-classes.js";
 import { loadSpeciesDetails, type SpeciesDetailsView } from "../data/species-traits.js";
+
+const EMPTY_DETAILS: SpeciesDetailsView = { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
 import { getCreationConfig } from "../settings.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
@@ -39,7 +41,7 @@ export class HeroCreationApp extends BaseApp {
   #draft: CreationDraft = createDraft();
   #step: CreationStep = "species";
   #species: SpeciesOption[] = [];
-  #speciesDetails: SpeciesDetailsView = { description: "", traits: [] };
+  #speciesDetails: SpeciesDetailsView = EMPTY_DETAILS;
   #renderToken = 0;
 
   readonly #onKeyDown = (event: KeyboardEvent): void => {
@@ -83,7 +85,7 @@ export class HeroCreationApp extends BaseApp {
       : creationBackdropStyle(this.#config.backdrops.species);
 
     const species = this.#step === "species"
-      ? playerSpecies(this.#config, this.#species).map((entry) => ({
+      ? playerSpecies(this.#config, this.#species, this.#draft.factionId).map((entry) => ({
           ...entry,
           displayImage: speciesImage(this.#config, entry),
           artwork: speciesArtworkImage(this.#config, entry),
@@ -110,6 +112,7 @@ export class HeroCreationApp extends BaseApp {
       selectedSpeciesImage,
       speciesDescription: this.#speciesDetails.description,
       speciesTraits: this.#speciesDetails.traits,
+      speciesFacts: this.#speciesDetails.facts,
       previousStep,
       nextStep,
       titleKey: this.#step === "faction"
@@ -124,6 +127,9 @@ export class HeroCreationApp extends BaseApp {
         const id = target.dataset.id ?? "";
         if (!this.#config.factions.some((entry) => entry.id === id)) return;
         this.#draft = withDraftFaction(this.#draft, id);
+        const available = playerSpecies(this.#config, this.#species, id).map((entry) => entry.uuid);
+        this.#draft = withValidDraftSpecies(this.#draft, available);
+        if (!this.#draft.speciesUuid) this.#speciesDetails = { description: "", traits: [], facts: { size: "", speed: "", senses: "", type: "" } };
         void this.render({ force: true });
         return;
       }
@@ -131,7 +137,7 @@ export class HeroCreationApp extends BaseApp {
         const uuid = target.dataset.uuid ?? "";
         if (!this.#species.some((entry) => entry.uuid === uuid)) return;
         this.#draft = withDraftSpecies(this.#draft, uuid);
-        this.#speciesDetails = { description: "", traits: [] };
+        this.#speciesDetails = EMPTY_DETAILS;
         void this.render({ force: true });
         this.#loadTraits(uuid);
         return;
@@ -168,10 +174,11 @@ export class HeroCreationApp extends BaseApp {
   async refreshSources(): Promise<void> {
     this.#config = normalizeCreationConfig(getCreationConfig());
     this.#species = await getAvailableSpecies(this.#config.sources);
-    const available = playerSpecies(this.#config, this.#species).map((entry) => entry.uuid);
+    const available = playerSpecies(this.#config, this.#species, this.#draft.factionId).map((entry) => entry.uuid);
     this.#draft = withValidDraftSpecies(this.#draft, available);
     if (this.#draft.factionId && !this.#config.factions.some((entry) => entry.id === this.#draft.factionId)) {
       this.#draft = withDraftFaction(this.#draft, "");
+      this.#draft = withValidDraftSpecies(this.#draft, playerSpecies(this.#config, this.#species, "").map((entry) => entry.uuid));
     }
     const steps = visibleSteps(this.#config);
     if (!steps.includes(this.#step)) this.#step = steps[0] ?? "species";

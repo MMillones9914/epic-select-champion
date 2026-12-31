@@ -123,6 +123,12 @@
           {{#if speciesDescription}}
             <p class="esc-creation__traits-description">{{speciesDescription}}</p>
           {{/if}}
+          <dl class="esc-creation__facts">
+            {{#if speciesFacts.type}}<div><dt>{{localize "EPIC_SELECT.creation.species.type"}}</dt><dd>{{speciesFacts.type}}</dd></div>{{/if}}
+            {{#if speciesFacts.size}}<div><dt>{{localize "EPIC_SELECT.creation.species.size"}}</dt><dd>{{speciesFacts.size}}</dd></div>{{/if}}
+            {{#if speciesFacts.speed}}<div><dt>{{localize "EPIC_SELECT.creation.species.speed"}}</dt><dd>{{speciesFacts.speed}}</dd></div>{{/if}}
+            {{#if speciesFacts.senses}}<div><dt>{{localize "EPIC_SELECT.creation.species.senses"}}</dt><dd>{{speciesFacts.senses}}</dd></div>{{/if}}
+          </dl>
           {{#if speciesTraits.length}}
             <div class="esc-creation__traits-list">
               {{#each speciesTraits}}
