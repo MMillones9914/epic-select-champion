@@ -16,7 +16,7 @@
               data-action="selectFaction"
               data-id="{{id}}"
               aria-pressed="{{selected}}"
-              title="{{name}}"
+              aria-label="{{name}}"
             >
               <span class="esc-creation__faction-logo">
                 {{#if logo}}
@@ -25,7 +25,6 @@
                   <i class="fa-solid fa-banner" aria-hidden="true"></i>
                 {{/if}}
               </span>
-              <span class="esc-creation__faction-name">{{name}}</span>
             </button>
           {{/each}}
         </div>
@@ -36,16 +35,16 @@
         </p>
       {{/if}}
     </div>
+  </div>
 
+  <div class="esc-creation__footer">
     <aside class="esc-creation__description {{#unless selectedFaction}}is-empty{{/unless}}">
       {{#if selectedFaction}}
         <h2 class="esc-creation__description-title">{{selectedFaction.name}}</h2>
         <p class="esc-creation__description-text">{{selectedFaction.description}}</p>
       {{/if}}
     </aside>
-  </div>
 
-  <div class="esc-creation__footer">
     <button
       type="button"
       class="esc-creation__next"

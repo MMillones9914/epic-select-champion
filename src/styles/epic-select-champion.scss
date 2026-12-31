@@ -1904,7 +1904,7 @@ body.epic-select-active {
   gap: 18px;
   width: 100%;
   height: 100%;
-  padding: 40px 52px;
+  padding: 40px 52px 20px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 0%, rgba(232, 196, 122, 0.12), transparent 55%), $esc-ink;
 
@@ -1965,15 +1965,12 @@ body.epic-select-active {
   }
 
   &__faction {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
+    display: grid;
+    place-items: center;
     flex: 0 0 180px;
     width: 180px;
-    height: 230px;
-    padding: 14px;
+    height: 180px;
+    padding: 12px;
     border: 1px solid $esc-line;
     border-radius: $esc-radius;
     background: rgba(10, 10, 18, 0.72);
@@ -1992,11 +1989,6 @@ body.epic-select-active {
         color: $esc-gold-soft;
         filter: drop-shadow(0 0 10px rgba(232, 196, 122, 0.55));
       }
-
-      .esc-creation__faction-name {
-        opacity: 1;
-        color: $esc-gold-soft;
-      }
     }
 
     &.is-selected {
@@ -2008,18 +2000,12 @@ body.epic-select-active {
         color: $esc-gold-soft;
         filter: drop-shadow(0 0 12px rgba(232, 196, 122, 0.6));
       }
-
-      .esc-creation__faction-name {
-        opacity: 1;
-        color: $esc-gold-soft;
-      }
     }
   }
 
   &__faction-logo {
     display: grid;
     place-items: center;
-    flex: none;
     width: 150px;
     height: 150px;
     border-radius: 10px;
@@ -2035,17 +2021,6 @@ body.epic-select-active {
     }
   }
 
-  &__faction-name {
-    flex: none;
-    color: $esc-gold-soft;
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-align: center;
-    opacity: 0;
-    transition: opacity 180ms ease;
-  }
-
   &__empty {
     display: flex;
     align-items: center;
@@ -2058,10 +2033,19 @@ body.epic-select-active {
     text-align: center;
   }
 
+  &__footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    flex: none;
+    width: 100%;
+  }
+
   &__description {
-    width: min(820px, 86vw);
-    min-height: 96px;
-    max-height: 160px;
+    width: min(860px, calc(100% - 120px));
+    height: 112px;
     padding: 14px 24px;
     border: 1px solid $esc-line;
     border-radius: $esc-radius;
@@ -2079,9 +2063,12 @@ body.epic-select-active {
   &__description-title {
     margin: 0 0 8px;
     color: $esc-gold-soft;
-    font-size: 1.05rem;
+    font-family: var(--dnd5e-font-modesto, "Modesto Condensed", "Palatino Linotype", serif);
+    font-size: 1.35rem;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-align: center;
+    text-transform: uppercase;
   }
 
   &__description-text {
@@ -2093,15 +2080,10 @@ body.epic-select-active {
     text-align: center;
   }
 
-  &__footer {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: flex-end;
-    flex: none;
-  }
-
   &__next {
+    position: absolute;
+    right: 0;
+    bottom: 0;
     display: grid;
     place-items: center;
     width: 56px;
