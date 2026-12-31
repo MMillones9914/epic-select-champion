@@ -4,6 +4,7 @@ import { cleanPath } from "../data/config.js";
 import { normalizeCreationConfig, UNASSIGNED_FACTION, type CreationConfig } from "../data/creation-config.js";
 import { getAvailableSpecies, newFactionId, withoutFaction, withFaction, type SpeciesOption } from "../data/factions.js";
 import { t } from "../utils/i18n.js";
+import { pickImage } from "../utils/file-picker.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 
@@ -103,24 +104,19 @@ export class FactionConfigApp extends BaseApp {
           if (!id) return;
           const field = "logo";
           const input = this.element?.querySelector<HTMLInputElement>(`input[name="factions.${id}.${field}"]`);
-          new foundry.applications.apps.FilePicker({
-            type: "image",
-            callback: (path: unknown) => {
-              const value = cleanPath(path);
-              if (!value) return;
-              if (input) input.value = value;
-              this.#enqueue(async () => {
-                this.#sync();
-                this.#draft = normalizeCreationConfig({
-                  ...this.#draft,
-                  factions: this.#draft.factions.map((entry) =>
-                    entry.id === id ? { ...entry, [field]: value } : entry
-                  ),
-                });
-                await this.#refresh();
+          pickImage(input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.logo ?? "", (value) => {
+            if (input) input.value = value;
+            this.#enqueue(async () => {
+              this.#sync();
+              this.#draft = normalizeCreationConfig({
+                ...this.#draft,
+                factions: this.#draft.factions.map((entry) =>
+                  entry.id === id ? { ...entry, [field]: value } : entry
+                ),
               });
-            },
-          }).render(true);
+              await this.#refresh();
+            });
+          });
           return;
         }
         case "saveFactions": {

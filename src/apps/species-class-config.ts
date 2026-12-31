@@ -1,5 +1,4 @@
 /** Visual GM board: species icons, class icons and draggable species→class rope links. */
-import { cleanPath } from "../data/config.js";
 import { MODULE_ID, TEMPLATES } from "../constants.js";
 import { normalizeCreationConfig, type CreationConfig } from "../data/creation-config.js";
 import {
@@ -20,6 +19,7 @@ import {
   type ClassOption,
 } from "../data/species-classes.js";
 import { t } from "../utils/i18n.js";
+import { pickImage } from "../utils/file-picker.js";
 
 const BaseApp = foundry.applications.api.HandlebarsApplicationMixin(foundry.applications.api.ApplicationV2);
 
@@ -145,20 +145,14 @@ export class SpeciesClassConfigApp extends BaseApp {
           const current = isSpecies
             ? this.#draft.speciesIcons[id] ?? ""
             : this.#draft.classIcons[id] ?? "";
-          new foundry.applications.apps.FilePicker({
-            type: "image",
-            current: current || undefined,
-            callback: (path: unknown) => {
-              const value = cleanPath(path);
-              if (!value) return;
-              this.#enqueue(async () => {
-                this.#draft = isSpecies
-                  ? withSpeciesIcon(this.#draft, id, value)
-                  : withClassIcon(this.#draft, id, value);
-                await this.#refresh();
-              });
-            },
-          }).render(true);
+          pickImage(current, (value) => {
+            this.#enqueue(async () => {
+              this.#draft = isSpecies
+                ? withSpeciesIcon(this.#draft, id, value)
+                : withClassIcon(this.#draft, id, value);
+              await this.#refresh();
+            });
+          });
           return;
         }
         case "resetSpeciesIcon":

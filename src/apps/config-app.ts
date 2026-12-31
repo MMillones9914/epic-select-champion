@@ -1,7 +1,6 @@
 import { MODULE_ID, TEMPLATES } from "../constants.js";
 import {
   addChampion,
-  cleanPath,
   normalizeConfig,
   removeChampion,
   type SelectionConfig,
@@ -18,6 +17,7 @@ import {
 } from "../data/creation-config.js";
 import { manualTitle, resolveManualSources } from "../data/manuals.js";
 import { ManualPickerApp } from "./manual-picker.js";
+import { pickImage } from "../utils/file-picker.js";
 import { FactionConfigApp } from "./faction-config.js";
 import { SpeciesClassConfigApp } from "./species-class-config.js";
 import { ROLES } from "../data/roles.js";
@@ -170,15 +170,11 @@ export class SelectionConfigApp extends BaseApp {
       case "pickImage": {
         this.#syncDrafts();
         const input = this.#form()?.elements.namedItem("background") as HTMLInputElement | null;
-        new foundry.applications.apps.FilePicker({
-          type: "image",
-          callback: (path: unknown) => {
-            const value = cleanPath(path);
-            if (!value || !input) return;
-            input.value = value;
-            this.draft = { ...this.draft, background: value };
-          },
-        }).render(true);
+        pickImage(input?.value ?? this.draft.background, (value) => {
+          if (!input) return;
+          input.value = value;
+          this.draft = { ...this.draft, background: value };
+        });
         return;
       }
       case "openManualPicker": {
@@ -220,21 +216,17 @@ export class SelectionConfigApp extends BaseApp {
         const key = target.dataset.key as CreationBackdropKey | undefined;
         if (!key || !CREATION_BACKDROP_KEYS.includes(key)) return;
         const input = this.#form()?.elements.namedItem(`backdrops.${key}.path`) as HTMLInputElement | null;
-        new foundry.applications.apps.FilePicker({
-          type: "image",
-          callback: (path: unknown) => {
-            const value = cleanPath(path);
-            if (!value || !input) return;
-            input.value = value;
-            this.creationDraft = {
-              ...this.creationDraft,
-              backdrops: {
-                ...this.creationDraft.backdrops,
-                [key]: { ...this.creationDraft.backdrops[key], path: value },
-              },
-            };
-          },
-        }).render(true);
+        pickImage(input?.value ?? this.creationDraft.backdrops[key].path, (value) => {
+          if (!input) return;
+          input.value = value;
+          this.creationDraft = {
+            ...this.creationDraft,
+            backdrops: {
+              ...this.creationDraft.backdrops,
+              [key]: { ...this.creationDraft.backdrops[key], path: value },
+            },
+          };
+        });
         return;
       }
       case "save": {

@@ -438,6 +438,18 @@ class ManualPickerApp extends BaseApp$5 {
     return manuals;
   }
 }
+function pickImage(current, onPick) {
+  const Base = foundry.applications.apps.FilePicker;
+  const Picker = Base.implementation ?? Base;
+  new Picker({
+    type: "image",
+    current: current || void 0,
+    callback: (path) => {
+      const value = cleanPath(path);
+      if (value) onPick(value);
+    }
+  }).render(true);
+}
 const SPECIES_TYPES = /* @__PURE__ */ new Set(["race", "species"]);
 function newFactionId() {
   return `fac-${Math.random().toString(36).slice(2, 10)}`;
@@ -573,24 +585,19 @@ class FactionConfigApp extends BaseApp$4 {
           if (!id) return;
           const field = "logo";
           const input = this.element?.querySelector(`input[name="factions.${id}.${field}"]`);
-          new foundry.applications.apps.FilePicker({
-            type: "image",
-            callback: (path) => {
-              const value = cleanPath(path);
-              if (!value) return;
-              if (input) input.value = value;
-              this.#enqueue(async () => {
-                this.#sync();
-                this.#draft = normalizeCreationConfig({
-                  ...this.#draft,
-                  factions: this.#draft.factions.map(
-                    (entry) => entry.id === id ? { ...entry, [field]: value } : entry
-                  )
-                });
-                await this.#refresh();
+          pickImage(input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.logo ?? "", (value) => {
+            if (input) input.value = value;
+            this.#enqueue(async () => {
+              this.#sync();
+              this.#draft = normalizeCreationConfig({
+                ...this.#draft,
+                factions: this.#draft.factions.map(
+                  (entry) => entry.id === id ? { ...entry, [field]: value } : entry
+                )
               });
-            }
-          }).render(true);
+              await this.#refresh();
+            });
+          });
           return;
         }
         case "saveFactions": {
@@ -818,18 +825,12 @@ class SpeciesClassConfigApp extends BaseApp$3 {
         case "pickClassIcon": {
           const isSpecies = action === "pickSpeciesIcon";
           const current = isSpecies ? this.#draft.speciesIcons[id] ?? "" : this.#draft.classIcons[id] ?? "";
-          new foundry.applications.apps.FilePicker({
-            type: "image",
-            current: current || void 0,
-            callback: (path) => {
-              const value = cleanPath(path);
-              if (!value) return;
-              this.#enqueue(async () => {
-                this.#draft = isSpecies ? withSpeciesIcon(this.#draft, id, value) : withClassIcon(this.#draft, id, value);
-                await this.#refresh();
-              });
-            }
-          }).render(true);
+          pickImage(current, (value) => {
+            this.#enqueue(async () => {
+              this.#draft = isSpecies ? withSpeciesIcon(this.#draft, id, value) : withClassIcon(this.#draft, id, value);
+              await this.#refresh();
+            });
+          });
           return;
         }
         case "resetSpeciesIcon":
@@ -1142,15 +1143,11 @@ class SelectionConfigApp extends BaseApp$2 {
       case "pickImage": {
         this.#syncDrafts();
         const input = this.#form()?.elements.namedItem("background");
-        new foundry.applications.apps.FilePicker({
-          type: "image",
-          callback: (path) => {
-            const value = cleanPath(path);
-            if (!value || !input) return;
-            input.value = value;
-            this.draft = { ...this.draft, background: value };
-          }
-        }).render(true);
+        pickImage(input?.value ?? this.draft.background, (value) => {
+          if (!input) return;
+          input.value = value;
+          this.draft = { ...this.draft, background: value };
+        });
         return;
       }
       case "openManualPicker": {
@@ -1190,21 +1187,17 @@ class SelectionConfigApp extends BaseApp$2 {
         const key = target.dataset.key;
         if (!key || !CREATION_BACKDROP_KEYS.includes(key)) return;
         const input = this.#form()?.elements.namedItem(`backdrops.${key}.path`);
-        new foundry.applications.apps.FilePicker({
-          type: "image",
-          callback: (path) => {
-            const value = cleanPath(path);
-            if (!value || !input) return;
-            input.value = value;
-            this.creationDraft = {
-              ...this.creationDraft,
-              backdrops: {
-                ...this.creationDraft.backdrops,
-                [key]: { ...this.creationDraft.backdrops[key], path: value }
-              }
-            };
-          }
-        }).render(true);
+        pickImage(input?.value ?? this.creationDraft.backdrops[key].path, (value) => {
+          if (!input) return;
+          input.value = value;
+          this.creationDraft = {
+            ...this.creationDraft,
+            backdrops: {
+              ...this.creationDraft.backdrops,
+              [key]: { ...this.creationDraft.backdrops[key], path: value }
+            }
+          };
+        });
         return;
       }
       case "save": {
