@@ -1,6 +1,6 @@
 /** Player-facing hero creation wizard (faction selection step). */
 import { MODULE_ID, TEMPLATES } from "../constants.js";
-import { creationBackdropStyle, normalizeCreationConfig, type CreationConfig } from "../data/creation-config.js";
+import { factionBackdropStyle, normalizeCreationConfig, type CreationConfig } from "../data/creation-config.js";
 import { createDraft, visibleSteps, withDraftFaction, type CreationDraft } from "../data/creation-draft.js";
 import { getCreationConfig } from "../settings.js";
 
@@ -52,7 +52,7 @@ export class HeroCreationApp extends BaseApp {
     }));
     const selectedFaction = factions.find((entry) => entry.selected) ?? null;
     return {
-      backdropStyle: creationBackdropStyle(this.#config.backdrops.faction),
+      backdropStyle: factionBackdropStyle(selectedFaction, this.#config.backdrops.faction),
       hasFactions: visibleSteps(this.#config).includes("faction"),
       factions,
       hasSelection: Boolean(selectedFaction),

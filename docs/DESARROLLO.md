@@ -391,6 +391,15 @@ Primera pantalla del asistente, solicitada antes de continuar con el resto de pa
 
 ---
 
+## Paso 21 — Fondo por facción con opacidad general (v0.11.0)
+
+1. **Modelo**: `FactionDefinition.background` guarda la ruta saneada del fondo propio de cada facción; `normalizeCreationConfig()` la sanea junto al logo.
+2. **Menú de facciones** (`templates/faction-config.hbs`, `src/apps/faction-config.ts`): campo de fondo justo debajo del logo, con `FilePicker` (implementación configurada por el hosting) y miniatura de vista previa.
+3. **Asistente**: `factionBackdropStyle()` aplica el fondo de la facción seleccionada usando siempre el encuadre vertical y la **opacidad general** del paso de facción; si la facción no tiene fondo, se usa el fondo por defecto del paso.
+4. **Pruebas**: 44 tests; `tests/creation-config.test.ts` y `tests/creation-draft.test.ts` cubren el saneado del fondo y el uso de encuadre/opacidad compartidos.
+
+---
+
 ## Apéndice A — Decisiones descartadas
 
 | Opción descartada | Motivo |

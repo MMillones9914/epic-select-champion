@@ -24,6 +24,8 @@ export interface FactionDefinition {
   description: string;
   /** Sanitized path to the faction icon image. */
   logo: string;
+  /** Sanitized full-screen backdrop path used when this faction is selected. */
+  background: string;
 }
 
 export interface CreationConfig {
@@ -135,6 +137,11 @@ export function creationBackdropStyle(entry: CreationBackdrop): string {
   return `background-image: ${cssUrl(entry.path)}; background-position: center ${clampBackdropY(entry.y)}%; opacity: ${clampBackdropOpacity(entry.opacity)}%;`;
 }
 
+/** Per-faction backdrop using the shared vertical framing and opacity of the faction step. */
+export function factionBackdropStyle(selected: FactionDefinition | null, base: CreationBackdrop): string {
+  return creationBackdropStyle(selected?.background ? { ...base, path: selected.background } : base);
+}
+
 /**
  * Normalizes anything coming from a setting into the exact shape used by the UI.
  * Duplicate and malformed pack names are dropped; framing is clamped to 0–100%.
@@ -182,6 +189,7 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
         name,
         description: String(entry.description ?? "").trim(),
         logo: cleanPath(entry.logo),
+        background: cleanPath(entry.background),
       });
     }
   }

@@ -240,6 +240,9 @@ function getCreationConfigLabelKeys(key) {
 function creationBackdropStyle(entry) {
   return `background-image: ${cssUrl(entry.path)}; background-position: center ${clampBackdropY(entry.y)}%; opacity: ${clampBackdropOpacity(entry.opacity)}%;`;
 }
+function factionBackdropStyle(selected, base) {
+  return creationBackdropStyle(selected?.background ? { ...base, path: selected.background } : base);
+}
 function normalizeCreationConfig(raw) {
   const source = asRecord(raw);
   const level = Number(source.startingLevel);
@@ -279,7 +282,8 @@ function normalizeCreationConfig(raw) {
         id,
         name,
         description: String(entry.description ?? "").trim(),
-        logo: cleanPath(entry.logo)
+        logo: cleanPath(entry.logo),
+        background: cleanPath(entry.background)
       });
     }
   }
@@ -568,7 +572,8 @@ class FactionConfigApp extends BaseApp$4 {
             id: newFactionId(),
             name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
             description: "",
-            logo: ""
+            logo: "",
+            background: ""
           });
           await this.#refresh();
           return;
@@ -580,12 +585,14 @@ class FactionConfigApp extends BaseApp$4 {
           await this.#refresh();
           return;
         }
-        case "pickFactionLogo": {
+        case "pickFactionLogo":
+        case "pickFactionBackground": {
           this.#sync();
           if (!id) return;
-          const field = "logo";
+          const field = action === "pickFactionLogo" ? "logo" : "background";
           const input = this.element?.querySelector(`input[name="factions.${id}.${field}"]`);
-          pickImage(input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.logo ?? "", (value) => {
+          const current = input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.[field] ?? "";
+          pickImage(current, (value) => {
             if (input) input.value = value;
             this.#enqueue(async () => {
               this.#sync();
@@ -628,11 +635,13 @@ class FactionConfigApp extends BaseApp$4 {
       const name = data.get(`factions.${faction.id}.name`);
       const description = data.get(`factions.${faction.id}.description`);
       const logo = data.get(`factions.${faction.id}.logo`);
+      const background = data.get(`factions.${faction.id}.background`);
       return {
         ...faction,
         name: typeof name === "string" && name.trim() ? name.trim() : faction.name,
         description: typeof description === "string" ? description.trim() : faction.description,
-        logo: cleanPath(logo)
+        logo: cleanPath(logo),
+        background: cleanPath(background)
       };
     });
     const speciesFactions = { ...this.#draft.speciesFactions };
@@ -2019,7 +2028,7 @@ class HeroCreationApp extends BaseApp$1 {
     }));
     const selectedFaction = factions.find((entry) => entry.selected) ?? null;
     return {
-      backdropStyle: creationBackdropStyle(this.#config.backdrops.faction),
+      backdropStyle: factionBackdropStyle(selectedFaction, this.#config.backdrops.faction),
       hasFactions: visibleSteps(this.#config).includes("faction"),
       factions,
       hasSelection: Boolean(selectedFaction),

@@ -151,7 +151,7 @@
   "EPIC_SELECT.configCreation.factionStepDescription": "Paso opcional antes de elegir especie: cada facción determina qué especies puede seleccionar el jugador. Con 0 facciones, todas las especies de los manuales elegidos están disponibles.",
   "EPIC_SELECT.configCreation.configureFactions": "Configurar facciones",
   "EPIC_SELECT.configCreation.factionMenu.title": "Facciones y especies",
-  "EPIC_SELECT.configCreation.factionMenu.hint": "Crea las facciones y decide a qué facción pertenece cada especie de los manuales seleccionados.",
+  "EPIC_SELECT.configCreation.factionMenu.hint": "Crea las facciones, asigna su icono y fondo, y decide a qué facción pertenece cada especie de los manuales seleccionados.",
   "EPIC_SELECT.configCreation.factionMenu.factions": "Facciones",
   "EPIC_SELECT.configCreation.factionMenu.addFaction": "Añadir facción",
   "EPIC_SELECT.configCreation.factionMenu.newFaction": "Nueva facción",
@@ -203,7 +203,7 @@
   "EPIC_SELECT.configCreation.manualPicker.save": "Guardar manuales",
   "EPIC_SELECT.configCreation.manualPicker.empty": "No hay manuales con compendiums instalados en este mundo.",
   "EPIC_SELECT.configCreation.backdrops": "Fondos a pantalla completa",
-  "EPIC_SELECT.configCreation.backdropsHint": "Cada paso puede tener su propio fondo ocupando toda la pantalla. Ajusta el encuadre vertical y la opacidad; la especie podrá tener además un fondo propio.",
+  "EPIC_SELECT.configCreation.backdropsHint": "Cada paso puede tener su propio fondo ocupando toda la pantalla. El encuadre vertical y la opacidad son generales; cada facción define su propio fondo en el menú de facciones.",
   "EPIC_SELECT.configCreation.vertical": "Encuadre vertical",
   "EPIC_SELECT.configCreation.backdrop.faction": "Fondo de facción",
   "EPIC_SELECT.configCreation.backdrop.species": "Fondo de especie",
@@ -213,5 +213,6 @@
   "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Clases para",
   "EPIC_SELECT.creation.faction.title": "Elige tu facción",
   "EPIC_SELECT.creation.faction.noFactions": "No hay facciones configuradas. El MJ puede crearlas en la configuración de creación de héroes.",
-  "EPIC_SELECT.creation.continue": "Proseguir"
+  "EPIC_SELECT.creation.continue": "Proseguir",
+  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Fondo de esta facción"
 }

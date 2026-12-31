@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-30
+
+### Added
+
+- Each faction now has its own full-screen backdrop (`FactionDefinition.background`), configured directly below its logo in the faction menu with `FilePicker` and a preview.
+- Selecting a faction in the hero-creation wizard switches the full-screen backdrop to that faction's image immediately.
+- Backdrop vertical framing and opacity remain shared across all factions (no per-faction opacity).
+
+[0.11.0]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.11.0
+
 ## [0.10.4] - 2026-12-30
 
 ### Changed

@@ -151,7 +151,7 @@
   "EPIC_SELECT.configCreation.factionStepDescription": "Optional step before choosing a species: each faction determines which species the player may pick. With 0 factions, every species from the chosen manuals is available.",
   "EPIC_SELECT.configCreation.configureFactions": "Configure factions",
   "EPIC_SELECT.configCreation.factionMenu.title": "Factions & species",
-  "EPIC_SELECT.configCreation.factionMenu.hint": "Create factions and decide which faction each species from the selected manuals belongs to.",
+  "EPIC_SELECT.configCreation.factionMenu.hint": "Create factions, set their icon and backdrop, and decide which faction each species from the selected manuals belongs to.",
   "EPIC_SELECT.configCreation.factionMenu.factions": "Factions",
   "EPIC_SELECT.configCreation.factionMenu.addFaction": "Add faction",
   "EPIC_SELECT.configCreation.factionMenu.newFaction": "New faction",
@@ -203,7 +203,7 @@
   "EPIC_SELECT.configCreation.manualPicker.save": "Save manuals",
   "EPIC_SELECT.configCreation.manualPicker.empty": "No manuals with compendiums are installed in this world.",
   "EPIC_SELECT.configCreation.backdrops": "Full-screen backdrops",
-  "EPIC_SELECT.configCreation.backdropsHint": "Each step may have its own full-screen backdrop. Adjust vertical framing and opacity; species can also have an individual backdrop.",
+  "EPIC_SELECT.configCreation.backdropsHint": "Each step may have its own full-screen backdrop. Vertical framing and opacity are shared; each faction defines its own backdrop in the faction menu.",
   "EPIC_SELECT.configCreation.vertical": "Vertical framing",
   "EPIC_SELECT.configCreation.backdrop.faction": "Faction backdrop",
   "EPIC_SELECT.configCreation.backdrop.species": "Species backdrop",
@@ -213,5 +213,6 @@
   "EPIC_SELECT.configCreation.speciesClassMenu.classesFor": "Classes for",
   "EPIC_SELECT.creation.faction.title": "Choose your faction",
   "EPIC_SELECT.creation.faction.noFactions": "No factions are configured. The GM can add them in hero-creation settings.",
-  "EPIC_SELECT.creation.continue": "Continue"
+  "EPIC_SELECT.creation.continue": "Continue",
+  "EPIC_SELECT.configCreation.factionMenu.factionBackground": "Background for this faction"
 }

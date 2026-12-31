@@ -51,6 +51,23 @@
                 <img class="esc-faction-config__logo-preview" src="{{logo}}" alt="{{name}}" />
               {{/if}}
             </div>
+            <div class="esc-faction-config__image-field">
+              <label>{{localize "EPIC_SELECT.configCreation.factionMenu.factionBackground"}}</label>
+              <div class="esc-faction-config__image-row">
+                <input
+                  type="text"
+                  name="factions.{{id}}.background"
+                  value="{{background}}"
+                  placeholder="modules/.../background.webp"
+                />
+                <button type="button" class="esc-config__button" data-action="pickFactionBackground" data-id="{{id}}">
+                  <i class="fa-solid fa-folder-open"></i>
+                </button>
+              </div>
+              {{#if background}}
+                <img class="esc-faction-config__background-preview" src="{{background}}" alt="{{name}}" />
+              {{/if}}
+            </div>
           </div>
         {{/each}}
       </div>

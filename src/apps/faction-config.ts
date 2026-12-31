@@ -88,6 +88,7 @@ export class FactionConfigApp extends BaseApp {
             name: t("EPIC_SELECT.configCreation.factionMenu.newFaction"),
             description: "",
             logo: "",
+            background: "",
           });
           await this.#refresh();
           return;
@@ -99,12 +100,14 @@ export class FactionConfigApp extends BaseApp {
           await this.#refresh();
           return;
         }
-        case "pickFactionLogo": {
+        case "pickFactionLogo":
+        case "pickFactionBackground": {
           this.#sync();
           if (!id) return;
-          const field = "logo";
+          const field = action === "pickFactionLogo" ? "logo" : "background";
           const input = this.element?.querySelector<HTMLInputElement>(`input[name="factions.${id}.${field}"]`);
-          pickImage(input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.logo ?? "", (value) => {
+          const current = input?.value ?? this.#draft.factions.find((entry) => entry.id === id)?.[field] ?? "";
+          pickImage(current, (value) => {
             if (input) input.value = value;
             this.#enqueue(async () => {
               this.#sync();
@@ -150,11 +153,13 @@ export class FactionConfigApp extends BaseApp {
       const name = data.get(`factions.${faction.id}.name`);
       const description = data.get(`factions.${faction.id}.description`);
       const logo = data.get(`factions.${faction.id}.logo`);
+      const background = data.get(`factions.${faction.id}.background`);
       return {
         ...faction,
         name: typeof name === "string" && name.trim() ? name.trim() : faction.name,
         description: typeof description === "string" ? description.trim() : faction.description,
         logo: cleanPath(logo),
+        background: cleanPath(background),
       };
     });
 

@@ -62,11 +62,12 @@ describe("faction assignments", () => {
   const base = normalizeCreationConfig({});
 
   it("adds/removes factions and prunes orphan species assignments", () => {
-    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "" }), {
+    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "", background: "" }), {
       id: "fac-b",
       name: "B",
       description: "",
       logo: "",
+      background: "",
     });
     const assigned = withSpeciesAssignment(withTwo, "Compendium.dnd5e.origins24.Item.dwarf", "fac-b");
     expect(assigned.factionsEnabled).toBe(true);
@@ -86,11 +87,12 @@ describe("faction assignments", () => {
     const species = await getAvailableSpecies(["dnd5e.origins24", "other.species"]);
     expect(playerSpecies(base, species).map((entry) => entry.name)).toEqual(["Dwarf", "Elf, High", "Tiefling"]);
 
-    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "" }), {
+    const withTwo = withFaction(withFaction(base, { id: "fac-a", name: "A", description: "", logo: "", background: "" }), {
       id: "fac-b",
       name: "B",
       description: "",
       logo: "",
+      background: "",
     });
     const hidden = withSpeciesAssignment(withTwo, "Compendium.dnd5e.origins24.Item.dwarf", UNASSIGNED_FACTION);
     expect(playerSpecies(hidden, species).map((entry) => entry.name)).toEqual(["Elf, High", "Tiefling"]);
