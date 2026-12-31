@@ -197,6 +197,7 @@ const DEFAULT_CREATION_CONFIG = Object.freeze({
   showUnassignedSpecies: false,
   speciesClasses: {},
   speciesIcons: {},
+  speciesArtwork: {},
   classIcons: {},
   disabledClasses: [],
   manuals: [],
@@ -309,6 +310,11 @@ function normalizeCreationConfig(raw) {
     const path = cleanPath(value);
     if (UUID_KEY.test(key) && path) speciesIcons[key] = path;
   }
+  const speciesArtwork = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesArtwork))) {
+    const path = cleanPath(value);
+    if (UUID_KEY.test(key) && path) speciesArtwork[key] = path;
+  }
   const classIcons = {};
   for (const [key, value] of Object.entries(asRecord(source.classIcons))) {
     const path = cleanPath(value);
@@ -343,6 +349,7 @@ function normalizeCreationConfig(raw) {
     showUnassignedSpecies: source.showUnassignedSpecies === true,
     speciesClasses,
     speciesIcons,
+    speciesArtwork,
     classIcons,
     disabledClasses: [...disabledClasses].sort((a, b) => a.localeCompare(b)),
     manuals,
@@ -681,6 +688,17 @@ async function getAvailableClasses(sources) {
 function speciesImage(config, species) {
   return config.speciesIcons[species.uuid] || species.img;
 }
+function speciesArtworkImage(config, species) {
+  return config.speciesArtwork[species.uuid] || speciesImage(config, species);
+}
+function withSpeciesArtwork(config, uuid, path) {
+  if (!UUID_KEY.test(uuid)) return config;
+  const speciesArtwork = { ...config.speciesArtwork };
+  const value = cleanPath(path);
+  if (value) speciesArtwork[uuid] = value;
+  else delete speciesArtwork[uuid];
+  return normalizeCreationConfig({ ...config, speciesArtwork });
+}
 function classImage(config, klass) {
   return config.classIcons[klass.uuid] || klass.img;
 }
@@ -784,6 +802,7 @@ class SpeciesClassConfigApp extends BaseApp$3 {
         ...entry,
         image: speciesImage(this.#draft, entry),
         hasIconOverride: Object.prototype.hasOwnProperty.call(this.#draft.speciesIcons, entry.uuid),
+        hasArtworkOverride: Object.prototype.hasOwnProperty.call(this.#draft.speciesArtwork, entry.uuid),
         factionName: this.#draft.factionsEnabled ? factionNameById.get(factionId) ?? "" : "",
         allowedCount: allowedClassUuids(this.#draft, entry.uuid, this.#classes).length,
         hasLinks: Object.prototype.hasOwnProperty.call(this.#draft.speciesClasses, entry.uuid),
@@ -842,8 +861,22 @@ class SpeciesClassConfigApp extends BaseApp$3 {
           });
           return;
         }
+        case "pickSpeciesArtwork": {
+          const current = this.#draft.speciesArtwork[id] ?? "";
+          pickImage(current, (value) => {
+            this.#enqueue(async () => {
+              this.#draft = withSpeciesArtwork(this.#draft, id, value);
+              await this.#refresh();
+            });
+          });
+          return;
+        }
         case "resetSpeciesIcon":
           this.#draft = withSpeciesIcon(this.#draft, id, "");
+          await this.#refresh();
+          return;
+        case "resetSpeciesArtwork":
+          this.#draft = withSpeciesArtwork(this.#draft, id, "");
           await this.#refresh();
           return;
         case "resetClassIcon":
@@ -928,6 +961,12 @@ class SpeciesClassConfigApp extends BaseApp$3 {
         action: isSpecies ? "resetSpeciesIcon" : "resetClassIcon",
         label: t("EPIC_SELECT.configCreation.speciesClassMenu.restoreIcon")
       });
+    }
+    if (isSpecies) {
+      items.push({ action: "pickSpeciesArtwork", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeSpeciesArtwork") });
+      if (Object.prototype.hasOwnProperty.call(this.#draft.speciesArtwork, uuid)) {
+        items.push({ action: "resetSpeciesArtwork", label: t("EPIC_SELECT.configCreation.speciesClassMenu.restoreArtwork") });
+      }
     }
     const menu = document.createElement("div");
     menu.className = "esc-species-class__menu";
@@ -2022,6 +2061,43 @@ function asStringList(value) {
   }
   return [];
 }
+function itemUuid(entry) {
+  if (typeof entry === "string") return entry.trim();
+  const obj = record$1(entry);
+  return String(obj.uuid ?? obj._id ?? "").trim();
+}
+function grantedTraitUuids(doc) {
+  const data = record$1(doc);
+  const system = record$1(data.system);
+  const uuids = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const adv of asArray(system.advancement)) {
+    const type = String(adv.type ?? "").trim();
+    if (type && type !== "ItemGrant" && type !== "ItemChoice") continue;
+    const config = record$1(adv.configuration);
+    for (const item of [...asArray(config.items), ...asArray(adv.items)]) {
+      const uuid = itemUuid(item);
+      if (!uuid || seen.has(uuid)) continue;
+      seen.add(uuid);
+      uuids.push(uuid);
+    }
+  }
+  return uuids;
+}
+function traitFromDocument(item) {
+  const data = record$1(item);
+  const name = String(data.name ?? "").trim();
+  if (!name) return null;
+  const system = record$1(data.system);
+  const descriptionText = toPlainText(
+    asText(system.description?.value) || asText(system.description) || extractDescription(system)
+  );
+  return {
+    name,
+    description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
+    img: cleanPath(data.img)
+  };
+}
 function speciesDetailsFromDocument(doc) {
   const data = record$1(doc);
   const system = record$1(data.system);
@@ -2035,17 +2111,10 @@ function speciesDetailsFromDocument(doc) {
     ...asArray(system.features),
     ...asArray(data.items)
   ]) {
-    const name = String(item.name ?? "").trim();
-    if (!name || seen.has(name)) continue;
-    const descriptionText = toPlainText(
-      asText(item.system?.description?.value) || asText(item.system?.description)
-    );
-    seen.add(name);
-    traits.push({
-      name,
-      description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
-      img: cleanPath(item.img)
-    });
+    const trait = traitFromDocument(item);
+    if (!trait || seen.has(trait.name)) continue;
+    seen.add(trait.name);
+    traits.push(trait);
   }
   for (const name of asStringList(system.traits)) {
     if (seen.has(name)) continue;
@@ -2058,7 +2127,25 @@ async function loadSpeciesDetails(uuid) {
   if (!uuid) return { description: "", traits: [] };
   try {
     const doc = await foundry.utils.fromUuid(uuid);
-    return doc ? speciesDetailsFromDocument(doc) : { description: "", traits: [] };
+    if (!doc) return { description: "", traits: [] };
+    const details = speciesDetailsFromDocument(doc);
+    const granted = grantedTraitUuids(doc);
+    if (granted.length === 0) return details;
+    const seen = new Set(details.traits.map((entry) => entry.name));
+    const fetched = await Promise.all(granted.map(async (ref) => {
+      try {
+        return await foundry.utils.fromUuid(ref);
+      } catch {
+        return null;
+      }
+    }));
+    for (const item of fetched) {
+      const trait = traitFromDocument(item);
+      if (!trait || seen.has(trait.name)) continue;
+      seen.add(trait.name);
+      details.traits.push(trait);
+    }
+    return details;
   } catch {
     return { description: "", traits: [] };
   }
@@ -2114,10 +2201,11 @@ class HeroCreationApp extends BaseApp$1 {
     const species = this.#step === "species" ? playerSpecies(this.#config, this.#species).map((entry) => ({
       ...entry,
       displayImage: speciesImage(this.#config, entry),
+      artwork: speciesArtworkImage(this.#config, entry),
       selected: entry.uuid === this.#draft.speciesUuid
     })) : [];
     const selectedSpecies = species.find((entry) => entry.selected) ?? null;
-    const selectedSpeciesImage = selectedSpecies?.displayImage ?? "";
+    const selectedSpeciesImage = selectedSpecies?.artwork ?? "";
     const previousStep = steps[steps.indexOf(this.#step) - 1] ?? null;
     const nextStep = steps[steps.indexOf(this.#step) + 1] ?? null;
     return {

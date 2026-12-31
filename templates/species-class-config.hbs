@@ -37,6 +37,14 @@
               <span class="esc-species-class__status">{{allowedCount}}/{{../classCount}} {{localize "EPIC_SELECT.configCreation.speciesClassMenu.classesLabel"}}</span>
             </div>
             <div class="esc-species-class__card-actions">
+              <button type="button" class="esc-species-class__icon-btn" data-action="pickSpeciesArtwork" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.changeSpeciesArtwork'}}">
+                <i class="fa-solid fa-image"></i>
+              </button>
+              {{#if hasArtworkOverride}}
+                <button type="button" class="esc-species-class__icon-btn" data-action="resetSpeciesArtwork" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.restoreArtwork'}}">
+                  <i class="fa-solid fa-image-circle-xmark"></i>
+                </button>
+              {{/if}}
               {{#if hasIconOverride}}
                 <button type="button" class="esc-species-class__icon-btn" data-action="resetSpeciesIcon" data-id="{{uuid}}" title="{{localize 'EPIC_SELECT.configCreation.speciesClassMenu.restoreIcon'}}">
                   <i class="fa-solid fa-rotate-left"></i>

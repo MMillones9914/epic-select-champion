@@ -52,6 +52,47 @@ function asStringList(value: unknown): string[] {
   return [];
 }
 
+function itemUuid(entry: unknown): string {
+  if (typeof entry === "string") return entry.trim();
+  const obj = record(entry);
+  return String(obj.uuid ?? obj._id ?? "").trim();
+}
+
+/** Item UUIDs granted by advancement (dnd5e 2024/2014 species traits). */
+export function grantedTraitUuids(doc: unknown): string[] {
+  const data = record(doc);
+  const system = record(data.system);
+  const uuids: string[] = [];
+  const seen = new Set<string>();
+  for (const adv of asArray(system.advancement)) {
+    const type = String(adv.type ?? "").trim();
+    if (type && type !== "ItemGrant" && type !== "ItemChoice") continue;
+    const config = record(adv.configuration);
+    for (const item of [...asArray(config.items), ...asArray(adv.items)]) {
+      const uuid = itemUuid(item);
+      if (!uuid || seen.has(uuid)) continue;
+      seen.add(uuid);
+      uuids.push(uuid);
+    }
+  }
+  return uuids;
+}
+
+function traitFromDocument(item: unknown): SpeciesTraitView | null {
+  const data = record(item);
+  const name = String(data.name ?? "").trim();
+  if (!name) return null;
+  const system = record(data.system);
+  const descriptionText = toPlainText(
+    asText(system.description?.value) || asText(system.description) || extractDescription(system),
+  );
+  return {
+    name,
+    description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
+    img: cleanPath(data.img),
+  };
+}
+
 /** Builds a readable view of the species description and its embedded traits. */
 export function speciesDetailsFromDocument(doc: unknown): SpeciesDetailsView {
   const data = record(doc);
@@ -67,17 +108,10 @@ export function speciesDetailsFromDocument(doc: unknown): SpeciesDetailsView {
     ...asArray(system.features),
     ...asArray(data.items),
   ]) {
-    const name = String(item.name ?? "").trim();
-    if (!name || seen.has(name)) continue;
-    const descriptionText = toPlainText(
-      asText(item.system?.description?.value) || asText(item.system?.description),
-    );
-    seen.add(name);
-    traits.push({
-      name,
-      description: descriptionText.length > 420 ? `${descriptionText.slice(0, 417)}…` : descriptionText,
-      img: cleanPath(item.img),
-    });
+    const trait = traitFromDocument(item);
+    if (!trait || seen.has(trait.name)) continue;
+    seen.add(trait.name);
+    traits.push(trait);
   }
 
   // dnd5e 2024 stores traits as a plain list of names or objects on the race.
@@ -95,8 +129,28 @@ export async function loadSpeciesDetails(uuid: string): Promise<SpeciesDetailsVi
   if (!uuid) return { description: "", traits: [] };
   try {
     const doc = await foundry.utils.fromUuid(uuid);
-    return doc ? speciesDetailsFromDocument(doc) : { description: "", traits: [] };
+    if (!doc) return { description: "", traits: [] };
+    const details = speciesDetailsFromDocument(doc);
+    const granted = grantedTraitUuids(doc);
+    if (granted.length === 0) return details;
+
+    const seen = new Set(details.traits.map((entry) => entry.name));
+    const fetched = await Promise.all(granted.map(async (ref) => {
+      try {
+        return await foundry.utils.fromUuid(ref);
+      } catch {
+        return null;
+      }
+    }));
+    for (const item of fetched) {
+      const trait = traitFromDocument(item);
+      if (!trait || seen.has(trait.name)) continue;
+      seen.add(trait.name);
+      details.traits.push(trait);
+    }
+    return details;
   } catch {
     return { description: "", traits: [] };
   }
 }
+

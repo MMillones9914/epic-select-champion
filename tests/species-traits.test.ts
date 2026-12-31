@@ -59,4 +59,35 @@ describe("species traits", () => {
     });
     expect(await loadSpeciesDetails("")).toEqual({ description: "", traits: [] });
   });
+
+  it("loads traits granted by advancement when the species has no embedded trait list", async () => {
+    const fromUuid = vi.fn()
+      .mockResolvedValueOnce({
+        name: "Eladrin",
+        system: {
+          description: { value: "<p>Feérico.</p>" },
+          advancement: [
+            {
+              type: "ItemGrant",
+              configuration: {
+                items: [{ uuid: "Compendium.dnd-players-handbook.origins.Item.trance" }],
+              },
+            },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({
+        name: "Trance",
+        img: "icons/trance.webp",
+        system: { description: { value: "<p>No necesitas dormir.</p>" } },
+      });
+
+    vi.stubGlobal("foundry", { utils: { fromUuid } });
+    const view = await loadSpeciesDetails("Compendium.dnd-players-handbook.origins.Item.eladrin");
+
+    expect(view.description).toBe("Feérico.");
+    expect(view.traits).toEqual([
+      { name: "Trance", description: "No necesitas dormir.", img: "icons/trance.webp" },
+    ]);
+  });
 });

@@ -16,7 +16,7 @@ import {
   type CreationStep,
 } from "../data/creation-draft.js";
 import { getAvailableSpecies, playerSpecies, type SpeciesOption } from "../data/factions.js";
-import { speciesImage } from "../data/species-classes.js";
+import { speciesArtworkImage, speciesImage } from "../data/species-classes.js";
 import { loadSpeciesDetails, type SpeciesDetailsView } from "../data/species-traits.js";
 import { getCreationConfig } from "../settings.js";
 
@@ -86,11 +86,12 @@ export class HeroCreationApp extends BaseApp {
       ? playerSpecies(this.#config, this.#species).map((entry) => ({
           ...entry,
           displayImage: speciesImage(this.#config, entry),
+          artwork: speciesArtworkImage(this.#config, entry),
           selected: entry.uuid === this.#draft.speciesUuid,
         }))
       : [];
     const selectedSpecies = species.find((entry) => entry.selected) ?? null;
-    const selectedSpeciesImage = selectedSpecies?.displayImage ?? "";
+    const selectedSpeciesImage = selectedSpecies?.artwork ?? "";
     const previousStep = steps[steps.indexOf(this.#step) - 1] ?? null;
     const nextStep = steps[steps.indexOf(this.#step) + 1] ?? null;
 

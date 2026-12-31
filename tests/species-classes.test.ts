@@ -4,9 +4,11 @@ import {
   allowedClassUuids,
   classImage,
   getAvailableClasses,
+  speciesArtworkImage,
   speciesImage,
   withAllSpeciesClassesEnabled,
   withClassIcon,
+  withSpeciesArtwork,
   withSpeciesClassEnabled,
   withSpeciesIcon,
   type ClassOption,
@@ -97,14 +99,20 @@ describe("icons and per-species class toggles", () => {
   const bard = ALL[0];
   const wizard = ALL[1];
 
-  it("uses manual images by default and honors GM icon overrides", () => {
+  it("uses manual images by default and honors GM icon/artwork overrides", () => {
     const base = normalizeCreationConfig({});
     expect(speciesImage(base, DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
+    expect(speciesArtworkImage(base, DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
     expect(classImage(base, bard)).toBe("systems/dnd5e/icons/bard.svg");
 
     const custom = withClassIcon(withSpeciesIcon(base, DWARF.uuid, "modules/art/dwarf.webp"), bard.uuid, "modules/art/bard.webp");
     expect(speciesImage(custom, DWARF)).toBe("modules/art/dwarf.webp");
     expect(classImage(custom, bard)).toBe("modules/art/bard.webp");
+
+    const withArt = withSpeciesArtwork(custom, DWARF.uuid, "modules/art/dwarf-large.webp");
+    expect(speciesImage(withArt, DWARF)).toBe("modules/art/dwarf.webp");
+    expect(speciesArtworkImage(withArt, DWARF)).toBe("modules/art/dwarf-large.webp");
+    expect(speciesArtworkImage(withSpeciesArtwork(withArt, DWARF.uuid, ""), DWARF)).toBe("modules/art/dwarf.webp");
 
     expect(speciesImage(withSpeciesIcon(custom, DWARF.uuid, ""), DWARF)).toBe("systems/dnd5e/icons/dwarf.svg");
   });

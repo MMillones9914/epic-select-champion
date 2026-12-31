@@ -14,6 +14,7 @@ import {
   speciesImage,
   withAllSpeciesClassesEnabled,
   withClassIcon,
+  withSpeciesArtwork,
   withSpeciesClassEnabled,
   withSpeciesIcon,
   type ClassOption,
@@ -88,6 +89,7 @@ export class SpeciesClassConfigApp extends BaseApp {
         ...entry,
         image: speciesImage(this.#draft, entry),
         hasIconOverride: Object.prototype.hasOwnProperty.call(this.#draft.speciesIcons, entry.uuid),
+        hasArtworkOverride: Object.prototype.hasOwnProperty.call(this.#draft.speciesArtwork, entry.uuid),
         factionName: this.#draft.factionsEnabled ? factionNameById.get(factionId) ?? "" : "",
         allowedCount: allowedClassUuids(this.#draft, entry.uuid, this.#classes).length,
         hasLinks: Object.prototype.hasOwnProperty.call(this.#draft.speciesClasses, entry.uuid),
@@ -155,8 +157,22 @@ export class SpeciesClassConfigApp extends BaseApp {
           });
           return;
         }
+        case "pickSpeciesArtwork": {
+          const current = this.#draft.speciesArtwork[id] ?? "";
+          pickImage(current, (value) => {
+            this.#enqueue(async () => {
+              this.#draft = withSpeciesArtwork(this.#draft, id, value);
+              await this.#refresh();
+            });
+          });
+          return;
+        }
         case "resetSpeciesIcon":
           this.#draft = withSpeciesIcon(this.#draft, id, "");
+          await this.#refresh();
+          return;
+        case "resetSpeciesArtwork":
+          this.#draft = withSpeciesArtwork(this.#draft, id, "");
           await this.#refresh();
           return;
         case "resetClassIcon":
@@ -252,6 +268,13 @@ export class SpeciesClassConfigApp extends BaseApp {
         action: isSpecies ? "resetSpeciesIcon" : "resetClassIcon",
         label: t("EPIC_SELECT.configCreation.speciesClassMenu.restoreIcon"),
       });
+    }
+
+    if (isSpecies) {
+      items.push({ action: "pickSpeciesArtwork", label: t("EPIC_SELECT.configCreation.speciesClassMenu.changeSpeciesArtwork") });
+      if (Object.prototype.hasOwnProperty.call(this.#draft.speciesArtwork, uuid)) {
+        items.push({ action: "resetSpeciesArtwork", label: t("EPIC_SELECT.configCreation.speciesClassMenu.restoreArtwork") });
+      }
     }
 
     const menu = document.createElement("div");

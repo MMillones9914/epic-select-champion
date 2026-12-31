@@ -74,7 +74,7 @@ describe("normalizeCreationConfig", () => {
     });
   });
 
-  it("sanitizes species links, icon overrides and disabled classes", () => {
+  it("sanitizes species links, icon/artwork overrides and disabled classes", () => {
     const dwarf = "Compendium.dnd5e.origins24.Item.dwarf";
     const bard = "Compendium.dnd5e.classes24.Item.bard";
     const wizard = "Compendium.dnd5e.classes24.Item.wizard";
@@ -85,12 +85,14 @@ describe("normalizeCreationConfig", () => {
         "../evil": [wizard],
       },
       speciesIcons: { [dwarf]: "icons/dwarf.webp", "bad key": "x' onerror='y", [bard]: 7 },
+      speciesArtwork: { [dwarf]: "art/dwarf-big.webp", "bad key": "bad'path" },
       classIcons: { [bard]: "icons/bard.webp", [wizard]: "bad\"path" },
       disabledClasses: [wizard, bard, wizard, "../evil", 9],
     });
 
     expect(result.speciesClasses).toEqual({ [dwarf]: [bard, wizard] });
     expect(result.speciesIcons).toEqual({ [dwarf]: "icons/dwarf.webp" });
+    expect(result.speciesArtwork).toEqual({ [dwarf]: "art/dwarf-big.webp" });
     expect(result.classIcons).toEqual({ [bard]: "icons/bard.webp" });
     expect(result.disabledClasses).toEqual([bard, wizard]);
   });

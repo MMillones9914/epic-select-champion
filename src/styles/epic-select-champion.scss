@@ -1796,7 +1796,7 @@ body.epic-select-active {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    flex: 0 0 44px;
+    flex: 0 0 auto;
     margin-left: auto;
   }
 
@@ -2265,12 +2265,12 @@ body.epic-select-active {
     align-items: center;
     justify-items: center;
     min-height: 0;
-    padding: 14px;
+    padding: 0;
     overflow: hidden;
-    border: 1px solid $esc-line;
-    border-radius: $esc-radius;
-    background: radial-gradient(circle at 50% 28%, rgba(232, 196, 122, 0.14), rgba(10, 10, 18, 0.82) 72%);
-    box-shadow: $esc-shadow;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 
     > img {
       width: 100%;

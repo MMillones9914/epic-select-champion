@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.1] - 2026-12-31
+
+### Added
+- Configuración de "imagen grande" por especie (botón de imagen en el menú de clases por especie), usada en la pantalla de selección de especie.
+
+### Fixed
+- La imagen grande de especie ya no se muestra con borde/panel en la pantalla del jugador.
+- Los rasgos de especie ahora cargan también los ítems concedidos por `advancement` (dnd5e 2024), evitando nombres/rasgos mal traducidos o faltantes.
+
+[0.12.1]: https://github.com/MMillones9914/epic-select-champion/releases/tag/v0.12.1
+
 ## [0.12.0] - 2026-12-30
 
 ### Added

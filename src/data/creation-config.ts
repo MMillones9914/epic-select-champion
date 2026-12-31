@@ -47,6 +47,8 @@ export interface CreationConfig {
   speciesClasses: Record<string, string[]>;
   /** Species UUID → GM-chosen icon override (falls back to the compendium image). */
   speciesIcons: Record<string, string>;
+  /** Species UUID → GM-chosen large artwork shown in the creation wizard. */
+  speciesArtwork: Record<string, string>;
   /** Class UUID → GM-chosen image override (falls back to the compendium image). */
   classIcons: Record<string, string>;
   /** Class UUIDs disabled by the GM, unavailable to every species. */
@@ -83,6 +85,7 @@ export const DEFAULT_CREATION_CONFIG: CreationConfig = Object.freeze({
   showUnassignedSpecies: false,
   speciesClasses: {},
   speciesIcons: {},
+  speciesArtwork: {},
   classIcons: {},
   disabledClasses: [],
   manuals: [],
@@ -219,6 +222,12 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     if (UUID_KEY.test(key) && path) speciesIcons[key] = path;
   }
 
+  const speciesArtwork: Record<string, string> = {};
+  for (const [key, value] of Object.entries(asRecord(source.speciesArtwork))) {
+    const path = cleanPath(value);
+    if (UUID_KEY.test(key) && path) speciesArtwork[key] = path;
+  }
+
   const classIcons: Record<string, string> = {};
   for (const [key, value] of Object.entries(asRecord(source.classIcons))) {
     const path = cleanPath(value);
@@ -260,6 +269,7 @@ export function normalizeCreationConfig(raw: unknown): CreationConfig {
     showUnassignedSpecies: source.showUnassignedSpecies === true,
     speciesClasses,
     speciesIcons,
+    speciesArtwork,
     classIcons,
     disabledClasses: [...disabledClasses].sort((a, b) => a.localeCompare(b)),
     manuals,

@@ -47,6 +47,21 @@ export function speciesImage(config: CreationConfig, species: SpeciesOption): st
   return config.speciesIcons[species.uuid] || species.img;
 }
 
+/** GM override for the large creation artwork, falling back to the species image. */
+export function speciesArtworkImage(config: CreationConfig, species: SpeciesOption): string {
+  return config.speciesArtwork[species.uuid] || speciesImage(config, species);
+}
+
+/** Sets or clears the GM artwork override shown in the player species screen. */
+export function withSpeciesArtwork(config: CreationConfig, uuid: string, path: string): CreationConfig {
+  if (!UUID_KEY.test(uuid)) return config;
+  const speciesArtwork = { ...config.speciesArtwork };
+  const value = cleanPath(path);
+  if (value) speciesArtwork[uuid] = value;
+  else delete speciesArtwork[uuid];
+  return normalizeCreationConfig({ ...config, speciesArtwork });
+}
+
 /** GM override or, failing that, the image shipped by the manual. */
 export function classImage(config: CreationConfig, klass: ClassOption): string {
   return config.classIcons[klass.uuid] || klass.img;
